@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for the idea. Please search the existing issues first, and do not paste credentials, customer data,
+        Thank you for the idea. Please search the existing issues first, and do not paste credentials, personal or business data,
         tenant or subscription identifiers or real network topology.
 
   - type: textarea
