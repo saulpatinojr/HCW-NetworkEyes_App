@@ -141,7 +141,7 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532  # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
         with:
           cosign-release: ${{ env.COSIGN_VERSION }}
 
@@ -345,7 +345,7 @@ jobs:
       # GitHub Release with auto-generated changelog. The digests come from the verify job's outputs (they are
       # validated hex digests and only appear in this input, never in a shell script).
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60  # v3.0.5
         with:
           generate_release_notes: true
           body: |
