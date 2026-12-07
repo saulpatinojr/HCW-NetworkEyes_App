@@ -7,7 +7,7 @@
 # 320-release-engine.yml (tests/unit/test_ci_hygiene.py fails until they match).
 FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
 
-FROM python:3.15.2-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS builder
+FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS builder
 
 WORKDIR /build
 
@@ -46,7 +46,7 @@ RUN uv pip install --system --no-cache --no-deps --no-build-isolation --prefix=/
 # Pinned draw.io desktop release, verified by checksum before it can reach
 # the final image. Used headlessly (see scripts/drawio-headless.sh) so the
 # encyclopedia report's diagram SVGs render instead of silently degrading.
-FROM python:3.15.2-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS drawio-fetch
+FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS drawio-fetch
 
 # bash with pipefail, see the root Dockerfile (hadolint DL4006).
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -62,7 +62,7 @@ RUN apt-get -o Acquire::Retries=0 update --error-on=any && apt-get -o Acquire::R
 
 # ---- final stage ----
 # Named so tests/unit/test_ci_hygiene.py can find the shipped stage; the build target is unchanged (it is the last stage).
-FROM python:3.15.2-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS final
+FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS final
 
 # Non-root user — uid/gid 1001 (matches root Dockerfile's network-assessment user).
 RUN groupadd --gid 1001 network-assessment \
