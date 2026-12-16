@@ -251,7 +251,9 @@ class TestTheWeeklyPinCheck:
         assert all(re.fullmatch(r"GHSA(-[23456789cfghjmpqrvwx]{4}){3}", ghsa) for ghsa in ids), ids
         review = (REPO_ROOT / "REVIEW.md").read_text(encoding="utf-8")
         for ghsa in ids:
-            assert ghsa in review, f"{ghsa} is skipped by the weekly check but not explained in REVIEW.md R-019"
+            assert ghsa in review, (
+                f"{ghsa} is skipped by the weekly check but not explained in REVIEW.md R-019"
+            )
 
     def test_it_keeps_one_issue_with_a_fixed_title(self):
         text = self._text()
