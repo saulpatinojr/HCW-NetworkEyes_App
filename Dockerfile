@@ -19,11 +19,12 @@
 #   6. HEALTHCHECK added (required for ECS/AKS task definitions)
 #   7. .dockerignore referenced — see .dockerignore in repo root
 
-# python:3.15.2-slim-trixie digest pinned 2026-11-12 (Python 3.15.2 on Debian 13 "trixie", built 2026-11-05; the
-# digest the tag pointed to that day, and the one the HCW website's lab image uses). Moved from 3.14.10 to reach the
-# HCW runtime floor, the newest Python line (saulpatinojr/HCW-HybridCloudWorks#1707). The tag names the Debian release
-# on purpose: every image in this repository is Debian trixie (the web image's node:26-trixie-slim included), so a
-# future Debian release under the floating tag cannot move one image to another distribution unnoticed. Dependabot's
+# python:3.15.3-slim-trixie digest pinned 2026-12-16 (Python 3.15.3 on Debian 13 "trixie"; the index digest the HCW
+# website's lab image and the three Python add-ons use). Moved from 3.15.2 when the HCW Python floor rose to 3.15.3
+# (saulpatinojr/HCW-HybridCloudWorks#2168); 3.15 itself came from 3.14.10 on 2026-11-12 (#1707 there). The tag names
+# the Debian release on purpose: every image in this repository is Debian trixie (the web image's node:26-trixie-slim
+# included), so a future Debian release under the floating tag cannot move one image to another distribution
+# unnoticed. Dependabot's
 # docker ecosystem watches every Dockerfile and bumps the digest on each FROM line; the `apt-get upgrade` in the final
 # stage keeps the debs current between bumps (TODO.md T-741).
 # uv, as a stage rather than an inline `COPY --from=<image>`: Dependabot's docker
@@ -34,7 +35,7 @@ ARG EDITION=appliance
 
 FROM ghcr.io/astral-sh/uv:0.13.15@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7cb4ad2052e73cb28b834f0027 AS uv
 
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS builder
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS builder
 
 ARG NETWORK_ASSESSMENT_VERSION=dev
 WORKDIR /build
@@ -77,7 +78,7 @@ RUN uv pip install --system --no-cache --no-deps --no-build-isolation --prefix=/
 # The engine package alone, without the [azure] extra, into its own prefix. The
 # boundary is proved before the final stage exists: a resolvable azure, msal or
 # boto3 fails the build here, the same check the AddOn's image runs.
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS builder-lab
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS builder-lab
 
 ARG EDITION
 RUN test "$EDITION" = "lab" || { echo "builder-lab is only built for EDITION=lab (got '$EDITION')" >&2; exit 1; }
@@ -107,7 +108,7 @@ RUN uv export --locked --no-default-groups --no-emit-project --no-emit-workspace
 # the final image. The export pipeline (network_assessment/diagram_engine/export_pipeline.py)
 # degrades to XML-only output without it — its own warning promises the CLI
 # is available "inside the Docker container", which is made true here.
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS drawio-fetch
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS drawio-fetch
 
 # bash with pipefail: the checksum step below is a pipe (`echo | sha256sum -c -`), and a failure on the left
 # of a pipe must fail the build (hadolint DL4006). The default /bin/sh would hide it.
@@ -124,7 +125,7 @@ RUN apt-get -o Acquire::Retries=0 update --error-on=any && apt-get -o Acquire::R
 
 # ---- final stage: lab (build-only) ----
 # No apps/, no server, no EXPOSE, no HEALTHCHECK: the image's only job is the proof.
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS final-lab
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS final-lab
 
 COPY --from=builder-lab /install-lab /usr/local
 RUN python -m pip uninstall -y pip \
@@ -138,7 +139,7 @@ ENV NETWORK_ASSESSMENT_EDITION=lab
 CMD ["python", "-m", "network_assessment_azure_engine.edition"]
 
 # ---- final stage: appliance ----
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS final-appliance
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS final-appliance
 
 ARG NETWORK_ASSESSMENT_VERSION=dev
 LABEL org.opencontainers.image.title="NetworkEyes" \

@@ -1,13 +1,13 @@
-# python:3.15.2-slim-trixie digest pinned 2026-11-12 (Python 3.15.2 on Debian 13 "trixie", built 2026-11-05; moved
-# from 3.14.10 for saulpatinojr/HCW-HybridCloudWorks#1707) — see the root Dockerfile for why the tag names the Debian
-# release.
+# python:3.15.3-slim-trixie digest pinned 2026-12-16 (Python 3.15.3 on Debian 13 "trixie"; moved from 3.15.2 when the
+# HCW Python floor rose to 3.15.3, saulpatinojr/HCW-HybridCloudWorks#2168) — see the root Dockerfile for why the tag
+# names the Debian release.
 # uv, as a stage rather than an inline `COPY --from=<image>`: Dependabot's docker
 # updater only reads `FROM` lines, so this is the line its weekly bump moves.
 # Keep the version in step with the `uv==` pins in 300-test-codebase.yml and
 # 320-release-engine.yml (tests/unit/test_ci_hygiene.py fails until they match).
 FROM ghcr.io/astral-sh/uv:0.13.15@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7cb4ad2052e73cb28b834f0027 AS uv
 
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS builder
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS builder
 
 WORKDIR /build
 
@@ -46,7 +46,7 @@ RUN uv pip install --system --no-cache --no-deps --no-build-isolation --prefix=/
 # Pinned draw.io desktop release, verified by checksum before it can reach
 # the final image. Used headlessly (see scripts/drawio-headless.sh) so the
 # encyclopedia report's diagram SVGs render instead of silently degrading.
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS drawio-fetch
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS drawio-fetch
 
 # bash with pipefail, see the root Dockerfile (hadolint DL4006).
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -62,7 +62,7 @@ RUN apt-get -o Acquire::Retries=0 update --error-on=any && apt-get -o Acquire::R
 
 # ---- final stage ----
 # Named so tests/unit/test_ci_hygiene.py can find the shipped stage; the build target is unchanged (it is the last stage).
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS final
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS final
 
 # Non-root user — uid/gid 1001 (matches root Dockerfile's network-assessment user).
 RUN groupadd --gid 1001 network-assessment \

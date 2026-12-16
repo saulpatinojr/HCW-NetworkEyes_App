@@ -84,7 +84,7 @@ Package contract:
 | Import name | `network_assessment_azure_engine` |
 | Base dependencies | `pydantic>=2.13,<3` only |
 | Extras | `[azure]`: `azure-identity`, `azure-mgmt-resourcegraph`, `azure-mgmt-network`, `azure-mgmt-monitor<7`, `azure-monitor-query<3`, `azure-mgmt-costmanagement<5`, `azure-mgmt-loganalytics<15`, `azure-mgmt-security<8` (bounds as `pyproject.toml` lines 71 to 82 already justify) |
-| `requires-python` | `>=3.15.2,<3.16` since 2026-11-14 (owner decision: the latest stable 3.15 release; the images run `python:3.15.2-slim-trixie`). It was `>=3.14` when this plan was written. |
+| `requires-python` | `>=3.15.2,<3.16` since 2026-11-14 (owner decision: the latest stable 3.15 release; the images run `python:3.15.3-slim-trixie` since 2026-12-16). It was `>=3.14` when this plan was written. |
 | Public symbols | `TOPOLOGY_MODEL_VERSION`, `RULES_VERSION`, `RULES`, `AzureTopology`, `AzureSubscriptionTopology`, `Finding`, `FindingsReport`, `ObservedState`, `evaluate(topology) -> FindingsReport`, `normalize_resource_graph(rows) -> AzureTopology`, `render_markdown(report)`, `render_json(report)`, `classify_topology(topology)` |
 | Release tag | `engine-v<semver>` on the Core; image tags stay `v*.*.*` |
 
@@ -460,7 +460,7 @@ def redact_exception(exc: BaseException) -> str:
 
 **Required behavior.** One root `Dockerfile` builds the appliance image and a build-only `lab` target. The `lab` target installs the engine without `[azure]`, copies no `apps/`, runs no server, and its `CMD` is the boundary proof (exit 0 only when `azure` is not importable); it is built in CI and never pushed. The deployable lab build, its HTTP contract (`/api/health` with `edition: "lab"`, uploads, pane) and the checks on it belong solely to the AddOn, which builds `docker.io/hybridcloudworks/hcw-addon-network-assessment` from its own source on the published engine using this same Dockerfile pattern.
 
-**Exact change.** Root `Dockerfile`, complete (digest-pinned base, uid 1001, pip removal and the stdlib healthcheck kept from `apps/network-assessment-api/Dockerfile`). The `python:3.14-slim` lines below are the base image as written when this plan was drafted; the real `Dockerfile` now uses `python:3.15.2-slim-trixie` by digest, and that file is the one to follow:
+**Exact change.** Root `Dockerfile`, complete (digest-pinned base, uid 1001, pip removal and the stdlib healthcheck kept from `apps/network-assessment-api/Dockerfile`). The `python:3.14-slim` lines below are the base image as written when this plan was drafted; the real `Dockerfile` now uses `python:3.15.3-slim-trixie` by digest, and that file is the one to follow:
 
 ```dockerfile
 ARG EDITION=appliance
@@ -607,7 +607,7 @@ Headers on every response: `X-Addon-Id: network-assessment`, `X-Addon-Version`, 
 | `psycopg2-binary`, `fastapi`, `uvicorn` | API image inline | `apps/network-assessment-api/requirements.txt` with exact pins, installed by the root Dockerfile for `EDITION=appliance`; the engine's public API server pins `fastapi` and `uvicorn` exact (`[VERIFY]` versions at lock time) |
 | `weasyprint`, `matplotlib`, `diagrams`, `n2g`, `python-docx`, `python-pptx`, `jinja2`, `cairosvg` | base / `enrichment` | Monorepo `render` extra; never in the engine or the lab image |
 | `cryptography` | base | Monorepo base (BYO AI keys); not in the engine |
-| `requires-python` | `>=3.11` (`pyproject.toml:9`) | `>=3.15.2,<3.16` for the engine and the monorepo since 2026-11-14 (the plan first set `>=3.14`; the images run `python:3.15.2-slim-trixie` and CI tests 3.15 only) |
+| `requires-python` | `>=3.11` (`pyproject.toml:9`) | `>=3.15.2,<3.16` for the engine and the monorepo since 2026-11-14 (the plan first set `>=3.14`; the images run `python:3.15.3-slim-trixie` and CI tests 3.15 only) |
 | `ty` | dev, not gating (T-402, T-410) | Unchanged; A and E reduce the finding count |
 | `pip-audit` | absent | dev extra; run in CI against the engine's lock; a dependency with a known CVE is flagged before use |
 
@@ -703,7 +703,7 @@ One PR per change set, ready for review, following the Core's PR template; `CHAN
 - **Consumers of the images.** They pull by digest. From K the published images carry the `[aws]` extra (`TODO.md` T-729).
 - **Web tier.** The findings page reads the rule id from the title prefix (`_finding_model_to_dict`, `main.py:1176`); B keeps that convention until a `ruleId` column is added in a later migration.
 - **AddOn.** `TOPOLOGY_MODEL_VERSION`, `RULES_VERSION`, rule ids and severities in B are the contract the AddOn's interim port already uses; a Core change to any of them is a `[VERIFY]` item in the AddOn's `core-update` PR.
-- **Python floor.** `>=3.15.2,<3.16` in both packages since 2026-11-14 (owner decision: the latest stable 3.15 release), matching the images' `python:3.15.2-slim-trixie`. A developer environment on an older Python runs `uv python install 3.15.2`. (Until then the floor was `>=3.14`.)
+- **Python floor.** `>=3.15.2,<3.16` in both packages since 2026-11-14 (owner decision: the latest stable 3.15 release), with the images on `python:3.15.3-slim-trixie` since 2026-12-16 (uv cannot install 3.15.3 yet, so the floor stays 3.15.2). A developer environment on an older Python runs `uv python install 3.15.2`. (Until then the floor was `>=3.14`.)
 - **Entra bearer (H).** The web tier must send a token carrying `Discovery.Run` before the API enforces it: the web image, the app role assignment (section 12) and the API image ship in the same release, web first. There is no runtime toggle; a mismatch is rolled back by deploying the previous API image digest.
 
 ## 17 Rollback considerations
