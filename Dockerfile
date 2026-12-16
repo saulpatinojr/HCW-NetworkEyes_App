@@ -20,10 +20,11 @@
 #   7. .dockerignore referenced — see .dockerignore in repo root
 
 # python:3.15.3-slim-trixie digest pinned 2026-12-16 (Python 3.15.3 on Debian 13 "trixie"; the index digest the HCW
-# website's lab image and the four add-ons use). Moved from 3.15.2 when the HCW Python floor rose to 3.15.3
-# (saulpatinojr/HCW-HybridCloudWorks#2168); 3.15 itself came from 3.14.10 on 2026-11-12 (#1707 there). The tag names the Debian release
-# on purpose: every image in this repository is Debian trixie (the web image's node:26-trixie-slim included), so a
-# future Debian release under the floating tag cannot move one image to another distribution unnoticed. Dependabot's
+# website's lab image and the three Python add-ons use). Moved from 3.15.2 when the HCW Python floor rose to 3.15.3
+# (saulpatinojr/HCW-HybridCloudWorks#2168); 3.15 itself came from 3.14.10 on 2026-11-12 (#1707 there). The tag names
+# the Debian release on purpose: every image in this repository is Debian trixie (the web image's node:26-trixie-slim
+# included), so a future Debian release under the floating tag cannot move one image to another distribution
+# unnoticed. Dependabot's
 # docker ecosystem watches every Dockerfile and bumps the digest on each FROM line; the `apt-get upgrade` in the final
 # stage keeps the debs current between bumps (TODO.md T-741).
 # uv, as a stage rather than an inline `COPY --from=<image>`: Dependabot's docker
