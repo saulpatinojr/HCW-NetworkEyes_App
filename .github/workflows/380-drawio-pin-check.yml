@@ -2,7 +2,7 @@ name: "380 · draw.io Editor Pin Check"
 # The diagram editor is the draw.io web app, pinned by version and sha256 in apps/network-assessment-web/Dockerfile (REVIEW.md R-019).
 # Dependabot cannot track a release asset, so this workflow is the reminder: once a week it compares the pinned
 # DRAWIO_WEBAPP_VERSION with the newest jgraph/drawio release and lists the repository security advisories published
-# since the pinned release. When the pin is behind or an advisory is newer than it, it opens ONE issue titled
+# since the pinned release. When the pin is behind or an unreviewed advisory is newer than it, it opens ONE issue titled
 # "draw.io editor pin is out of date" (or updates that issue if it is already open); when the pin is current it
 # closes that issue. It changes no file, builds nothing and uses no secret: the token is the run's own, with
 # contents: read and issues: write, and it reads public data of another repository.
@@ -10,7 +10,9 @@ name: "380 · draw.io Editor Pin Check"
 # An advisory that a reviewed bump already answered is named in REVIEWED_ADVISORIES below (space-separated GHSA ids):
 # the check does not count it, but still lists it in the issue as reviewed. GitHub's list of advisories gives no
 # fixed-in version that this workflow could compare, so the list is kept by hand. Add an id only in the pull request
-# that records, in REVIEW.md R-019, why the pinned version is not affected.
+# that records, in REVIEW.md R-019, why the pinned version is not affected. Known limit: an id stays skipped even if
+# jgraph later edits that advisory (for example to widen the affected versions); the issue lists it with its last
+# update time, so a reader can see a change.
 #
 # Not verified by this workflow: that the advisories apply to the pinned version (the list is "published since the
 # pinned release", which a human reads), and that a newer release is safe to adopt (a bump is a reviewed change of
@@ -61,8 +63,8 @@ jobs:
           # Advisories published after the pinned release (a human decides whether they apply).
           # Those named in REVIEWED_ADVISORIES are kept apart: listed in the issue, not counted.
           published="$(gh api repos/jgraph/drawio/security-advisories --jq '.' | jq --arg since "$since" \
-            '[.[] | select(.published_at > $since) | {ghsa_id, severity, summary, html_url}]')"
-          reviewed_ids="$(jq -cn --arg ids "${REVIEWED_ADVISORIES:-}" '$ids | split(" ") | map(select(. != ""))')"
+            '[.[] | select(.published_at > $since) | {ghsa_id, severity, summary, html_url, updated_at}]')"
+          reviewed_ids="$(jq -cn --arg ids "${REVIEWED_ADVISORIES:-}" '[$ids | splits("\\s+") | select(. != "")]')"
           advisories="$(jq --argjson ids "$reviewed_ids" '[.[] | select(.ghsa_id as $g | $ids | index($g) | not)]' <<<"$published")"
           reviewed="$(jq --argjson ids "$reviewed_ids" '[.[] | select(.ghsa_id as $g | $ids | index($g))]' <<<"$published")"
           advisory_count="$(jq length <<<"$advisories")"
@@ -92,8 +94,8 @@ jobs:
               fi
               if [ "$reviewed_count" -gt 0 ]; then
                 echo
-                echo "Already reviewed, not counted (REVIEW.md R-019 says why ${pinned} is not affected):"
-                jq -r '.[] | "- [\(.ghsa_id)](\(.html_url)) (\(.severity)): \(.summary)"' <<<"$reviewed"
+                echo "Already reviewed, not counted (REVIEW.md R-019 records the review; check the update time against it):"
+                jq -r '.[] | "- [\(.ghsa_id)](\(.html_url)) (\(.severity)), last updated \(.updated_at): \(.summary)"' <<<"$reviewed"
               fi
               echo
               echo "To update: change \`ARG DRAWIO_WEBAPP_VERSION\` and \`ARG DRAWIO_WEBAPP_SHA256\` together at the top of \`apps/network-assessment-web/Dockerfile\` (the checksum is shown with the \`draw.war\` asset of the release; \`sha256sum draw.war\` gives the same value), run the web tests and the browser check, add a \`CHANGELOG.md\` line. Review cadence and owner: REVIEW.md R-019. This issue is updated by the workflow and closed when the pin is current."

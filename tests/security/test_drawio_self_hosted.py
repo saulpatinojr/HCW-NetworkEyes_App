@@ -244,12 +244,22 @@ class TestTheWeeklyPinCheck:
         assert "repos/jgraph/drawio/security-advisories" in text
 
     def test_every_reviewed_advisory_has_its_reason_in_review_md(self):
-        # An advisory the check stops counting must be answered in REVIEW.md R-019, so the list cannot hide one.
-        match = re.search(r"^\s*REVIEWED_ADVISORIES:[ \t]*(.*)$", self._text(), re.MULTILINE)
-        assert match, "REVIEWED_ADVISORIES is missing from the workflow"
-        ids = match.group(1).split()
+        # An advisory the check stops counting must be named in REVIEW.md R-019, so the list cannot hide one.
+        steps = yaml.safe_load(self._text())["jobs"]["check"]["steps"]
+        values = [
+            step["env"]["REVIEWED_ADVISORIES"]
+            for step in steps
+            if "REVIEWED_ADVISORIES" in step.get("env", {})
+        ]
+        assert len(values) == 1, "REVIEWED_ADVISORIES must be set once, on the step that compares"
+        assert "REVIEWED_ADVISORIES" in steps[-1]["run"], (
+            "the compare step must read REVIEWED_ADVISORIES"
+        )
+        ids = str(values[0] or "").split()
         assert all(re.fullmatch(r"GHSA(-[23456789cfghjmpqrvwx]{4}){3}", ghsa) for ghsa in ids), ids
-        review = (REPO_ROOT / "REVIEW.md").read_text(encoding="utf-8")
+        text = (REPO_ROOT / "REVIEW.md").read_text(encoding="utf-8")
+        start = text.index("\n## R-019")
+        review = text[start : text.index("\n## ", start + 1)]
         for ghsa in ids:
             assert ghsa in review, (
                 f"{ghsa} is skipped by the weekly check but not explained in REVIEW.md R-019"
