@@ -1,5 +1,5 @@
 # python:3.15.3-slim-trixie digest pinned 2026-12-16 (Python 3.15.3 on Debian 13 "trixie"; moved from 3.15.2 when the
-# HCW Python floor rose to 3.15.3, saulpatinojr/HCW-HybridCloudWorks#2167) — see the root Dockerfile for why the tag
+# HCW Python floor rose to 3.15.3, saulpatinojr/HCW-HybridCloudWorks#2168) — see the root Dockerfile for why the tag
 # names the Debian release.
 # uv, as a stage rather than an inline `COPY --from=<image>`: Dependabot's docker
 # updater only reads `FROM` lines, so this is the line its weekly bump moves.
