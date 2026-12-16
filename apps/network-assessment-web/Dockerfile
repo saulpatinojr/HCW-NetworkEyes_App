@@ -2,8 +2,8 @@
 # and the sha256 of its draw.war. Declared here, before the first FROM, so that the runner can record the version in
 # an image label and the weekly check (.github/workflows/380-drawio-pin-check.yml) reads one line. Change both
 # together; tests/security/test_drawio_self_hosted.py checks their shape.
-ARG DRAWIO_WEBAPP_VERSION=32.8.3
-ARG DRAWIO_WEBAPP_SHA256=2aaaa5f736f2db4ab25c24ded49869d00a631856bc7f54bb23a22478fbf65470
+ARG DRAWIO_WEBAPP_VERSION=32.8.8
+ARG DRAWIO_WEBAPP_SHA256=cc6328e611ed6c5ccb9d8573ddbe07c5c3f0b4f6a37dde02eb01ff81e121ef98
 
 # Every stage is node:26-trixie-slim (Debian 13, glibc), the same Debian release as the Python images, digest pinned
 # 2026-11-12 (Node 26.13.1, built 2026-11-11; the digest the tag pointed to that day). 26.13.1 is Node's security

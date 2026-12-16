@@ -7,6 +7,11 @@ name: "380 · draw.io Editor Pin Check"
 # closes that issue. It changes no file, builds nothing and uses no secret: the token is the run's own, with
 # contents: read and issues: write, and it reads public data of another repository.
 #
+# An advisory that a reviewed bump already answered is named in REVIEWED_ADVISORIES below (space-separated GHSA ids):
+# the check does not count it, but still lists it in the issue as reviewed. GitHub's list of advisories gives no
+# fixed-in version that this workflow could compare, so the list is kept by hand. Add an id only in the pull request
+# that records, in REVIEW.md R-019, why the pinned version is not affected.
+#
 # Not verified by this workflow: that the advisories apply to the pinned version (the list is "published since the
 # pinned release", which a human reads), and that a newer release is safe to adopt (a bump is a reviewed change of
 # both ARG lines, with the web tests and the browser check).
@@ -40,6 +45,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           ISSUE_TITLE: draw.io editor pin is out of date
+          # GHSA-4q7r-4c32-hxqp: fixed in 32.8.3 (REVIEW.md R-019).
+          REVIEWED_ADVISORIES: GHSA-4q7r-4c32-hxqp
         run: |
           set -euo pipefail
           pinned="$(sed -n 's/^ARG DRAWIO_WEBAPP_VERSION=\([0-9][0-9.]*\)$/\1/p' apps/network-assessment-web/Dockerfile)"
@@ -52,15 +59,20 @@ jobs:
           test -n "$since" || { echo "::error::pinned release v${pinned} not found"; exit 1; }
 
           # Advisories published after the pinned release (a human decides whether they apply).
-          advisories="$(gh api repos/jgraph/drawio/security-advisories --jq '.' | jq --arg since "$since" \
+          # Those named in REVIEWED_ADVISORIES are kept apart: listed in the issue, not counted.
+          published="$(gh api repos/jgraph/drawio/security-advisories --jq '.' | jq --arg since "$since" \
             '[.[] | select(.published_at > $since) | {ghsa_id, severity, summary, html_url}]')"
+          reviewed_ids="$(jq -cn --arg ids "${REVIEWED_ADVISORIES:-}" '$ids | split(" ") | map(select(. != ""))')"
+          advisories="$(jq --argjson ids "$reviewed_ids" '[.[] | select(.ghsa_id as $g | $ids | index($g) | not)]' <<<"$published")"
+          reviewed="$(jq --argjson ids "$reviewed_ids" '[.[] | select(.ghsa_id as $g | $ids | index($g))]' <<<"$published")"
           advisory_count="$(jq length <<<"$advisories")"
+          reviewed_count="$(jq length <<<"$reviewed")"
 
           behind=false
           if [ "$pinned" != "$latest" ] && [ "$(printf '%s\n%s\n' "$pinned" "$latest" | sort -V | head -n 1)" = "$pinned" ]; then
             behind=true
           fi
-          echo "pinned=${pinned} latest=${latest} behind=${behind} advisories_since_pin=${advisory_count}"
+          echo "pinned=${pinned} latest=${latest} behind=${behind} advisories_since_pin=${advisory_count} reviewed=${reviewed_count}"
 
           existing="$(gh issue list -R "$REPO" --state open --search "in:title \"${ISSUE_TITLE}\"" --json number,title \
             --jq "[.[] | select(.title == \"${ISSUE_TITLE}\")][0].number // empty")"
@@ -76,7 +88,12 @@ jobs:
                 echo "Security advisories of jgraph/drawio published after the pinned release (read them to see whether ${pinned} is affected):"
                 jq -r '.[] | "- [\(.ghsa_id)](\(.html_url)) (\(.severity)): \(.summary)"' <<<"$advisories"
               else
-                echo "No security advisory of jgraph/drawio was published after the pinned release. All advisories: https://github.com/jgraph/drawio/security/advisories"
+                echo "No unreviewed security advisory of jgraph/drawio was published after the pinned release. All advisories: https://github.com/jgraph/drawio/security/advisories"
+              fi
+              if [ "$reviewed_count" -gt 0 ]; then
+                echo
+                echo "Already reviewed, not counted (REVIEW.md R-019 says why ${pinned} is not affected):"
+                jq -r '.[] | "- [\(.ghsa_id)](\(.html_url)) (\(.severity)): \(.summary)"' <<<"$reviewed"
               fi
               echo
               echo "To update: change \`ARG DRAWIO_WEBAPP_VERSION\` and \`ARG DRAWIO_WEBAPP_SHA256\` together at the top of \`apps/network-assessment-web/Dockerfile\` (the checksum is shown with the \`draw.war\` asset of the release; \`sha256sum draw.war\` gives the same value), run the web tests and the browser check, add a \`CHANGELOG.md\` line. Review cadence and owner: REVIEW.md R-019. This issue is updated by the workflow and closed when the pin is current."
@@ -89,5 +106,5 @@ jobs:
             fi
           elif [ -n "$existing" ]; then
             gh issue close "$existing" -R "$REPO" --reason completed \
-              --comment "The pin (${pinned}) is the newest release and no newer advisory is published. Closed by the weekly check."
+              --comment "The pin (${pinned}) is the newest release and no unreviewed advisory is published after it. Closed by the weekly check."
           fi
