@@ -134,10 +134,10 @@ gives env the text `$PATH:/usr/bin`, and the step's `python3` is the runner's ow
 `PIPX_DEFAULT_PYTHON=` there chooses nothing (Copilot on HCW-MigrateOrchestrator_AddOn#77). The plain `env PATH="$PATH"
 bash -e {0}` is reported too, conservatively: env cannot find bash on the PATH `$PATH` and the step stops (`env: 'bash':
 No such file or directory`, exit 127) before anything runs. Python's floor is the newest patch of its line (3.15.2 on
-2026-11-14), by the owner's decision of 2026-11-14, so a set-up step that asks for an earlier patch of the line, or a
-command named by one (`python3.15.1` that day), is below it, while a line-only `3.15` still stands for the newest and
+2026-11-14, 3.15.3 since 2026-12-09), by the owner's decision of 2026-11-14, so a set-up step that asks for an earlier patch of the line, or a
+command named by one (`python3.15.2` today), is below it, while a line-only `3.15` still stands for the newest and
 passes. The floor now moves with every Python patch release: PYTHON_FLOOR mirrors the website's
-scripts/version-floors.json, and the tests here that name the floor's boundary versions (3.15.0, 3.15.1, 3.15.2, 3.15.3,
+scripts/version-floors.json, and the tests here that name the floor's boundary versions (3.15.0 to 3.15.4,
 written out, where the website builds them from its floor) move with it. A GitHub expression in `shell:` is read as one
 word, as GitHub fills it in. GitHub's contexts reference
 (https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) lists contexts for
@@ -224,7 +224,7 @@ read through `${{ env.X }}` (the step's, job's or workflow's `env:`), `${{ matri
 list) and the named file, read only when it is a `.python-version`, `.nvmrc` or `.node-version` file at a relative path
 inside the checkout with no `..` and no symbolic link on the way. A version that names a line only (`26`, `26.x`,
 `3.15`) stands for that line's newest release, so it passes when the line is at or above the floor's; an exact version
-(`26.10.0`) must be at or above the floor itself; anything else (`26.11.0-rc.1`, `26.11.0.0`, `lts/*`) cannot be
+(`26.12.0`) must be at or above the floor itself; anything else (`26.13.0-rc.1`, `26.13.0.0`, `lts/*`) cannot be
 compared. A value this test cannot work out fails it, naming the step, rather than passing unchecked. A set-up step kept
 below the floor on purpose is listed, with its reason, in BELOW_FLOOR_ALLOWED.
 
@@ -733,9 +733,10 @@ SETUP_UV = re.compile(r"^astral-sh/setup-uv@")
 # The lowest versions a set-up step may ask for. The program's floors are kept in scripts/version-floors.json in
 # HCW-HybridCloudWorks; change them there first, then here. Python's is its line's newest patch since 2026-11-14
 # (HCW-HybridCloudWorks#1707), so it moves with every Python patch release, and so do the round-4 tests that name the
-# floor's boundary versions (3.15.0 to 3.15.3).
-PYTHON_FLOOR = (3, 15, 2)
-NODE_FLOOR = (26, 11, 0)
+# floor's boundary versions (3.15.0 to 3.15.4). Moved 2026-12-17 to the website's floors of that day: Python 3.15.3
+# (checked 2026-12-09) and Node.js 26.13.0 (HCW-HybridCloudWorks#2215, checked 2026-12-16).
+PYTHON_FLOOR = (3, 15, 3)
+NODE_FLOOR = (26, 13, 0)
 FLOORS = {"python": PYTHON_FLOOR, "node": NODE_FLOOR}
 # The one bare interpreter name that chooses a Python at or above the floor wherever it is found on PATH: the floor's
 # own `python3.15` (round 3, HCW-HybridCloudWorks#1707). Any other bare name (`python3`, `python`, `python3.14`, a
@@ -3159,7 +3160,7 @@ def _below_floor(version: str, kind: str) -> bool | None:
     """True when the version is under the floor, False when at or above it, None when it is not one of the forms this
     test reads: `N`, `N.x` and `N.M` name a line and mean its newest release, so only their numbers are compared with
     the floor's (`26` with 26, `3.15` and `3.15.x` with 3.15; Copilot on HCW-HybridCloudWorks#1719); `N.M.P` is exact and compared in full. Anything else, trailing text
-    included (`26.11.0-rc.1`, `26.11.0.0`, `lts/*`), is None, so the floor test names the step."""
+    included (`26.13.0-rc.1`, `26.13.0.0`, `lts/*`), is None, so the floor test names the step."""
     # A free-threaded Python (`3.14t`, `3.15.1t`) is compared by its number (pre-PR review of Copilot's round-3 port
     # fixes, HCW-HybridCloudWorks#1707).
     text = version.strip()
@@ -3886,7 +3887,8 @@ def test_a_set_up_step_must_ask_for_the_floor_or_newer(tmp_path):
     [
         ("26.0.0", "node", True),
         ("26.10.0", "node", True),
-        ("26.11.0", "node", False),
+        ("26.12.0", "node", True),
+        ("26.13.0", "node", False),
         ("26", "node", False),
         ("26.x", "node", False),
         ("v27.0.0", "node", False),
@@ -3894,13 +3896,16 @@ def test_a_set_up_step_must_ask_for_the_floor_or_newer(tmp_path):
         ("3.15", "python", False),
         # Below the floor since it moved to 3.15.2 (owner decision 2026-11-14, HCW-HybridCloudWorks#1707).
         ("3.15.0", "python", True),
+        # Below the floor since it moved to 3.15.3 (2026-12-17, the website's floor of 2026-12-09).
+        ("3.15.2", "python", True),
+        ("3.15.3", "python", False),
         ("3.14.9", "python", True),
         ("3.14", "python", True),
         ("lts/*", "node", None),
-        ("26.11.0-not-a-version", "node", None),
-        ("26.11.0garbage", "node", None),
-        ("26.11.0-rc.1", "node", None),
-        ("26.11.0.0", "node", None),
+        ("26.13.0-not-a-version", "node", None),
+        ("26.13.0garbage", "node", None),
+        ("26.13.0-rc.1", "node", None),
+        ("26.13.0.0", "node", None),
         ("3.15.0b4", "python", None),
     ],
 )
@@ -4798,8 +4803,8 @@ def test_copilot_round_one_pipx_forms(run, env, ids, flagged):
         # `N.M.x` names a line, like `N.M` (Copilot on HCW-HybridCloudWorks#1719).
         ("3.15.x", "python", False),
         ("3.14.x", "python", True),
-        ("26.11.x", "node", False),
-        ("26.10.x", "node", True),
+        ("26.13.x", "node", False),
+        ("26.12.x", "node", True),
         ("3.15.x.1", "python", None),
     ],
 )
@@ -5921,7 +5926,8 @@ def test_copilot_ports_a_command_whose_path_is_not_the_shells_is_reported(line, 
         ("env PATH=$PATH python3.14 x", "python", True),
         ("bash -c '/usr/bin/python3 x'", "python", True),
         ("python3.15 x", "python", False),
-        ("python3.15.2 x", "python", False),
+        ("python3.15.3 x", "python", False),
+        ("python3.15.2 x", "python", True),
         ("python3 x", "python", False),
         (".venv/bin/python x", "python", False),
         ("$pythonLocation/bin/python3 x", "python", False),
@@ -6425,21 +6431,22 @@ def test_round_four_a_literal_path_or_pipx_setting_in_a_shell():
     ]
 
 
-# Owner decision 2026-11-14: Python's floor is the newest patch of the newest line (3.15.2 that day), not N-2
-# (3.15.0). The cases name the floor's boundary versions as they stood that day, so they move with PYTHON_FLOOR; the
+# Owner decision 2026-11-14: Python's floor is the newest patch of the newest line (3.15.2 that day, 3.15.3 since
+# 2026-12-09), not N-2. The cases name the floor's boundary versions as they stand today, so they move with PYTHON_FLOOR; the
 # website builds the same cases from its floor.
 @pytest.mark.parametrize(
     ("version", "kind", "below"),
     [
         ("3.15.0", "python", True),
         ("3.15.1", "python", True),
-        ("3.15.2", "python", False),
+        ("3.15.2", "python", True),
         ("3.15.3", "python", False),
+        ("3.15.4", "python", False),
         ("3.15", "python", False),
         ("3.15.x", "python", False),
         ("3.16.0", "python", False),
-        ("3.15.1t", "python", True),
-        ("3.15.2t", "python", False),
+        ("3.15.2t", "python", True),
+        ("3.15.3t", "python", False),
         ("3.14", "python", True),
     ],
 )
@@ -6452,8 +6459,9 @@ def test_round_four_python_is_held_to_the_newest_patch(version, kind, below):
     [
         ("python3.15.0 x", "python", True),
         ("python3.15.1 x", "python", True),
-        ("python3.15.2 x", "python", False),
+        ("python3.15.2 x", "python", True),
         ("python3.15.3 x", "python", False),
+        ("python3.15.4 x", "python", False),
         ("python3.15 x", "python", False),
         ("python3.16.0 x", "python", False),
     ],
@@ -6464,20 +6472,20 @@ def test_round_four_a_python_named_below_the_newest_patch(line, kind, found):
 
 @pytest.mark.parametrize(
     ("run", "env", "flagged"),
-    [("pipx run --python python3.15 x", {}, False), ("pipx run --python python3.15.2 x", {}, True)],
+    [("pipx run --python python3.15 x", {}, False), ("pipx run --python python3.15.3 x", {}, True)],
 )
 def test_round_four_pipx_names_at_the_floor(run, env, flagged):
     assert pipx_without_python(run, env) is flagged
 
 
-FLOOR_YAML = 'on: push\njobs:\n  exact-below:\n    runs-on: ubuntu-26.04\n    steps:\n      - uses: actions/setup-python@abc\n        with: { python-version: "3.15.1" }\n      - name: Run\n        run: python3 x\n  exact-at:\n    runs-on: ubuntu-26.04\n    steps:\n      - uses: actions/setup-python@abc\n        with: { python-version: "3.15.2" }\n      - name: Run\n        run: python3 x\n  line:\n    runs-on: ubuntu-26.04\n    steps:\n      - uses: actions/setup-python@abc\n        with: { python-version: "3.15" }\n      - name: Run\n        run: python3 x\n  uv-below:\n    runs-on: ubuntu-26.04\n    steps:\n      - uses: astral-sh/setup-uv@abc\n        with: { python-version: "3.15.1" }\n      - name: Run\n        run: uv run x.py\n  uv-at:\n    runs-on: ubuntu-26.04\n    steps:\n      - uses: astral-sh/setup-uv@abc\n        with: { python-version: "3.15.2" }\n      - name: Run\n        run: uv run x.py\n'
+FLOOR_YAML = 'on: push\njobs:\n  exact-below:\n    runs-on: ubuntu-26.04\n    steps:\n      - uses: actions/setup-python@abc\n        with: { python-version: "3.15.2" }\n      - name: Run\n        run: python3 x\n  exact-at:\n    runs-on: ubuntu-26.04\n    steps:\n      - uses: actions/setup-python@abc\n        with: { python-version: "3.15.3" }\n      - name: Run\n        run: python3 x\n  line:\n    runs-on: ubuntu-26.04\n    steps:\n      - uses: actions/setup-python@abc\n        with: { python-version: "3.15" }\n      - name: Run\n        run: python3 x\n  uv-below:\n    runs-on: ubuntu-26.04\n    steps:\n      - uses: astral-sh/setup-uv@abc\n        with: { python-version: "3.15.2" }\n      - name: Run\n        run: uv run x.py\n  uv-at:\n    runs-on: ubuntu-26.04\n    steps:\n      - uses: astral-sh/setup-uv@abc\n        with: { python-version: "3.15.3" }\n      - name: Run\n        run: uv run x.py\n'
 
 
 def test_round_four_a_set_up_step_below_the_newest_patch():
     jobs = read_jobs(FLOOR_YAML)
     assert floor_problems("x.yml", jobs) == [
-        "x.yml > exact-below > step 1 > python: asks for 3.15.1, below the floor",
-        "x.yml > uv-below > step 1 > python: asks for 3.15.1, below the floor",
+        "x.yml > exact-below > step 1 > python: asks for 3.15.2, below the floor",
+        "x.yml > uv-below > step 1 > python: asks for 3.15.2, below the floor",
     ]
     assert unset_steps("x.yml", jobs, {}) == ["x.yml > uv-below > Run > python"]
 
