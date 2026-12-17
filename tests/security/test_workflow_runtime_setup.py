@@ -6142,8 +6142,10 @@ def test_copilot_ports_review_free_threaded_names_are_python(line, kind, found):
     [
         ("python3.14t x", "python", True),
         ("python3.15t x", "python", False),
-        # 3.15.1 is below the floor since it moved to 3.15.2 (owner decision 2026-11-14, HCW-HybridCloudWorks#1707).
+        # 3.15.1 is below the floor since it moved to 3.15.2 (owner decision 2026-11-14, HCW-HybridCloudWorks#1707), and
+        # 3.15.2 since it moved to 3.15.3 (2026-12-17, the website's floor of 2026-12-09).
         ("python3.15.1t x", "python", True),
+        ("python3.15.2t x", "python", True),
         ("python3.9t x", "python", True),
         ("/usr/bin/python3.15t x", "python", True),
         (".venv/bin/python3.15t x", "python", False),
@@ -6158,8 +6160,10 @@ def test_copilot_ports_review_free_threaded_versions_are_read(line, kind, found)
     [
         ("3.14t", "python", True),
         ("3.15t", "python", False),
-        # Below the floor since it moved to 3.15.2 (owner decision 2026-11-14, HCW-HybridCloudWorks#1707).
+        # 3.15.1 is below the floor since it moved to 3.15.2 (owner decision 2026-11-14, HCW-HybridCloudWorks#1707), and
+        # 3.15.2 since it moved to 3.15.3 (2026-12-17, the website's floor of 2026-12-09).
         ("3.15.1t", "python", True),
+        ("3.15.2t", "python", True),
         ("3.16t", "python", False),
         ("3.x", "python", False),
         ("26t", "node", None),

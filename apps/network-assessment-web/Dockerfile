@@ -6,9 +6,9 @@ ARG DRAWIO_WEBAPP_VERSION=32.8.8
 ARG DRAWIO_WEBAPP_SHA256=cc6328e611ed6c5ccb9d8573ddbe07c5c3f0b4f6a37dde02eb01ff81e121ef98
 
 # Every stage is node:26-trixie-slim (Debian 13, glibc), the same Debian release as the Python images, digest pinned
-# 2026-11-12 (Node 26.13.1, built 2026-11-11; the digest the tag pointed to that day). 26.13.1 is Node's security
-# release of 2026-11-11 (nodejs.org/en/blog/vulnerability/november-2026-security-releases: HTTP/2 and TLS fixes that
-# include several of high severity), so the 26.13.0 digest the HCW MigrateOrchestrator images pinned was not used.
+# by Dependabot on 2026-12-14 (#456): Node 26.15.0, the same digest as node:26.15.0-trixie-slim on Docker Hub
+# (read back 2026-12-17). It was first pinned 2026-11-12 at Node 26.13.1, Node's security release of 2026-11-11
+# (HTTP/2 and TLS fixes), rather than the 26.13.0 digest the HCW MigrateOrchestrator images pinned then.
 # Moved from Node 24 (node:24-trixie-slim, Node 24.22.2) to reach the HCW runtime floor, the newest Node.js LTS line
 # (saulpatinojr/HCW-HybridCloudWorks#1707). Dependabot's docker ecosystem bumps all six FROM lines together; it does
 # not offer the next major, which is moved by hand (see .github/dependabot.yml).
