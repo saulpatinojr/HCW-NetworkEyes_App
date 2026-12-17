@@ -11,9 +11,8 @@
 **New here?** Point it at an Azure or AWS environment and it maps the network, checks what it finds against
 security, resilience and migration-readiness rules, and writes a report you can share. Nothing is assumed: every
 finding names the fact it came from. A free, upload-only version that needs no cloud access is the lab build,
-[HCW-NetworkEyes_AddOn](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn), which will appear at
-[hybridcloudworks.com/tools/network-assessment](https://hybridcloudworks.com/tools/network-assessment) once its first
-image is published. NetworkEyes is a free tool for followers of Hybrid Cloud Works, shared through GitHub. There is no
+[HCW-NetworkEyes_AddOn](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn), which you can try at
+[hybridcloudworks.com/tools/network-assessment](https://hybridcloudworks.com/tools/network-assessment). NetworkEyes is a free tool for followers of Hybrid Cloud Works, shared through GitHub. There is no
 paid edition.
 
 This repository is the **product** of NetworkEyes, a Cloud Network Assessment tool: the single home
