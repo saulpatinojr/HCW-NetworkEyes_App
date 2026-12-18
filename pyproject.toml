@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "network-assessment"
-version = "0.8.0b0"
+version = "0.9.0"
 description = "NetworkEyes Cloud Network Assessment CLI"
 # Python 3.15.2, the latest stable 3.15 release, is the minimum (owner decision 2026-11-14); the
 # images and CI run it. It was >=3.14 until then, while `Unit Tests (Python 3.14)` was a required check

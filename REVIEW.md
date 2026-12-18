@@ -30,8 +30,8 @@ Anything an engineer can solve without external input belongs in [`TODO.md`](TOD
 | [R-018](#r-018--remove-network_assessmentreview-from-the-shipped-package) | Move `network_assessment/review/**` out of the shipped package and API image | Repository owner | Open — not blocking |
 | [R-019](#r-019--diagram-editor-sends-network-topology-to-embeddiagramsnet) | Diagram editor posts network topology XML to public `embed.diagrams.net`; no offline path | Product owner / Security | Decided 2026-10-25 — self-host; implemented (ticket #248) |
 | [R-020](#r-020--aeonik-font-licence-and-oci-licence-label) | Aeonik typeface licence coverage; OCI label `Proprietary` vs Apache-2.0 `LICENSE` | Legal / brand | Resolved 2026-10-25 — licence label decided (Apache-2.0, done); font: resolved by owner statement that no separate licence is required, no licence file claimed |
-| [R-021](#r-021--byo-api-mode-scope-for-10) | Ship 1.0 `saas`-only or complete R-011 first | Product owner / Security | Open |
-| [R-022](#r-022--version-100-release-identity) | Version 1.0.0 identity: withdrawn `[1.0.0]` heading, version strings, first tag | Repository owner | Open — before the first `v*` tag |
+| [R-021](#r-021--byo-api-mode-scope-for-10) | Ship 1.0 `saas`-only or complete R-011 first | Product owner / Security | Open — owner decision 2026-12-18: the R-011 review is done first and 1.0 waits for it; stays open until that review's outcome |
+| [R-022](#r-022--version-100-release-identity) | Version 1.0.0 identity: withdrawn `[1.0.0]` heading, version strings, first tag | Repository owner | Decided 2026-12-18 — the release to tag now is `v0.9.0`; `1.0.0` waits for the Critical and High findings. Version strings and heading done; pushing the tag is the owner's step (`TODO.md` T-728) |
 | [R-025](#r-025--the-drawio-mcp-route-is-internal-only) | Is `/api/drawio-mcp` public or internal only? | Repository owner | Decided 2026-10-24 — internal only; implemented (ticket #245) |
 | [R-026](#r-026--owner-steps-after-the-governance-and-ci-hygiene-change) | Add three new checks to the `Protect main` ruleset; confirm private vulnerability reporting; the `370` token | Repository owner | Step 1 done; steps 2 and 3 open (tickets #247, #252, #253) |
 | [R-027](#r-027--remove-the-orphaned-cloud-trust-entries-of-the-earlier-repository-name) | Remove the cloud trust entries (Azure federated credentials, AWS role trust) that name this repository by its earlier name | Repository owner / cloud account owners | Open — not blocking |
@@ -832,6 +832,14 @@ behind a deploy-time flag.
 **References**
 - R-011; v1.0 review finding ARCH-106
 
+- **Decision (owner, 2026-12-18):** the first of the two options above. The security review of the bring-your-own AI
+  key mode (R-011) is done first, and version 1.0 waits for it. The owner did not choose to ship 1.0 with that mode
+  switched off. Release `v0.9.0` (R-022) is not held back by this: it is not 1.0.
+- **What stays open:** R-011 itself is unchanged and still open. What happens to the `byo-api` mode in 1.0 (shipped as
+  it is, changed, or put behind a setting) depends on what that review finds, so this item is not closed yet.
+- **Raised:** v1.0 review. **Decided:** 2026-12-18 (the order of the work only).
+- **Status:** Open until the outcome of the R-011 review is recorded here.
+
 ## R-022 — Version 1.0.0 release identity
 
 **Problem**
@@ -853,6 +861,26 @@ A user cannot tell what "1.0" they run; a new `[1.0.0]` heading would collide.
 
 **References**
 - v1.0 review findings RELEASE-004, DOC-001, DOC-022
+
+- **Decision (owner, 2026-12-18):** the release to tag now is **`v0.9.0`**. The number `1.0.0` is kept for the release
+  made after the Critical and High rows of the v1.0 findings register are closed (and after the R-011 security review,
+  see R-021). So the "only after the Critical and High rows are closed" condition in the required action above now
+  applies to `v1.0.0`, not to `v0.9.0`.
+- **What was done in this repository (2026-12-18):** the product version is `0.9.0` in `pyproject.toml` and
+  `apps/network-assessment-web/package.json`, changed in one commit together with the two lockfiles that repeat it and
+  the source-checkout fallback in `network_assessment/__init__.py`; `CHANGELOG.md` has a `[0.9.0]` section that holds
+  what was under `[Unreleased]`; and the withdrawn heading is now `[1.0.0-rc1] - 2026-05-28 — withdrawn`, so a real
+  `[1.0.0]` heading cannot collide with it. The engine package keeps its own version and its `engine-v*` tags.
+- **A correction to the problem statement above.** It says the repository has no git tags and that
+  `310-release-version` has never run. Read on 2026-12-18 with `git ls-remote --tags origin` and the GitHub API: two
+  older product tags exist, `v0.1.0` (GitHub Release of 2026-04-09) and `v0.8.0` (2026-06-16), both made before `310`
+  worked the way it does today, next to the engine tags `engine-v0.1.0` to `engine-v0.1.5`. `310` has run once, as a
+  dry run on 2026-10-25 (it succeeded and created nothing). So `v0.9.0` is the first release that the current `310`
+  makes, and it is higher than both older tags; it is not the first `v*` tag in the repository.
+- **What is left, and whose it is:** pushing the tag `v0.9.0`, after the Docker Hub tag ruleset exists and the `310`
+  dry run is green. Those are the owner's steps, written out in `TODO.md` T-728 ("Releasing `v0.9.0`").
+- **Raised:** v1.0 review. **Decided:** 2026-12-18.
+- **Status:** Decided 2026-12-18; nothing further is open here (the tag itself is tracked in `TODO.md` T-728).
 
 ## R-023 — Wiki content after the restore
 
