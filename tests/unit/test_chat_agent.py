@@ -5,6 +5,8 @@ building/truncation, prompt assembly, citation extraction, engine
 resolution, and the answer() flow end-to-end with a fake Azure OpenAI response.
 """
 
+import logging
+
 import httpx
 import pytest
 
@@ -354,7 +356,7 @@ def test_answer_via_mocked_anthropic(monkeypatch):
     assert captured["max_tokens"] == 1200
 
 
-def test_anthropic_refusal_surfaces_as_text(monkeypatch):
+def test_anthropic_refusal_surfaces_as_text(monkeypatch, caplog):
     import anthropic
 
     monkeypatch.setenv("NETWORK_ASSESSMENT_AI_MODE", "byo-api")
@@ -363,14 +365,22 @@ def test_anthropic_refusal_surfaces_as_text(monkeypatch):
         def __init__(self, **kwargs):
             self.messages = _Obj(
                 create=lambda **kw: _Obj(
-                    stop_reason="refusal", stop_details=_Obj(category="x"), content=[]
+                    stop_reason="refusal",
+                    stop_details="provider-wrote-this-about-the-prompt",
+                    content=[],
                 )
             )
 
     monkeypatch.setattr(anthropic, "Anthropic", FakeAnthropic)
     agent = GroundedChatAgent(byo_keys={"anthropic": FAKE_ANTHROPIC})
-    result = agent.answer([{"role": "user", "content": "?"}], GroundingContext(engagement_id=ENG))
+    with caplog.at_level(logging.DEBUG):
+        result = agent.answer(
+            [{"role": "user", "content": "?"}], GroundingContext(engagement_id=ENG)
+        )
     assert "declined" in result.text
+    # The provider's own details of the refusal are text it wrote about the prompt: not logged.
+    assert "anthropic refused the request" in caplog.text
+    assert "provider-wrote-this-about-the-prompt" not in caplog.text
 
 
 def test_answer_via_mocked_openai(monkeypatch):

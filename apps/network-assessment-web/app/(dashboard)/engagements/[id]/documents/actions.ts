@@ -4,6 +4,9 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { uploadEngagementFile } from "@/lib/blob";
 import { analyzeEngagement, type AnalysisFocus } from "@/lib/openai";
+import { byoKeyProblemMessage } from "@/lib/ai-byo-credentials";
+import { describeAiFailure } from "@/lib/ai-failure";
+import { logErrorSafely } from "@/lib/safe-error-log";
 import { revalidatePath } from "next/cache";
 import type { DocumentType } from "@prisma/client";
 
@@ -82,12 +85,12 @@ export async function runComplianceCheck(
       extraInstruction: hint || undefined,
     });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error("[runComplianceCheck][error]", err);
-    if (msg.includes("401") || msg.includes("PermissionDenied") || msg.includes("lacks the required")) {
-      return { error: "AI analysis failed: the web app is missing the required 'Cognitive Services User' access on the active AI resource." };
-    }
-    return { error: "Compliance check failed. Check that the active AI engine is reachable, then try again — the full error has been logged." };
+    return {
+      error: describeAiFailure("[runComplianceCheck][error]", err, {
+        accessDenied: "AI analysis failed: the web app is missing the required 'Cognitive Services User' access on the active AI resource.",
+        other: "Compliance check failed. Check that the active AI engine is reachable, then try again — the error's type has been logged.",
+      }),
+    };
   }
 
   if (rawFindings.length > 0) {
@@ -162,6 +165,16 @@ export async function runAllComplianceChecks(
       });
     }),
   );
+
+  // The runs that fail are left out, as before, with one exception: when the stored
+  // bring-your-own key can no longer be decrypted every run fails for that reason, and
+  // a general "they all failed" would hide it. Say so instead. Each failure is logged by type only.
+  for (const r of settled) {
+    if (r.status !== "rejected") continue;
+    logErrorSafely("[runAllComplianceChecks][error]", r.reason);
+    const keyProblem = byoKeyProblemMessage(r.reason);
+    if (keyProblem) return { error: keyProblem };
+  }
 
   const allRaw = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
 

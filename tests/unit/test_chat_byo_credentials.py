@@ -177,13 +177,17 @@ def test_the_agent_uses_the_provider_whose_key_was_decrypted(chat, byo_env):
 
 def test_a_key_that_no_longer_decrypts_fails_closed(chat, byo_env, monkeypatch):
     """CREDENTIAL_ENCRYPTION_KEY changed after the key was saved: an error, never
-    a silent fall back to the other provider or to no key."""
+    a silent fall back to the other provider or to no key. The error carries the
+    plain sentence (independent review 2026-12-18, M-b)."""
     settings = {**_both_keys(), "ai.activeEngine": "openai"}
     monkeypatch.setenv(KEY_ENV, OTHER_KEY_B64)
 
     with pytest.raises(CredentialCryptoError) as caught:
         chat._load_byo_credentials(settings)
 
+    assert isinstance(caught.value, chat.ByoKeyUndecryptableError)
+    assert str(caught.value) == chat.BYO_KEY_UNDECRYPTABLE_DETAIL
+    assert caught.value.__cause__ is None  # nothing from the cipher is carried along
     assert FAKE_OPENAI not in str(caught.value)
     assert FIXTURE_KEY_B64 not in str(caught.value)
     assert OTHER_KEY_B64 not in str(caught.value)
@@ -237,3 +241,115 @@ def test_a_failed_provider_call_logs_class_and_status_only(chat, byo_env, monkey
     assert "vnet-hub" not in caplog.text
     assert "_ProviderError (HTTP 401)" in caplog.text
     assert all(record.exc_info is None for record in caplog.records)
+
+
+# ── The plain sentence reaches the caller (independent review 2026-12-18, M-b) ──
+
+# The same text is pinned in the web tier's chat route test, which checks that the
+# route passes it on whole.
+_EXPECTED_SENTENCE = (
+    "The stored AI API key can no longer be decrypted because the appliance's encryption key "
+    "(CREDENTIAL_ENCRYPTION_KEY) was changed. An administrator must paste the API key again "
+    "on the AI Engine page."
+)
+
+
+def _quiet_chat(chat, monkeypatch, settings):
+    monkeypatch.setattr(chat, "DATABASE_URL", "postgresql://unused.invalid/db")
+    monkeypatch.setattr(chat, "_load_findings", lambda _id: [])
+    monkeypatch.setattr(chat, "_load_stat_summary", lambda _id: {})
+    monkeypatch.setattr(chat, "_load_topology_classification", lambda _id: (None, None))
+    monkeypatch.setattr(chat, "_load_ai_settings", lambda: settings)
+    return chat.ChatRequest(messages=[chat.ChatMessage(role="user", content="What is risky?")])
+
+
+def test_chat_answers_503_with_the_plain_sentence_when_the_key_no_longer_decrypts(
+    chat, byo_env, monkeypatch
+):
+    from fastapi import HTTPException
+
+    settings = {ANTHROPIC_KEY_ROW: encrypt(FAKE_ANTHROPIC)}
+    request = _quiet_chat(chat, monkeypatch, settings)
+    monkeypatch.setenv(KEY_ENV, OTHER_KEY_B64)
+
+    with pytest.raises(HTTPException) as caught:
+        chat.chat("eng-1", request)
+
+    assert caught.value.status_code == 503
+    assert caught.value.detail == _EXPECTED_SENTENCE
+    assert chat.BYO_KEY_UNDECRYPTABLE_DETAIL == _EXPECTED_SENTENCE
+    # The web tier's chat route shortens a longer backend message.
+    assert len(_EXPECTED_SENTENCE) <= 220
+    assert "\n" not in _EXPECTED_SENTENCE
+    assert FAKE_ANTHROPIC not in caught.value.detail
+
+
+@pytest.mark.parametrize(
+    ("key_value", "expected"),
+    [
+        (None, "CREDENTIAL_ENCRYPTION_KEY is not set"),
+        ("not base64!", "CREDENTIAL_ENCRYPTION_KEY is not valid base64"),
+    ],
+)
+def test_a_missing_or_malformed_encryption_key_keeps_its_own_message(
+    chat, byo_env, monkeypatch, key_value, expected
+):
+    """Those messages already say what to fix, and name the setting, never its value."""
+    from fastapi import HTTPException
+
+    settings = {ANTHROPIC_KEY_ROW: encrypt(FAKE_ANTHROPIC)}
+    request = _quiet_chat(chat, monkeypatch, settings)
+    if key_value is None:
+        monkeypatch.delenv(KEY_ENV)
+    else:
+        monkeypatch.setenv(KEY_ENV, key_value)
+
+    with pytest.raises(HTTPException) as caught:
+        chat.chat("eng-1", request)
+
+    assert caught.value.status_code == 503
+    assert caught.value.detail == expected
+
+
+def test_a_stored_value_of_the_wrong_shape_keeps_the_helper_message(chat, byo_env):
+    with pytest.raises(CredentialCryptoError, match="Invalid ciphertext format") as caught:
+        chat._load_byo_credentials({ANTHROPIC_KEY_ROW: "not-a-stored-value"})
+    assert not isinstance(caught.value, chat.ByoKeyUndecryptableError)
+
+
+# ── Log lines on the chat path hold no provider or network text (M-c) ────────
+
+
+def test_a_failed_topology_classification_logs_the_error_class_only(chat, monkeypatch, caplog):
+    class _Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_exc):
+            return False
+
+        def execute(self, *_args):
+            pass
+
+        def fetchone(self):
+            # Not a valid topology: the model's validation error would quote this text.
+            return {"topologyJson": '{"subscriptions": "vnet-hub 10.0.0.0/16"}'}
+
+    class _Connection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_exc):
+            return False
+
+        def cursor(self):
+            return _Cursor()
+
+    monkeypatch.setattr(chat, "_get_db", lambda: _Connection())
+
+    with caplog.at_level(logging.DEBUG):
+        assert chat._load_topology_classification("eng-secret-id") == (None, None)
+
+    assert "topology classify failed: ValidationError" in caplog.text
+    assert "vnet-hub" not in caplog.text
+    assert "eng-secret-id" not in caplog.text

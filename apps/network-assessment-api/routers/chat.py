@@ -21,6 +21,7 @@ import os
 import sys
 from pathlib import Path
 
+from cryptography.exceptions import InvalidTag
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -36,7 +37,7 @@ from network_assessment.ai_engine.chat_agent import (
     resolve_ai_mode,
     resolve_engine,
 )
-from network_assessment.api_errors import sanitize_downstream_error
+from network_assessment.api_errors import redact_exception, sanitize_downstream_error
 from network_assessment.api_status import Outcome, status_for
 from network_assessment.core.credential_crypto import CredentialCryptoError, decrypt
 
@@ -60,6 +61,26 @@ AI_SETTING_KEYS = (
     *(_byo_setting_key(p, "apiKey") for p in BYO_ENGINES),
     *(_byo_setting_key(p, "model") for p in BYO_ENGINES),
 )
+
+# What the caller is told when the stored bring-your-own key no longer decrypts. That happens when
+# CREDENTIAL_ENCRYPTION_KEY was changed after the key was saved (there is no re-encryption), or the
+# stored value was altered. The low-level helper says "Ciphertext is tampered or the key is wrong",
+# which tells an administrator nothing they can act on; this is the plain sentence, used at the chat
+# boundary only. It is kept under 220 characters because the web tier's chat route shortens a longer
+# backend message (lib/summarize-error.ts), and it names no provider and holds no key material.
+# The web tier's own AI calls have a longer sentence of their own (undecryptableKeyMessage in
+# apps/network-assessment-web/lib/ai-byo-credentials.ts).
+BYO_KEY_UNDECRYPTABLE_DETAIL = (
+    "The stored AI API key can no longer be decrypted because the appliance's encryption key "
+    "(CREDENTIAL_ENCRYPTION_KEY) was changed. An administrator must paste the API key again "
+    "on the AI Engine page."
+)
+
+
+class ByoKeyUndecryptableError(CredentialCryptoError):
+    """The stored key did not decrypt under the current encryption key. Its text is the
+    fixed sentence above, so the router can return it to the caller as it is."""
+
 
 MAX_MESSAGES = 30
 MAX_MESSAGE_CHARS = 4000
@@ -152,7 +173,9 @@ def _load_topology_classification(engagement_id: str) -> tuple[str | None, str |
         classification = classify_topology(AzureTopology.model_validate_json(row["topologyJson"]))
         return classification.pattern, classification.rationale
     except Exception as exc:  # noqa: BLE001 — grounding metadata only, never fatal
-        logger.warning("topology classify failed for %s: %s", engagement_id, exc)
+        # The error's class only: its text can quote the stored topology (resource names,
+        # address ranges), and the engagement id is not needed to act on this line.
+        logger.warning("topology classify failed: %s", redact_exception(exc))
         return None, None
 
 
@@ -202,7 +225,16 @@ def _load_byo_credentials(
     active = resolve_engine(
         settings.get(AI_ENGINE_SETTING_KEY), mode=MODE_BYO_API, configured=stored
     )
-    return {active: decrypt(settings[_byo_setting_key(active, "apiKey")])}, models
+    try:
+        key = decrypt(settings[_byo_setting_key(active, "apiKey")])
+    except CredentialCryptoError as exc:
+        # Only the "did not decrypt" case gets the plain sentence. A missing or malformed
+        # encryption key, or a stored value of the wrong shape, keeps the helper's own
+        # message, which already names what to fix.
+        if isinstance(exc.__cause__, InvalidTag):
+            raise ByoKeyUndecryptableError(BYO_KEY_UNDECRYPTABLE_DETAIL) from None
+        raise
+    return {active: key}, models
 
 
 @router.post("/{engagement_id}")

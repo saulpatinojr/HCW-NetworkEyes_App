@@ -26,7 +26,12 @@ vi.mock("@/lib/ai-byo-credentials", async (importOriginal) => ({
 }));
 
 import { emptyByoPresence } from "@/lib/ai-byo-credentials";
-import { BYO_DISCLOSURE_ITEMS } from "@/lib/ai-byo-disclosure";
+import {
+  BYO_DISCLOSURE_CATCH_ALL,
+  BYO_DISCLOSURE_ITEMS,
+  BYO_DISCLOSURE_OTHER_DESTINATIONS,
+  BYO_DISCLOSURE_OUTRO,
+} from "@/lib/ai-byo-disclosure";
 
 import AiEnginePage from "./page";
 
@@ -94,6 +99,9 @@ describe("the AI Engine page is for administrators only", () => {
 
     expect(text).toContain("What leaves this appliance");
     for (const item of BYO_DISCLOSURE_ITEMS) expect(text).toContain(item);
+    expect(text).toContain(BYO_DISCLOSURE_CATCH_ALL);
+    expect(text).toContain(BYO_DISCLOSURE_OUTRO);
+    expect(text).toContain(BYO_DISCLOSURE_OTHER_DESTINATIONS);
     expect(text).toContain("Record of key changes");
     expect(text).toContain("admin@example.com");
     expect(text).toContain("admin-gone"); // a user who no longer exists is shown by id

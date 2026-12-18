@@ -94,10 +94,13 @@ describe("the bring-your-own transports", () => {
     ]);
   });
 
-  it("keep the limits finite and well under the libraries' ten minutes and two retries", () => {
-    expect(BYO_COMPLETION_TIMEOUT_MS).toBeGreaterThan(0);
-    expect(BYO_COMPLETION_TIMEOUT_MS).toBeLessThanOrEqual(300_000);
-    expect(BYO_COMPLETION_MAX_RETRIES).toBeLessThanOrEqual(1);
+  // 480 seconds: above the Anthropic library's own 450-second estimate for a 16,000-token answer
+  // that is not streamed, so a slow full answer is not cut off (and paid for) early. No retry by
+  // the library: a repeat would pay for the same long answer twice.
+  it("allow one long answer its full time, once", () => {
+    expect(BYO_COMPLETION_TIMEOUT_MS).toBe(480_000);
+    expect(BYO_COMPLETION_TIMEOUT_MS).toBeGreaterThan((60 * 60 * 1000 * 16_000) / 128_000);
+    expect(BYO_COMPLETION_MAX_RETRIES).toBe(0);
   });
 
   it("use no stored key in saas mode, even when one is left in the database", async () => {

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import {
+  BYO_MODE_OFF_MESSAGE,
   ByoKeyRejectedError,
   clearByoApiKey,
   setByoApiKey,
@@ -13,10 +14,6 @@ import { isByoProvider } from "@/lib/ai-engine-rules";
 import { auth } from "@/lib/auth";
 
 export type ByoKeyActionState = { error?: string; success?: string } | null;
-
-/** Shown when a key is sent to a deployment that is not in bring-your-own mode. */
-const BYO_MODE_OFF_MESSAGE =
-  "Bring-your-own keys are switched off on this deployment: its AI mode (NETWORK_ASSESSMENT_AI_MODE) is not byo-api. No key was saved.";
 
 // Every action here checks the role itself. The page hides its forms from other users, but a
 // server action can be called without the page, so the page is never the check.

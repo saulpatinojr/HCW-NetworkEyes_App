@@ -9,8 +9,10 @@ import {
   type ByoKeyEvent,
 } from "@/lib/ai-byo-credentials";
 import {
+  BYO_DISCLOSURE_CATCH_ALL,
   BYO_DISCLOSURE_INTRO,
   BYO_DISCLOSURE_ITEMS,
+  BYO_DISCLOSURE_OTHER_DESTINATIONS,
   BYO_DISCLOSURE_OUTRO,
 } from "@/lib/ai-byo-disclosure";
 import { getAiEngineDashboardState, type AiEngineStatus } from "@/lib/ai-engine";
@@ -184,7 +186,9 @@ export default async function AiEnginePage() {
                 <li key={item}>{item}</li>
               ))}
             </ul>
+            <p className="mt-3 max-w-4xl">{BYO_DISCLOSURE_CATCH_ALL}</p>
             <p className="mt-3 max-w-4xl">{BYO_DISCLOSURE_OUTRO}</p>
+            <p className="mt-3 max-w-4xl">{BYO_DISCLOSURE_OTHER_DESTINATIONS}</p>
           </section>
 
           <section className="rounded-2xl border border-white/70 bg-white p-6 shadow-sm dark:border-navy-700 dark:bg-navy-900">

@@ -12,6 +12,7 @@ import { prisma } from "@/lib/prisma";
 
 import { BYO_DISCLOSURE_REQUIRED_MESSAGE, BYO_DISCLOSURE_VERSION } from "./ai-byo-disclosure";
 import { AiEngineUnavailableError, BYO_ENGINES, clean, type ByoProvider } from "./ai-engine-rules";
+import { getAiMode } from "./ai-mode";
 
 /**
  * Bring-your-own AI provider keys — the only secrets an admin enters in the
@@ -114,7 +115,12 @@ export async function getByoCredentialPresence(): Promise<ByoCredentialPresence>
 
 const EVENT_ACTIONS: readonly string[] = ["saved", "replaced", "removed"];
 
-/** Read a stored history value. Anything that is not a list of well-formed records is dropped, never thrown on. */
+/**
+ * Read a stored history value. Anything that is not a list of well-formed records is dropped,
+ * never thrown on. That has one consequence to know: a value that is not readable JSON is read as
+ * an empty list, so the next save or removal writes a new list in its place and the unreadable
+ * value is gone. (Only someone writing to the database by hand can produce such a value.)
+ */
 export function parseByoKeyHistory(value: string | null | undefined): ByoKeyEvent[] {
   if (!value) return [];
   let parsed: unknown;
@@ -153,7 +159,12 @@ export async function getByoKeyHistory(): Promise<ByoKeyHistory> {
   };
 }
 
-/** The message for a stored key that no longer decrypts; chat and report generation show it. */
+/**
+ * The sentence for a stored key that no longer decrypts. The web tier's own AI calls (analysis,
+ * compliance check, reports) show it to the user through byoKeyProblemMessage() below. Chat does
+ * not come through here: it runs in the API tier, which has its own, shorter sentence for the same
+ * case (BYO_KEY_UNDECRYPTABLE_DETAIL in apps/network-assessment-api/routers/chat.py).
+ */
 export function undecryptableKeyMessage(provider: ByoProvider): string {
   return (
     `The stored ${PROVIDER_LABELS[provider]} API key can no longer be decrypted. This happens when the ` +
@@ -164,6 +175,17 @@ export function undecryptableKeyMessage(provider: ByoProvider): string {
 
 /** A stored key that cannot be read back. The engine is unavailable until the key is pasted again. */
 export class ByoKeyUndecryptableError extends AiEngineUnavailableError {}
+
+/**
+ * The sentence to show a user when an AI call failed because the stored key cannot be read, or
+ * null for every other error. A catch block uses this, and only this, to decide that an error's
+ * text may be shown: a ByoKeyUndecryptableError is built here from fixed sentences (a provider
+ * name and a setting name, never key material and never a provider's text), so its message is
+ * safe to show. No other error's message is passed on.
+ */
+export function byoKeyProblemMessage(error: unknown): string | null {
+  return error instanceof ByoKeyUndecryptableError ? error.message : null;
+}
 
 /** Server-only: the plaintext key for a transport call. */
 export async function getDecryptedByoApiKey(provider: ByoProvider): Promise<string | null> {
@@ -189,6 +211,10 @@ export async function getDecryptedByoApiKey(provider: ByoProvider): Promise<stri
 
 /** A save that was refused for a reason the administrator can fix; the message is shown on the page. */
 export class ByoKeyRejectedError extends Error {}
+
+/** Shown when a key is sent to a deployment that is not in bring-your-own mode. */
+export const BYO_MODE_OFF_MESSAGE =
+  "Bring-your-own keys are switched off on this deployment: its AI mode (NETWORK_ASSESSMENT_AI_MODE) is not byo-api. No key was saved.";
 
 /**
  * Light-probe the key against the provider's models endpoint so a typo or a
@@ -239,6 +265,8 @@ export async function setByoApiKey(
   actor: string,
   options: SetByoApiKeyOptions,
 ): Promise<void> {
+  // Checked here as well as in the server action, so any future caller is held to it too.
+  if (getAiMode() !== "byo-api") throw new ByoKeyRejectedError(BYO_MODE_OFF_MESSAGE);
   const key = apiKey.trim();
   if (!key) throw new ByoKeyRejectedError("API key must not be empty.");
   if (!actor) throw new Error("A key can only be saved by a signed-in administrator.");
@@ -261,7 +289,7 @@ export async function setByoApiKey(
   const at = new Date().toISOString();
   const acknowledgement = JSON.stringify({ by: actor, at, disclosureVersion: BYO_DISCLOSURE_VERSION });
 
-  await prisma.$transaction(async (tx) => {
+  await inSerializableTransaction(async (tx) => {
     const existing = await tx.appSetting.findUnique({
       where: { key: byoSettingKey(provider, "apiKey") },
       select: { key: true },
@@ -286,6 +314,29 @@ export async function setByoApiKey(
 
 type SettingsWriter = Pick<typeof prisma, "appSetting">;
 
+/** Prisma's code for "this transaction lost to another one that ran at the same time; run it again". */
+const TRANSACTION_CONFLICT = "P2034";
+
+/**
+ * Run the reads and writes of one save or removal as a serializable transaction, and once more
+ * if the database refuses it because another one ran at the same moment.
+ *
+ * Why: the record of key changes is one row that is read, added to and written back. At the
+ * database's default setting, two administrators saving at the same moment could both read the
+ * same list and the second write would drop the first one's entry. "Serializable" makes the
+ * database refuse one of the two instead; that one is run again and then sees the other's entry.
+ * A second refusal is passed on as an error and nothing of that save is stored.
+ */
+async function inSerializableTransaction<T>(work: (tx: SettingsWriter) => Promise<T>): Promise<T> {
+  const run = () => prisma.$transaction(work, { isolationLevel: "Serializable" });
+  try {
+    return await run();
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== TRANSACTION_CONFLICT) throw error;
+    return run();
+  }
+}
+
 async function appendByoKeyEvent(tx: SettingsWriter, provider: ByoProvider, event: ByoKeyEvent): Promise<void> {
   const key = byoSettingKey(provider, "history");
   const row = await tx.appSetting.findUnique({ where: { key }, select: { value: true } });
@@ -305,7 +356,7 @@ async function appendByoKeyEvent(tx: SettingsWriter, provider: ByoProvider, even
  */
 export async function clearByoApiKey(provider: ByoProvider, actor: string): Promise<boolean> {
   if (!actor) throw new Error("A key can only be removed by a signed-in administrator.");
-  return prisma.$transaction(async (tx) => {
+  return inSerializableTransaction(async (tx) => {
     const removed = await tx.appSetting.deleteMany({
       where: { key: byoSettingKey(provider, "apiKey") },
     });

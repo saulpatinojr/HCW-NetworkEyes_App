@@ -618,7 +618,9 @@ class GroundedChatAgent:
             messages=turns,
         )
         if response.stop_reason == "refusal":
-            logger.warning("anthropic refused the request (%s)", response.stop_details)
+            # The provider's own details of the refusal are not logged: they are text the
+            # provider wrote about this prompt.
+            logger.warning("anthropic refused the request (stop_reason=refusal)")
             return "The AI provider declined to answer this request."
         return "".join(block.text for block in response.content if block.type == "text")
 

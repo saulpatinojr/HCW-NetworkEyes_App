@@ -3,6 +3,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { describeAiFailure } from "@/lib/ai-failure";
 import { after } from "next/server";
 import type { DeliverableContext } from "@/lib/openai";
 import { generateComprehensiveReport, type ProgressUpdate } from "@/lib/report-orchestrator";
@@ -87,12 +88,10 @@ async function runInteractiveAssessmentInBackground(
       data: { content, blobPath, status: "COMPLETED", progressLog: JSON.stringify(steps) },
     });
   } catch (err) {
-    console.error("[runInteractiveAssessmentInBackground][error]", err);
-    const msg = err instanceof Error ? err.message : String(err);
-    const label =
-      msg.includes("401") || msg.includes("PermissionDenied") || msg.includes("lacks the required")
-        ? "Generation failed: the web app is missing the required 'Cognitive Services User' access on the active AI resource."
-        : "Generation failed — the error has been logged. Retry, or contact your administrator if it persists.";
+    const label = describeAiFailure("[runInteractiveAssessmentInBackground][error]", err, {
+      accessDenied: "Generation failed: the web app is missing the required 'Cognitive Services User' access on the active AI resource.",
+      other: "Generation failed — the error's type has been logged. Retry, or contact your administrator if it persists.",
+    });
     await prisma.deliverable
       .update({
         where: { id: deliverableId },

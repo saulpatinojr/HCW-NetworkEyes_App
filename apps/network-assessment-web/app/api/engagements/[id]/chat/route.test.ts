@@ -74,4 +74,23 @@ describe("POST /api/engagements/[id]/chat", () => {
     }
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  // Independent review 2026-12-18 (M-b): the API tier answers 503 with one plain sentence when the
+  // stored key can no longer be decrypted. This route shortens a backend message to 220 characters,
+  // so the sentence is kept under that and must arrive whole. The same text is pinned on the API
+  // side in tests/unit/test_chat_byo_credentials.py.
+  it("passes on, whole, the API's sentence for a stored key that can no longer be decrypted", async () => {
+    const sentence =
+      "The stored AI API key can no longer be decrypted because the appliance's encryption key " +
+      "(CREDENTIAL_ENCRYPTION_KEY) was changed. An administrator must paste the API key again on the AI Engine page.";
+    mocks.session = { user: { id: "key-problem-user" } };
+    mocks.engagement = { id: "eng-1", members: [{ userId: "key-problem-user" }] };
+    fetchMock.mockImplementation(async () => Response.json({ detail: sentence }, { status: 503 }));
+
+    const res = await ask();
+
+    expect(sentence.length).toBeLessThanOrEqual(220);
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toBe(sentence);
+  });
 });

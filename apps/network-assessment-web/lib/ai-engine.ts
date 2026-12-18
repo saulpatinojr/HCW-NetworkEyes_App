@@ -27,12 +27,12 @@ import {
   byoToggleEnabled,
   clean,
   normalizeAiEngine,
-  normalizeAiMode,
   normalizeApplianceCloud,
   resolveEngine,
   SAAS_ENGINE_BY_CLOUD,
   VALID_ENGINES,
 } from "./ai-engine-rules";
+import { getAiMode } from "./ai-mode";
 
 export { AiEngineUnavailableError, normalizeAiEngine, VALID_ENGINES };
 export type { AiEngineId, AiMode, ApplianceCloud, ByoCredentialPresence };
@@ -75,12 +75,22 @@ const DEFAULT_AZURE_API_VERSION = "2024-12-01-preview";
 const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5";
 const DEFAULT_OPENAI_MODEL = "gpt-5.4";
 
-// Bring-your-own transports. The API tier allows a chat answer (1,200 tokens) 60 seconds; the
-// web tier's analysis and report calls ask for up to 16,000 tokens in one response, so they are
-// allowed longer. One retry, so a hung or throttled provider is given up on in bounded time.
-// (The vendor libraries' defaults are 10 minutes and 2 retries.)
-export const BYO_COMPLETION_TIMEOUT_MS = 300_000;
-export const BYO_COMPLETION_MAX_RETRIES = 1;
+// Bring-your-own transports: how long one call to the provider may take, and how often the
+// vendor library may repeat it.
+//
+// The time limit is 480 seconds. The web tier asks for up to 16,000 tokens in one answer that is
+// not streamed, and the Anthropic library's own estimate for an answer of that size is 450
+// seconds (60 minutes x 16,000 / 128,000, `calculateNonstreamingTimeout` in its client.js). A
+// shorter limit could cut off a slow full-length answer that the provider still bills for.
+//
+// The library does not repeat a call (0 retries). A repeat of a call that timed out would pay for
+// the same long answer twice, and the report builder already makes its own second attempt at a
+// section (lib/report-orchestrator.ts). A single analysis or a single-document report has no
+// second attempt: when the provider is busy or slow the user sees the failure and runs it again.
+// (The vendor libraries' defaults are 10 minutes and 2 retries; the API tier's chat, which asks
+// for 1,200 tokens, has 60 seconds and its own retry layer.)
+export const BYO_COMPLETION_TIMEOUT_MS = 480_000;
+export const BYO_COMPLETION_MAX_RETRIES = 0;
 
 const JSON_ONLY_INSTRUCTION = "Respond with a single valid JSON object and nothing else.";
 
@@ -97,9 +107,7 @@ function hostOnly(value: string): string {
 // Mode / cloud (env contract: NETWORK_ASSESSMENT_AI_MODE and NETWORK_ASSESSMENT_APPLIANCE_CLOUD, set by the deployment)
 // ---------------------------------------------------------------------------
 
-export function getAiMode(): AiMode {
-  return normalizeAiMode(process.env.NETWORK_ASSESSMENT_AI_MODE);
-}
+export { getAiMode };
 
 export function getApplianceCloud(): ApplianceCloud {
   return normalizeApplianceCloud(process.env.NETWORK_ASSESSMENT_APPLIANCE_CLOUD);

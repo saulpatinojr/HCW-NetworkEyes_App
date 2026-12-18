@@ -51,28 +51,51 @@ values did not change, and there is no database migration.
   constant per tier. Before, the vendor libraries took the address from the `ANTHROPIC_BASE_URL` and
   `OPENAI_BASE_URL` environment variables when they were set, so a changed environment could send the key elsewhere.
 - **Time limits on calls to the provider (L2).** The check of a pasted key gives up after 10 seconds. The web tier's
-  analysis and report calls give up after 5 minutes and retry once (the libraries' defaults were 10 minutes and two
-  retries). The API tier's chat already had 60 seconds.
+  analysis and report calls give up after 480 seconds, and the vendor library no longer repeats them (the libraries'
+  defaults were 10 minutes and two retries). Why 480 and none: the web tier asks for up to 16,000 tokens in one
+  answer that is not streamed, the Anthropic library's own estimate for that is 450 seconds, and a repeat of a call
+  that timed out would pay for the same long answer twice. The sectioned report still makes its own second attempt
+  at a section; a single analysis or single report does not, so a busy provider shows as a failure to run again.
+  The API tier's chat already had 60 seconds.
 - **The API decrypts only the key it will use (L4).** With both an Anthropic and an OpenAI key stored, chat used to
   decrypt both on every question. It now works out which provider answers first, from which keys exist, and
   decrypts that one only.
 - **Chat has a rate limit (L5).** One user gets 20 questions a minute per web process; after that the route answers
   429 with `Retry-After`, without calling the AI engine.
-- **A provider's error text no longer reaches the API log on the chat path (L10).** The log line now holds the
-  error's class and HTTP status only. A provider's error message can repeat parts of the prompt or name the key.
+- **A provider's error text no longer reaches the logs, in either tier (L10).** A provider's error message can
+  repeat parts of the prompt, and an "invalid key" answer can carry a partly masked copy of the key. On the API
+  tier's chat path the log line now holds the error's class and HTTP status only, the "topology classify failed"
+  line holds the class only, and the provider's own details of a refusal are not logged. In the web tier every
+  failed AI call (analysis, compliance check, single report, sectioned report and its sections) used to print the
+  library's whole error object; they now go through one helper, `lib/safe-error-log.ts`, that writes a fixed label,
+  the error's class and its HTTP status. The messages that said "the full error has been logged" now say the error's
+  type has been logged.
 - **The pasted key is not sent anywhere until it can be stored (L11).** The save now checks that the encryption key
   is usable, and that the acknowledgement below was given, before the key is checked against the provider.
 - **Tests for the code that guards the keys (M3).** New tests cover the administrator check and the mode check of
   the server actions, the saving, reading and removing of a key (and that nothing returns the full key), the
   admin-only page, the chat rate limit, the transports, and the API's key loading.
+- **Two saves at the same moment can no longer drop an entry from the record of key changes.** The record is one
+  row that is read, added to and written back. Each save and removal now runs as a serializable transaction (the
+  database refuses one of two that overlap) and is run once more if it is refused. Tested with a stand-in for the
+  database; not tested against a real PostgreSQL with two overlapping saves.
+- **The mode check is in the key module as well as in the server action**, so code added later that saves a key
+  is held to `byo-api` too.
 
 ### Changed
 
 - **The AI Engine page says what leaves the appliance, and saving a key needs a tick** (owner decision 2026-12-18).
-  In `byo-api` mode the page lists what is sent to the provider: the network topology summary, findings, engagement
-  details, the first part of each uploaded document and the chat messages. A key is saved only after the
-  administrator ticks "I understand that this data leaves the appliance for the provider, and I am allowed to send
-  it." The server checks the tick, and who ticked it and when is stored with the key.
+  In `byo-api` mode the page lists what is sent to the provider, in ten groups: the discovered network; measurements
+  and live state of the last 24 hours (traffic, utilization, firewall activity, DDoS events, BGP details); the
+  monitoring set-up, including Log Analytics workspace names; Microsoft Defender for Cloud's unhealthy network
+  assessments; actual network egress spend and cost estimates; findings; engagement details (names, the engagement's
+  id, report titles, tenant and subscription ids); the recorded reason when a subscription could not be scanned;
+  the first part of each uploaded document; and the chat. It ends with a catch-all: anything the discovery collected
+  about the network, anything in a finding, and the first part of any uploaded document can be sent. It also says,
+  separately, that generating a report sends finding categories to `learn.microsoft.com` as search words (that
+  happens in every AI mode). A key is saved only after the administrator ticks "I understand that this data leaves
+  the appliance for the provider, and I am allowed to send it." The server checks the tick, and who ticked it, when,
+  and under which version of the wording is stored with the key.
 - **The AI Engine page is for administrators only** (owner decision 2026-12-18). Before, every signed-in user could
   open it and see the engine settings and the last four characters of each key, with the forms greyed out. Now the
   server shows other users a short notice and reads nothing for them, and the "AI" button in the header is shown to
@@ -81,12 +104,16 @@ values did not change, and there is no database migration.
   and when, shown on the AI Engine page under "Record of key changes". Before, removing a key deleted its rows and
   left no trace. The record is kept in the existing settings table (rows `ai.byo.<provider>.history` and
   `ai.byo.<provider>.acknowledgement`), holds the newest 50 entries per provider, and never holds a key.
-- **A changed encryption key now fails with a plain sentence** (owner decision 2026-12-18). If
+- **A changed encryption key now tells the user so, in a plain sentence** (owner decision 2026-12-18). If
   `CREDENTIAL_ENCRYPTION_KEY` is changed, every stored AI key and stored AWS secret access key stops decrypting, and
-  there is no re-encryption. That was already so; what changed is the message. The web tier used to show Node's own
-  error ("Unsupported state or unable to authenticate data"); it now says that the stored key can no longer be
-  decrypted and must be pasted in again. `.env.example` and `README.md` describe this, and say that `byo-api` is
-  opt-in and that an unset or unknown mode means `saas`.
+  there is no re-encryption. That was already so; what changed is what the user sees. Before, an AI analysis or
+  report answered with a general "AI analysis failed" message, the sectioned report came out as placeholders that
+  said "pending review", the "run all" actions said only that every run had failed, and chat said "Ciphertext is tampered or
+  the key is wrong". Now each of those says that the stored key can no longer be decrypted because the encryption
+  key was changed, and that an administrator must paste the key again on the AI Engine page; the sectioned report
+  stops at once with that sentence. For a stored AWS secret the sentence is on the failed discovery job.
+  `.env.example` has the exact sentences, and with `README.md` says that `byo-api` is opt-in and that an unset or
+  unknown mode means `saas`.
 
 ### Fixed
 

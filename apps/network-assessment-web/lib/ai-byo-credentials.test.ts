@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // bring-your-own AI key had no tests. Nothing here talks to a provider or a database: the two
 // vendor libraries and the database client are stand-ins, and every key is an obvious fake.
 
-const { store, sdk } = vi.hoisted(() => ({
+const { store, sdk, tx } = vi.hoisted(() => ({
   store: new Map<string, { value: string; updatedBy?: string | null }>(),
+  tx: { options: [] as unknown[], failures: [] as unknown[] },
   sdk: {
     anthropicOptions: [] as Array<Record<string, unknown>>,
     openaiOptions: [] as Array<Record<string, unknown>>,
@@ -44,7 +45,21 @@ vi.mock("@/lib/prisma", () => {
   };
   const prisma = {
     appSetting,
-    $transaction: async (work: (tx: { appSetting: typeof appSetting }) => unknown) => work({ appSetting }),
+    // Like the real one: nothing a failed transaction wrote is kept.
+    $transaction: async (work: (tx: { appSetting: typeof appSetting }) => unknown, options?: unknown) => {
+      tx.options.push(options);
+      const before = new Map(store);
+      try {
+        const failure = tx.failures.shift();
+        const result = await work({ appSetting });
+        if (failure) throw failure;
+        return result;
+      } catch (error) {
+        store.clear();
+        for (const [key, value] of before) store.set(key, value);
+        throw error;
+      }
+    },
   };
   return { prisma };
 });
@@ -82,9 +97,11 @@ vi.mock("openai", () => ({
 import {
   BYO_HISTORY_LIMIT,
   BYO_KEY_PROBE_TIMEOUT_MS,
+  BYO_MODE_OFF_MESSAGE,
   BYO_PROVIDER_BASE_URLS,
   ByoKeyRejectedError,
   ByoKeyUndecryptableError,
+  byoKeyProblemMessage,
   byoSettingKey,
   clearByoApiKey,
   getByoCredentialPresence,
@@ -113,7 +130,10 @@ beforeEach(() => {
   sdk.openaiOptions.length = 0;
   sdk.listError = null;
   sdk.listCalls = 0;
+  tx.options.length = 0;
+  tx.failures.length = 0;
   vi.stubEnv("CREDENTIAL_ENCRYPTION_KEY", ENCRYPTION_KEY);
+  vi.stubEnv("NETWORK_ASSESSMENT_AI_MODE", "byo-api");
 });
 
 afterEach(() => {
@@ -254,6 +274,23 @@ describe("setByoApiKey", () => {
     expect(store.size).toBe(0);
   });
 
+  // Independent review 2026-12-18 (Low 3): the mode is checked here too, not only in the action,
+  // so a caller added later cannot save a key on a deployment that is not in bring-your-own mode.
+  it.each([
+    ["saas", "saas"],
+    ["blank", ""],
+    ["an unknown word", "byo"],
+  ])("refuses when the AI mode is %s, before anything is sent or stored", async (_name, mode) => {
+    vi.stubEnv("NETWORK_ASSESSMENT_AI_MODE", mode);
+
+    const error = (await setByoApiKey("anthropic", FAKE_KEY, ADMIN, ACKNOWLEDGED).catch((e: unknown) => e)) as Error;
+
+    expect(error).toBeInstanceOf(ByoKeyRejectedError);
+    expect(error.message).toBe(BYO_MODE_OFF_MESSAGE);
+    expect(sdk.listCalls).toBe(0);
+    expect(store.size).toBe(0);
+  });
+
   it("keeps only the newest records", async () => {
     for (let i = 0; i < BYO_HISTORY_LIMIT + 3; i += 1) {
       await setByoApiKey("anthropic", FAKE_KEY, `user-${i}`, { disclosureAcknowledged: true, probe: false });
@@ -262,6 +299,50 @@ describe("setByoApiKey", () => {
     expect(history.anthropic).toHaveLength(BYO_HISTORY_LIMIT);
     expect(history.anthropic.at(-1)!.by).toBe(`user-${BYO_HISTORY_LIMIT + 2}`);
     expect(history.anthropic[0].by).toBe("user-3");
+  });
+});
+
+// Independent review 2026-12-18 (Low 1): the record is one row that is read, added to and written
+// back, so two saves at the same moment could lose an entry. What is tested here, with a stand-in
+// for the database: that each save and removal asks for a serializable transaction, and that one
+// the database refuses as a conflict is run once more. What is NOT tested: that a real database
+// refuses one of two saves that overlap. That needs a real PostgreSQL and is not in this suite.
+describe("saving and removing under a serializable transaction", () => {
+  const conflict = () => Object.assign(new Error("write conflict"), { code: "P2034" });
+
+  it("asks the database for a serializable transaction on every save and removal", async () => {
+    await setByoApiKey("anthropic", FAKE_KEY, ADMIN, ACKNOWLEDGED);
+    await clearByoApiKey("anthropic", ADMIN);
+
+    expect(tx.options).toEqual([{ isolationLevel: "Serializable" }, { isolationLevel: "Serializable" }]);
+  });
+
+  it("runs a save again, once, when the database reports a conflict, and records it once", async () => {
+    tx.failures.push(conflict());
+
+    await setByoApiKey("anthropic", FAKE_KEY, ADMIN, ACKNOWLEDGED);
+
+    expect(tx.options).toHaveLength(2);
+    const history = await getByoKeyHistory();
+    expect(history.anthropic.map((event) => event.action)).toEqual(["saved"]);
+    expect(await getDecryptedByoApiKey("anthropic")).toBe(FAKE_KEY);
+  });
+
+  it("gives up after a second conflict and stores nothing", async () => {
+    tx.failures.push(conflict(), conflict());
+
+    await expect(setByoApiKey("anthropic", FAKE_KEY, ADMIN, ACKNOWLEDGED)).rejects.toThrow("write conflict");
+
+    expect(tx.options).toHaveLength(2);
+    expect(store.size).toBe(0);
+  });
+
+  it("does not repeat a transaction that failed for another reason", async () => {
+    tx.failures.push(new Error("database is down"));
+
+    await expect(clearByoApiKey("openai", ADMIN)).rejects.toThrow("database is down");
+
+    expect(tx.options).toHaveLength(1);
   });
 });
 
@@ -356,5 +437,19 @@ describe("getDecryptedByoApiKey", () => {
 
     expect(error).toBeInstanceOf(ByoKeyUndecryptableError);
     expect(error.message).toBe("The stored OpenAI API key cannot be read: CREDENTIAL_ENCRYPTION_KEY is not set.");
+  });
+
+  // Independent review 2026-12-18 (M-b): this is the one check a catch block uses to decide that an
+  // error's own text may be shown to the user.
+  it("offers its sentence to callers through byoKeyProblemMessage, and no other error's text", async () => {
+    await setByoApiKey("anthropic", FAKE_KEY, ADMIN, ACKNOWLEDGED);
+    vi.stubEnv("CREDENTIAL_ENCRYPTION_KEY", Buffer.alloc(32, 0x0c).toString("base64"));
+    const error = await getDecryptedByoApiKey("anthropic").catch((e: unknown) => e);
+
+    expect(byoKeyProblemMessage(error)).toBe((error as Error).message);
+    expect(byoKeyProblemMessage(new Error("provider text"))).toBeNull();
+    expect(byoKeyProblemMessage(new AiEngineUnavailableError("no key configured"))).toBeNull();
+    expect(byoKeyProblemMessage("The stored key can no longer be decrypted")).toBeNull();
+    expect(byoKeyProblemMessage(undefined)).toBeNull();
   });
 });

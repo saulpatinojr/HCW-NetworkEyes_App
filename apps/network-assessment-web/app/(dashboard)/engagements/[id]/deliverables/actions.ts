@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteBlob, uploadDeliverable } from "@/lib/blob";
 import { generateDeliverableContent } from "@/lib/openai";
+import { describeAiFailure } from "@/lib/ai-failure";
 import type { DeliverableContext, DeliverableType as OpenAIDeliverableType } from "@/lib/openai";
 import { generateComprehensiveReport, type ProgressUpdate } from "@/lib/report-orchestrator";
 import { revalidatePath } from "next/cache";
@@ -131,13 +132,16 @@ async function runComprehensiveInBackground(
       data: { status: "REVIEW" },
     });
   } catch (err) {
-    console.error("[runComprehensiveInBackground][error]", err);
+    const label = describeAiFailure("[runComprehensiveInBackground][error]", err, {
+      accessDenied: "Generation failed: the web app is missing the required 'Cognitive Services User' access on the active AI resource.",
+      other: "Generation failed — the error's type has been logged. Retry, or contact your administrator if it persists.",
+    });
     await prisma.deliverable
       .update({
         where: { id: deliverableId },
         data: {
           status: "FAILED",
-          progressLog: JSON.stringify([...steps, { stepId: "fatal", label: "Generation failed — the error has been logged. Retry, or contact your administrator if it persists.", status: "failed" }]),
+          progressLog: JSON.stringify([...steps, { stepId: "fatal", label, status: "failed" }]),
         },
       })
       .catch(() => {});
@@ -313,12 +317,12 @@ export async function generateDeliverable(
   try {
     content = await generateDeliverableContent(deliverableCtx);
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error("[generateDeliverable][error]", err);
-    if (msg.includes("401") || msg.includes("PermissionDenied") || msg.includes("lacks the required")) {
-      return { error: "AI generation failed: the web app is missing the required 'Cognitive Services User' access on the active AI resource." };
-    }
-    return { error: "AI generation failed. Please check the server logs for details." };
+    return {
+      error: describeAiFailure("[generateDeliverable][error]", err, {
+        accessDenied: "AI generation failed: the web app is missing the required 'Cognitive Services User' access on the active AI resource.",
+        other: "AI generation failed. The error's type has been logged; check that the active AI engine is reachable, then try again.",
+      }),
+    };
   }
 
   const fileName = `${type.toLowerCase()}-${Date.now()}.md`;
