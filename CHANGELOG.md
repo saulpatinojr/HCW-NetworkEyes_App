@@ -9,7 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- **The documents now record release `v0.9.0` as made, and describe the Docker Hub rulesets as they are** (documents
+  only; no code, workflow or image changed). The owner pushed the tag on 2026-12-18; the release is at
+  <https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0>, and the version tags `0.9.0`, `api-0.9.0`,
+  `web-0.9.0` and `migrator-0.9.0` now exist on Docker Hub with the digests its notes list (the `[0.9.0]` section
+  below was written before the tag and still says they exist "only after the owner pushes" it). `TODO.md` T-728 keeps
+  the steps as the recipe for the next release and corrects how a ruleset of the Docker Hub connection is filled in:
+  the repository is chosen from a list with the scope Image Push, and public read access is a tick box, **Read
+  public repositories**, that the ruleset for `main` has and the new ruleset for release tags was given too. The
+  notes used to say "Image Push only". `README.md`, `CLAUDE.md`, `REVIEW.md` (R-013, R-022) and `REFACTOR_APP.md`
+  follow.
 
 ---
 

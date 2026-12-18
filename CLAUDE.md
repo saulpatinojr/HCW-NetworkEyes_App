@@ -101,9 +101,10 @@ change under `Changed` in `CHANGELOG.md` (and in the release notes) where a cons
    its default branch changes the identity and breaks verification for everyone who pinned the old one, so say so in
    `CHANGELOG.md` and the release notes; the cosign release (`COSIGN_VERSION`) is pinned identically in `200` and `310`.
 6. **Docker Hub is reached through its OIDC connection only** (the repository variable `DOCKERHUB_CONNECTION`; no
-   stored password). The connection needs one ruleset for `main` (`200`; `TODO.md` T-728 records it as done by the owner, not
-   re-read here) and a separate tag-only ruleset for `refs/tags/v*` (`310`, scope Image Push) before the first
-   release; both are owner steps in `TODO.md` T-728. The one stored credential is the
+   stored password). The connection, `cnt-networkeyes-github-app`, has two rulesets: `rule-ne-github-app` for
+   `refs/heads/main` (`200`) and `rule-ne-release` for `refs/tags/v*` (`310`, added for release `v0.9.0` on
+   2026-12-18). Each gives Image Push on the repository and has **Read public repositories** ticked; `TODO.md` T-728
+   says how each is filled in and which of that was read back. The one stored credential is the
    personal access token `370-registry-cleanup.yml` uses to delete tags (`REVIEW.md` R-026 step 3).
 7. **Releases are cut by the owner**, dry run first: Actions, `310 · Release CLI Tool`, Run workflow, branch `main`,
    `dry_run` ticked (the default); read the summary, which names the commit the image was built from; then tag that
