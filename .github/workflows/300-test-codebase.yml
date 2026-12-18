@@ -394,6 +394,15 @@ jobs:
             exit 1
           fi
           echo "OK: running as $USER"
+      # Three findings in the Debian 13 base have no Debian fix, so the Trivy and Scout gates (fixed findings only)
+      # never show them. Each needs a program or a locale the image does not have: the sqlite3 program
+      # (CVE-2026-119586), dpkg-source (CVE-2026-91094) or a yi_US/CP1255/CP1258 locale (CVE-2026-146838). This
+      # fails the pull request that adds a package bringing one of them back. The script says why for each.
+      # CHECK_PULL_NEVER: the image is the tag built above in this runner's Docker, never one pulled from a registry.
+      - name: Base-image findings with no Debian fix stay out of reach (CLI)
+        env:
+          CHECK_PULL_NEVER: "1"
+        run: bash scripts/ci/check_unfixed_base_findings.sh network-assessment:ci-test
 
   # ------------------------------------------------------------------
   # 5b. Lab boundary image (REFACTOR_APP.md change set I; build-only)
@@ -667,6 +676,13 @@ jobs:
           set -euo pipefail
           docker build --target migrator -t network-assessment-scan-migrator:ci apps/network-assessment-web
           docker build --target runner -t network-assessment-scan-runner:ci apps/network-assessment-web
+      # The same three findings with no Debian fix as in the Docker Build Smoke Test job, for the migrator and the
+      # web runner: no sqlite3 program, no dpkg-source, no yi_US/CP1255/CP1258 locale (scripts/ci/check_unfixed_base_findings.sh).
+      # CHECK_PULL_NEVER: both are tags built above in this runner's Docker, never pulled from a registry.
+      - name: Base-image findings with no Debian fix stay out of reach (migrator and runner)
+        env:
+          CHECK_PULL_NEVER: "1"
+        run: bash scripts/ci/check_unfixed_base_findings.sh network-assessment-scan-migrator:ci network-assessment-scan-runner:ci
       - name: The migrator holds Prisma and no build tooling, and the runner holds no Prisma CLI
         run: |
           set -euo pipefail

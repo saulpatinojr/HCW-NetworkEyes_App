@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Every image is now checked for three findings in its Debian 13 base that Debian will not fix there.** They are
+  CVE-2026-119586 (in the `sqlite3` command-line program), CVE-2026-91094 (in `dpkg-source`, from the `dpkg-dev`
+  build package) and CVE-2026-146838 (in glibc, reachable only with a yi_US, CP1255 or CP1258 locale). The
+  vulnerability gates look only for findings that have a fix (Docker Scout with only-fixed, Trivy with
+  `--ignore-unfixed`), so they never showed these. None of our images has the program, the package or the locale
+  today, and a new script, `scripts/ci/check_unfixed_base_findings.sh`, proves that by starting each built image
+  once (no network, no capabilities): no `sqlite3` program or package, no `dpkg-source` or `dpkg-dev`, and no such
+  locale in `locale -a` or in `LANG`, `LC_ALL` or `LC_CTYPE`. A check that cannot run (no `dpkg-query`, `locale` or
+  `grep`), an image that cannot be started or stops part-way, and a run that does not report every check all fail
+  too, so a check that did not run never reads as "absent". It runs as a new step inside jobs that already exist,
+  so no required check was added or renamed: in `300-test-codebase.yml` on every pull request, in **Docker Build
+  Smoke Test** (the CLI image) and **Image Scan (Trivy)** (the migrator and the web runner), on the tags just built
+  there (`CHECK_PULL_NEVER=1`, so nothing is pulled in their place), and in `200-build-images.yml` on each pushed
+  digest before it is signed (and, for the CLI and API images, before Scout); all four images, and this is the only
+  place the API image is built. The script is deliberately not in 200's path filter: on its own it changes no image.
+  `tests/unit/test_ci_hygiene.py` fails if a call goes missing or moves after signing, and runs the script against a
+  stand-in `docker` to show that each check fails when it should. The same script, byte for byte, is in the
+  MigrateOrchestrator App and AddOn, and the same three checks already run in the Cloud Assessor and Cloud Crawler
+  images.
+
 ### Changed
 
 - **The documents now record release `v0.9.0` as made, and describe the Docker Hub rulesets as they are** (documents
