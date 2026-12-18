@@ -509,7 +509,8 @@ repository.
   code at commit `e6b4ca2`: how a key is entered, checked against the provider, encrypted, stored, read back and
   removed, in the web tier and in the API. Outcome: **no Critical and no High finding**. It found Medium and Low
   findings, each with an id (M for Medium, L for Low).
-- **Fixed in the change that records this update** (`CHANGELOG.md` → Unreleased → Security), by the review's ids:
+- **Fixed in the change that records this update** (`CHANGELOG.md` → `[0.9.0]`, "Also in this release"), by the
+  review's ids:
   - **M1** the actions that save and remove a key did not check the AI mode, so a key could be saved in `saas`.
     Saving is now refused unless the mode is `byo-api`. Removing stays allowed in every mode, so a leftover key can
     always be taken out.
@@ -526,6 +527,14 @@ repository.
   - **L10** a provider's error text reached the API's log. The log now gets the error's class and HTTP status only.
   - **L11** the pasted key was sent to the provider before the app knew it could store it; and `.env.example`
     named the encryption key setting ambiguously. Both corrected.
+  - **M2** nothing told the administrator what data leaves for the provider. Answered by the owner's decision 1
+    below: the page now says it, and a key is saved only after a tick.
+  - **L6** every signed-in user could open the AI Engine page and see the last four characters of each key, and
+    removing a key left no record. Answered by the owner's decision 2 below.
+  - **L9** the mode can still be switched on through the old setting name (`CNA_AI_MODE`), which the images accept
+    until a later release removes it. Nothing changed: the mode check added for M1 reads the mode through the same
+    function as the rest of the app, so it honours the old name in the same way, and there is one mode setting, not
+    two (owner decision 3).
 - **Recorded as known limits, not fixed:**
   - **L3** there is no way to change `CREDENTIAL_ENCRYPTION_KEY` and keep the stored keys (owner decision 4 below;
     `TODO.md` T-707).

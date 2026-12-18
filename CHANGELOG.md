@@ -9,7 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The fixes and owner decisions that follow the security review of the bring-your-own AI key mode (`byo-api`), done on
+Nothing yet.
+
+---
+
+## [0.9.0] - 2026-12-18
+
+**The release to tag as `v0.9.0`** (owner decision 2026-12-18, `REVIEW.md` R-022). It gathers everything that was under
+`[Unreleased]` since `[0.8.0-beta]`. The number `1.0.0` is kept for later: it is used once the Critical and High rows of
+the v1.0 findings register are closed, and once the review of the firewall openings for the bring-your-own AI key mode is done where the images are
+deployed (`REVIEW.md` R-011 and R-021; the application half was reviewed on 2026-12-18, and its fixes are below). This is the first release made by `310-release-version.yml` as it works today, which
+adds version tags to images that were already built, scanned and signed (the two older tags, `v0.1.0` and `v0.8.0`,
+date from April and June 2026, before that workflow existed in this form). The owner steps for the tag are in
+`TODO.md` T-728.
+
+Older notes in `TODO.md`, `REVIEW.md` and `REFACTOR_APP.md` that point to "`CHANGELOG.md` `[Unreleased]`" for work
+done before 2026-12-18 mean this section.
+
+**Also in this release: the security review of the bring-your-own AI key mode.** The fixes and owner decisions that follow the security review of the bring-your-own AI key mode (`byo-api`), done on
 2026-12-18 (`REVIEW.md` R-011). The review found no Critical and no High problem. Ids such as M1 and L4 are the
 review's own (M for Medium, L for Low). No runtime setting was added or renamed, the stored format of encrypted
 values did not change, and there is no database migration.
@@ -77,21 +94,6 @@ values did not change, and there is no database migration.
   `NETWORK_ASSESSMENT_CREDENTIAL_ENCRYPTION_KEY` while the code reads `CREDENTIAL_ENCRYPTION_KEY`. The first is only
   a name for the secret in a deployment's pipeline; the containers read the second and nothing else, and the
   old-name fallback does not cover it. The file now says so.
-
----
-
-## [0.9.0] - 2026-12-18
-
-**The release to tag as `v0.9.0`** (owner decision 2026-12-18, `REVIEW.md` R-022). It gathers everything that was under
-`[Unreleased]` since `[0.8.0-beta]`. The number `1.0.0` is kept for later: it is used once the Critical and High rows of
-the v1.0 findings register are closed, and once the security review of the bring-your-own AI key mode is done
-(`REVIEW.md` R-011 and R-021). This is the first release made by `310-release-version.yml` as it works today, which
-adds version tags to images that were already built, scanned and signed (the two older tags, `v0.1.0` and `v0.8.0`,
-date from April and June 2026, before that workflow existed in this form). The owner steps for the tag are in
-`TODO.md` T-728.
-
-Older notes in `TODO.md`, `REVIEW.md` and `REFACTOR_APP.md` that point to "`CHANGELOG.md` `[Unreleased]`" for work
-done before 2026-12-18 mean this section.
 
 ### Release
 
