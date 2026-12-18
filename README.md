@@ -130,6 +130,37 @@ authenticated with the workload identity) or `byo-api` (no cloud AI resources; a
 OpenAI API key on the **AI Engine** admin page — the only secrets ever entered in the app, stored encrypted in the
 database).
 
+`byo-api` ("bring your own key") is opt-in, and that one setting is the only switch. The mode is `byo-api` only when
+the value is exactly `byo-api`; unset, blank or any other word means `saas`. In `saas` the app refuses to save a
+bring-your-own key, never decrypts or uses a stored one, and sends nothing to Anthropic or OpenAI (the AI Engine page
+does read whether a key is stored, and its last four characters, so that a leftover key can be removed). What to
+know before turning `byo-api` on:
+
+- **Data leaves the appliance.** Each AI analysis, compliance check, report and chat question sends assessment data
+  over the internet to the provider whose key is in use. In short: anything the discovery collected about the
+  network, anything in a finding, and the first part of any uploaded document can be sent. That is the discovered
+  network (resource names, regions, settings, IP addresses and ranges, DNS servers, routes, network security group
+  rules); measurements and live state of the last 24 hours (traffic volumes, utilization, firewall and web
+  application firewall activity, DDoS attack events, BGP details); the monitoring set-up, including Log Analytics
+  workspace names; Microsoft Defender for Cloud's unhealthy network assessments; each subscription's actual network
+  egress spend for the month so far and the cost estimates on findings; the findings themselves; the organization
+  and engagement names, the engagement's id, report titles, and for reports the tenant and subscription ids of the
+  scanned credentials; the recorded reason when a subscription could not be scanned; the first part of each
+  uploaded document; and the chat messages. Cloud credentials and other stored secrets are never sent. The AI Engine
+  page has the full wording, and an administrator must tick a box confirming it before a key is saved. Separately,
+  in every AI mode, generating a report sends the categories of the findings (a few words each) to
+  `learn.microsoft.com` as search words, to find documentation links.
+- **Administrators only, with a record.** Only administrators can open the AI Engine page. Every save, replacement
+  and removal of a key is recorded on that page with who did it and when. The record never holds a key.
+- **The encryption key cannot be changed without re-entering the keys.** Stored AI keys (and stored AWS secret access
+  keys) are encrypted with `CREDENTIAL_ENCRYPTION_KEY`. If that key is changed, they stop decrypting at once and the
+  app fails closed until an administrator pastes each one in again. There is no re-encryption. AI analysis, reports
+  and chat then tell the user, in one plain sentence, that the stored key can no longer be decrypted and must be
+  pasted in again. `.env.example` ("Encryption key") has the exact sentences and the details.
+- **The outbound firewall rule is not reviewed here.** Whoever deploys the images opens the way out to
+  `api.anthropic.com` and `api.openai.com`. This repository holds no deployment code, so that rule still needs its
+  own security review where the deployment lives (`REVIEW.md` R-011, R-021).
+
 ### Verifying images
 
 Every published digest is signed (cosign, keyless) and carries a SLSA provenance attestation made by `200-build-images.yml`

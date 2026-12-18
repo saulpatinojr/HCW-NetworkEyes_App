@@ -21,6 +21,7 @@ import os
 import sys
 from pathlib import Path
 
+from cryptography.exceptions import InvalidTag
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -34,8 +35,9 @@ from network_assessment.ai_engine.chat_agent import (
     GroundedChatAgent,
     build_grounding_context,
     resolve_ai_mode,
+    resolve_engine,
 )
-from network_assessment.api_errors import sanitize_downstream_error
+from network_assessment.api_errors import redact_exception, sanitize_downstream_error
 from network_assessment.api_status import Outcome, status_for
 from network_assessment.core.credential_crypto import CredentialCryptoError, decrypt
 
@@ -59,6 +61,26 @@ AI_SETTING_KEYS = (
     *(_byo_setting_key(p, "apiKey") for p in BYO_ENGINES),
     *(_byo_setting_key(p, "model") for p in BYO_ENGINES),
 )
+
+# What the caller is told when the stored bring-your-own key no longer decrypts. That happens when
+# CREDENTIAL_ENCRYPTION_KEY was changed after the key was saved (there is no re-encryption), or the
+# stored value was altered. The low-level helper says "Ciphertext is tampered or the key is wrong",
+# which tells an administrator nothing they can act on; this is the plain sentence, used at the chat
+# boundary only. It is kept under 220 characters because the web tier's chat route shortens a longer
+# backend message (lib/summarize-error.ts), and it names no provider and holds no key material.
+# The web tier's own AI calls have a longer sentence of their own (undecryptableKeyMessage in
+# apps/network-assessment-web/lib/ai-byo-credentials.ts).
+BYO_KEY_UNDECRYPTABLE_DETAIL = (
+    "The stored AI API key can no longer be decrypted because the appliance's encryption key "
+    "(CREDENTIAL_ENCRYPTION_KEY) was changed. An administrator must paste the API key again "
+    "on the AI Engine page."
+)
+
+
+class ByoKeyUndecryptableError(CredentialCryptoError):
+    """The stored key did not decrypt under the current encryption key. Its text is the
+    fixed sentence above, so the router can return it to the caller as it is."""
+
 
 MAX_MESSAGES = 30
 MAX_MESSAGE_CHARS = 4000
@@ -151,7 +173,9 @@ def _load_topology_classification(engagement_id: str) -> tuple[str | None, str |
         classification = classify_topology(AzureTopology.model_validate_json(row["topologyJson"]))
         return classification.pattern, classification.rationale
     except Exception as exc:  # noqa: BLE001 — grounding metadata only, never fatal
-        logger.warning("topology classify failed for %s: %s", engagement_id, exc)
+        # The error's class only: its text can quote the stored topology (resource names,
+        # address ranges), and the engagement id is not needed to act on this line.
+        logger.warning("topology classify failed: %s", redact_exception(exc))
         return None, None
 
 
@@ -178,20 +202,39 @@ def _load_ai_settings() -> dict[str, str]:
 def _load_byo_credentials(
     settings: dict[str, str],
 ) -> tuple[dict[str, str | None], dict[str, str | None]]:
-    """Decrypt the admin-entered BYO keys — only in byo-api mode, so a saas
-    appliance never needs CREDENTIAL_ENCRYPTION_KEY in the API container."""
+    """Decrypt the admin-entered BYO key that this request will use, and no other.
+
+    Only in byo-api mode, so a saas appliance never needs CREDENTIAL_ENCRYPTION_KEY
+    in the API container and never reads a key left over from an earlier deployment.
+
+    Which provider answers is decided first, from which keys are *stored* (no
+    decryption), by the same ``resolve_engine`` rules the agent applies: one stored
+    key wins outright; with two, the ``ai.activeEngine`` setting, then the env
+    default, then the first of ``BYO_ENGINES``. Only that provider's key is then
+    decrypted, so the other key is never held in memory for a request that does not
+    use it. With no key stored nothing is decrypted and the agent reports it.
+    """
     if resolve_ai_mode() != MODE_BYO_API:
         return {}, {}
-    keys = {
-        provider: (
-            decrypt(blob) if (blob := settings.get(_byo_setting_key(provider, "apiKey"))) else None
-        )
-        for provider in BYO_ENGINES
-    }
+    stored = {p for p in BYO_ENGINES if settings.get(_byo_setting_key(p, "apiKey"))}
     models = {
         provider: settings.get(_byo_setting_key(provider, "model")) for provider in BYO_ENGINES
     }
-    return keys, models
+    if not stored:
+        return {}, models
+    active = resolve_engine(
+        settings.get(AI_ENGINE_SETTING_KEY), mode=MODE_BYO_API, configured=stored
+    )
+    try:
+        key = decrypt(settings[_byo_setting_key(active, "apiKey")])
+    except CredentialCryptoError as exc:
+        # Only the "did not decrypt" case gets the plain sentence. A missing or malformed
+        # encryption key, or a stored value of the wrong shape, keeps the helper's own
+        # message, which already names what to fix.
+        if isinstance(exc.__cause__, InvalidTag):
+            raise ByoKeyUndecryptableError(BYO_KEY_UNDECRYPTABLE_DETAIL) from None
+        raise
+    return {active: key}, models
 
 
 @router.post("/{engagement_id}")
@@ -241,10 +284,15 @@ def chat(engagement_id: str, request: ChatRequest) -> dict:
             status_code=status_for(Outcome.NOT_CONFIGURED), detail=str(exc)
         ) from exc
     except Exception as exc:  # noqa: BLE001 — surface upstream failures as 502
-        # Raw AI-engine/SDK detail is logged server-side; the caller gets a
-        # sanitized, category-level message with no raw text (Requirement 2.3).
+        # The caller gets a sanitized, category-level message with no raw text
+        # (Requirement 2.3). The log gets the error's class and HTTP status only:
+        # an AI provider's error text can repeat parts of the prompt (network
+        # details, a user's question) or name the key, so it is not logged here.
         sanitized = sanitize_downstream_error(
-            exc, logger=logger, context=f"chat completion for {engagement_id}"
+            exc,
+            logger=logger,
+            context=f"chat completion for {engagement_id}",
+            log_raw_detail=False,
         )
         raise HTTPException(
             status_code=status_for(sanitized.outcome),

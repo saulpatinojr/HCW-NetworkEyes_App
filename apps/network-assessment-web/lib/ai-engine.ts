@@ -10,6 +10,7 @@ import OpenAI, { AzureOpenAI } from "openai";
 import { prisma } from "@/lib/prisma";
 
 import {
+  BYO_PROVIDER_BASE_URLS,
   type ByoCredentialPresence,
   emptyByoPresence,
   getByoCredentialPresence,
@@ -26,12 +27,12 @@ import {
   byoToggleEnabled,
   clean,
   normalizeAiEngine,
-  normalizeAiMode,
   normalizeApplianceCloud,
   resolveEngine,
   SAAS_ENGINE_BY_CLOUD,
   VALID_ENGINES,
 } from "./ai-engine-rules";
+import { getAiMode } from "./ai-mode";
 
 export { AiEngineUnavailableError, normalizeAiEngine, VALID_ENGINES };
 export type { AiEngineId, AiMode, ApplianceCloud, ByoCredentialPresence };
@@ -74,6 +75,23 @@ const DEFAULT_AZURE_API_VERSION = "2024-12-01-preview";
 const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5";
 const DEFAULT_OPENAI_MODEL = "gpt-5.4";
 
+// Bring-your-own transports: how long one call to the provider may take, and how often the
+// vendor library may repeat it.
+//
+// The time limit is 480 seconds. The web tier asks for up to 16,000 tokens in one answer that is
+// not streamed, and the Anthropic library's own estimate for an answer of that size is 450
+// seconds (60 minutes x 16,000 / 128,000, `calculateNonstreamingTimeout` in its client.js). A
+// shorter limit could cut off a slow full-length answer that the provider still bills for.
+//
+// The library does not repeat a call (0 retries). A repeat of a call that timed out would pay for
+// the same long answer twice, and the report builder already makes its own second attempt at a
+// section (lib/report-orchestrator.ts). A single analysis or a single-document report has no
+// second attempt: when the provider is busy or slow the user sees the failure and runs it again.
+// (The vendor libraries' defaults are 10 minutes and 2 retries; the API tier's chat, which asks
+// for 1,200 tokens, has 60 seconds and its own retry layer.)
+export const BYO_COMPLETION_TIMEOUT_MS = 480_000;
+export const BYO_COMPLETION_MAX_RETRIES = 0;
+
 const JSON_ONLY_INSTRUCTION = "Respond with a single valid JSON object and nothing else.";
 
 function hostOnly(value: string): string {
@@ -89,9 +107,7 @@ function hostOnly(value: string): string {
 // Mode / cloud (env contract: NETWORK_ASSESSMENT_AI_MODE and NETWORK_ASSESSMENT_APPLIANCE_CLOUD, set by the deployment)
 // ---------------------------------------------------------------------------
 
-export function getAiMode(): AiMode {
-  return normalizeAiMode(process.env.NETWORK_ASSESSMENT_AI_MODE);
-}
+export { getAiMode };
 
 export function getApplianceCloud(): ApplianceCloud {
   return normalizeApplianceCloud(process.env.NETWORK_ASSESSMENT_APPLIANCE_CLOUD);
@@ -375,7 +391,12 @@ async function completeWithOpenAi(options: AiCompletionOptions, byo: ByoCredenti
   const apiKey = await getDecryptedByoApiKey("openai");
   if (!apiKey) throw new AiEngineUnavailableError("OpenAI API key is not configured.");
 
-  const client = new OpenAI({ apiKey });
+  const client = new OpenAI({
+    apiKey,
+    baseURL: BYO_PROVIDER_BASE_URLS.openai,
+    timeout: BYO_COMPLETION_TIMEOUT_MS,
+    maxRetries: BYO_COMPLETION_MAX_RETRIES,
+  });
   const response = await client.chat.completions.create({
     model: byoModel("openai", byo),
     messages: options.messages,
@@ -402,7 +423,12 @@ async function completeWithAnthropic(options: AiCompletionOptions, byo: ByoCrede
   if (!apiKey) throw new AiEngineUnavailableError("Anthropic API key is not configured.");
 
   const { system, turns } = splitSystem(options);
-  const client = new Anthropic({ apiKey });
+  const client = new Anthropic({
+    apiKey,
+    baseURL: BYO_PROVIDER_BASE_URLS.anthropic,
+    timeout: BYO_COMPLETION_TIMEOUT_MS,
+    maxRetries: BYO_COMPLETION_MAX_RETRIES,
+  });
   const response = await client.messages.create({
     model: byoModel("anthropic", byo),
     max_tokens: options.maxCompletionTokens,

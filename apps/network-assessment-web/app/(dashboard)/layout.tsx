@@ -12,6 +12,7 @@ export default async function DashboardLayout({
 
   const email = session.user.email ?? "";
   const initial = email.charAt(0).toUpperCase();
+  const isAdmin = session.user.role === "ADMIN";
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -50,12 +51,15 @@ export default async function DashboardLayout({
 
           {/* User controls */}
           <div className="flex items-center gap-3">
-            <Link
-              href="/admin/ai-engine"
-              className="rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-1.5 text-xs font-bold text-teal-700 transition-colors hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300 dark:hover:bg-teal-900"
-            >
-              AI
-            </Link>
+            {/* The AI Engine page is for administrators only; the page checks the role again itself. */}
+            {isAdmin && (
+              <Link
+                href="/admin/ai-engine"
+                className="rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-1.5 text-xs font-bold text-teal-700 transition-colors hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300 dark:hover:bg-teal-900"
+              >
+                AI
+              </Link>
+            )}
             <Link
               href="/admin/updates"
               className="rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-1.5 text-xs font-bold text-teal-700 transition-colors hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300 dark:hover:bg-teal-900"

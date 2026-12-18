@@ -131,7 +131,8 @@ change under `Changed` in `CHANGELOG.md` (and in the release notes) where a cons
   secrets entered in the app UI; they are AES-256-GCM encrypted
   (`apps/network-assessment-web/lib/crypto.ts` ↔ `network_assessment/core/credential_crypto.py`, kept
   byte-compatible by a Node-generated test vector) and stored as `AppSetting`
-  rows `ai.byo.<provider>.{apiKey,keyHint,model}`. Never log, return, or
+  rows `ai.byo.<provider>.{apiKey,keyHint,model}`, beside two rows that never hold a key: `acknowledgement` (who ticked
+  the data notice, and when) and `history` (who saved, replaced or removed a key, and when). Never log, return, or
   persist a decrypted key anywhere else; never accept one through env,
   Terraform, or a workflow input.
 - Model ids are settings/variables with code defaults, never inline literals at

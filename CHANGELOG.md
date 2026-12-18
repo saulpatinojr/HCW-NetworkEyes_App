@@ -17,14 +17,110 @@ Nothing yet.
 
 **The release to tag as `v0.9.0`** (owner decision 2026-12-18, `REVIEW.md` R-022). It gathers everything that was under
 `[Unreleased]` since `[0.8.0-beta]`. The number `1.0.0` is kept for later: it is used once the Critical and High rows of
-the v1.0 findings register are closed, and once the security review of the bring-your-own AI key mode is done
-(`REVIEW.md` R-011 and R-021). This is the first release made by `310-release-version.yml` as it works today, which
+the v1.0 findings register are closed, and once the review of the firewall openings for the bring-your-own AI key mode is done where the images are
+deployed (`REVIEW.md` R-011 and R-021; the application half was reviewed on 2026-12-18, and its fixes are below). This is the first release made by `310-release-version.yml` as it works today, which
 adds version tags to images that were already built, scanned and signed (the two older tags, `v0.1.0` and `v0.8.0`,
 date from April and June 2026, before that workflow existed in this form). The owner steps for the tag are in
 `TODO.md` T-728.
 
 Older notes in `TODO.md`, `REVIEW.md` and `REFACTOR_APP.md` that point to "`CHANGELOG.md` `[Unreleased]`" for work
 done before 2026-12-18 mean this section.
+
+**Also in this release: the security review of the bring-your-own AI key mode.** The fixes and owner decisions that follow the security review of the bring-your-own AI key mode (`byo-api`), done on
+2026-12-18 (`REVIEW.md` R-011). The review found no Critical and no High problem. Ids such as M1 and L4 are the
+review's own (M for Medium, L for Low). No runtime setting was added or renamed, the stored format of encrypted
+values did not change, and there is no database migration.
+
+### Security
+
+- **A bring-your-own key can no longer be saved in `saas` mode (M1).** The page hid the form in `saas`, but the
+  server action behind it did not check the mode. It now refuses, with a plain sentence, unless
+  `NETWORK_ASSESSMENT_AI_MODE` is exactly `byo-api`. Removing a stored key stays allowed in every mode, so a key left
+  over from an earlier `byo-api` deployment can always be taken out; the AI Engine page offers that in `saas` mode.
+- **A shortened integrity tag is refused (M4).** The integrity tag is the part of a stored secret that proves it was
+  not altered. The web tier accepted tags cut down to 12, 8 or 4 bytes. `lib/crypto.ts` now fixes the tag at 16 bytes
+  and the nonce (the random start value) at 12, and answers "Invalid ciphertext format" otherwise, as the API tier
+  already did. Values stored before this change decrypt as before; the test vector shared by the two tiers is
+  unchanged and is now checked on both sides.
+- **The encryption key is validated the same way in both tiers (L8).** The web tier accepted a
+  `CREDENTIAL_ENCRYPTION_KEY` with junk after valid base64 and the API tier refused it. Both now accept only standard
+  base64 of exactly 32 bytes. A deployment whose key has stray characters after it will now be refused by the web
+  tier too, with a message that names the setting and never its value.
+- **The provider's address is fixed in code (L1).** Every Anthropic and OpenAI client, in both tiers, is built with
+  the provider's official address (`https://api.anthropic.com`, `https://api.openai.com/v1`), from one declared
+  constant per tier. Before, the vendor libraries took the address from the `ANTHROPIC_BASE_URL` and
+  `OPENAI_BASE_URL` environment variables when they were set, so a changed environment could send the key elsewhere.
+- **Time limits on calls to the provider (L2).** The check of a pasted key gives up after 10 seconds. The web tier's
+  analysis and report calls give up after 480 seconds, and the vendor library no longer repeats them (the libraries'
+  defaults were 10 minutes and two retries). Why 480 and none: the web tier asks for up to 16,000 tokens in one
+  answer that is not streamed, the Anthropic library's own estimate for that is 450 seconds, and a repeat of a call
+  that timed out would pay for the same long answer twice. The sectioned report still makes its own second attempt
+  at a section; a single analysis or single report does not, so a busy provider shows as a failure to run again.
+  The API tier's chat already had 60 seconds.
+- **The API decrypts only the key it will use (L4).** With both an Anthropic and an OpenAI key stored, chat used to
+  decrypt both on every question. It now works out which provider answers first, from which keys exist, and
+  decrypts that one only.
+- **Chat has a rate limit (L5).** One user gets 20 questions a minute per web process; after that the route answers
+  429 with `Retry-After`, without calling the AI engine.
+- **A provider's error text no longer reaches the logs, in either tier (L10).** A provider's error message can
+  repeat parts of the prompt, and an "invalid key" answer can carry a partly masked copy of the key. On the API
+  tier's chat path the log line now holds the error's class and HTTP status only, the "topology classify failed"
+  line holds the class only, and the provider's own details of a refusal are not logged. In the web tier every
+  failed AI call (analysis, compliance check, single report, sectioned report and its sections) used to print the
+  library's whole error object; they now go through one helper, `lib/safe-error-log.ts`, that writes a fixed label,
+  the error's class and its HTTP status. The messages that said "the full error has been logged" now say the error's
+  type has been logged.
+- **The pasted key is not sent anywhere until it can be stored (L11).** The save now checks that the encryption key
+  is usable, and that the acknowledgement below was given, before the key is checked against the provider.
+- **Tests for the code that guards the keys (M3).** New tests cover the administrator check and the mode check of
+  the server actions, the saving, reading and removing of a key (and that nothing returns the full key), the
+  admin-only page, the chat rate limit, the transports, and the API's key loading.
+- **Two saves at the same moment can no longer drop an entry from the record of key changes.** The record is one
+  row that is read, added to and written back. Each save and removal now runs as a serializable transaction (the
+  database refuses one of two that overlap) and is run once more if it is refused. Tested with a stand-in for the
+  database; not tested against a real PostgreSQL with two overlapping saves.
+- **The mode check is in the key module as well as in the server action**, so code added later that saves a key
+  is held to `byo-api` too.
+
+### Changed
+
+- **The AI Engine page says what leaves the appliance, and saving a key needs a tick** (owner decision 2026-12-18).
+  In `byo-api` mode the page lists what is sent to the provider, in ten groups: the discovered network; measurements
+  and live state of the last 24 hours (traffic, utilization, firewall activity, DDoS events, BGP details); the
+  monitoring set-up, including Log Analytics workspace names; Microsoft Defender for Cloud's unhealthy network
+  assessments; actual network egress spend and cost estimates; findings; engagement details (names, the engagement's
+  id, report titles, tenant and subscription ids); the recorded reason when a subscription could not be scanned;
+  the first part of each uploaded document; and the chat. It ends with a catch-all: anything the discovery collected
+  about the network, anything in a finding, and the first part of any uploaded document can be sent. It also says,
+  separately, that generating a report sends finding categories to `learn.microsoft.com` as search words (that
+  happens in every AI mode). A key is saved only after the administrator ticks "I understand that this data leaves
+  the appliance for the provider, and I am allowed to send it." The server checks the tick, and who ticked it, when,
+  and under which version of the wording is stored with the key.
+- **The AI Engine page is for administrators only** (owner decision 2026-12-18). Before, every signed-in user could
+  open it and see the engine settings and the last four characters of each key, with the forms greyed out. Now the
+  server shows other users a short notice and reads nothing for them, and the "AI" button in the header is shown to
+  administrators only.
+- **Every save, replacement and removal of a key is recorded** (owner decision 2026-12-18): what happened, who did it
+  and when, shown on the AI Engine page under "Record of key changes". Before, removing a key deleted its rows and
+  left no trace. The record is kept in the existing settings table (rows `ai.byo.<provider>.history` and
+  `ai.byo.<provider>.acknowledgement`), holds the newest 50 entries per provider, and never holds a key.
+- **A changed encryption key now tells the user so, in a plain sentence** (owner decision 2026-12-18). If
+  `CREDENTIAL_ENCRYPTION_KEY` is changed, every stored AI key and stored AWS secret access key stops decrypting, and
+  there is no re-encryption. That was already so; what changed is what the user sees. Before, an AI analysis or
+  report answered with a general "AI analysis failed" message, the sectioned report came out as placeholders that
+  said "pending review", the "run all" actions said only that every run had failed, and chat said "Ciphertext is tampered or
+  the key is wrong". Now each of those says that the stored key can no longer be decrypted because the encryption
+  key was changed, and that an administrator must paste the key again on the AI Engine page; the sectioned report
+  stops at once with that sentence. For a stored AWS secret the sentence is on the failed discovery job.
+  `.env.example` has the exact sentences, and with `README.md` says that `byo-api` is opt-in and that an unset or
+  unknown mode means `saas`.
+
+### Fixed
+
+- **`.env.example` named the encryption key setting in two ways.** A table listed
+  `NETWORK_ASSESSMENT_CREDENTIAL_ENCRYPTION_KEY` while the code reads `CREDENTIAL_ENCRYPTION_KEY`. The first is only
+  a name for the secret in a deployment's pipeline; the containers read the second and nothing else, and the
+  old-name fallback does not cover it. The file now says so.
 
 ### Security (the base image of the web tier)
 

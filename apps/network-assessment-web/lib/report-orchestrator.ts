@@ -3,11 +3,16 @@
 // Runs one AI call per report section (batched for TPM headroom), a synthesis
 // pass for the Executive Summary, then assembles the final Markdown document
 // with deterministic appendices. Sections that fail twice degrade to a
-// [REVIEW REQUIRED] placeholder instead of failing the whole report.
+// [REVIEW REQUIRED] placeholder instead of failing the whole report. One failure
+// is different: when the stored bring-your-own key can no longer be decrypted,
+// no section can succeed, so the whole report stops at once with that sentence
+// instead of twelve "pending review" placeholders that hide the cause.
 // ──────────────────────────────────────────────────────────────────────────────
 
+import { byoKeyProblemMessage } from "@/lib/ai-byo-credentials";
 import { generateAiCompletion } from "@/lib/ai-engine";
 import { markdownCell } from "@/lib/markdown-cell";
+import { logErrorSafely } from "@/lib/safe-error-log";
 import type { DeliverableContext } from "@/lib/openai";
 import { fetchMsLearnContext, summarizeTopology } from "@/lib/openai";
 import {
@@ -88,11 +93,15 @@ async function runSection(
       await onProgress?.({ stepId: spec.id, label: spec.title, status: "done" });
       return { spec, markdown, summary: summaryMatch?.[1]?.trim() ?? null };
     } catch (err) {
+      // A stored key that cannot be read fails the same way on every attempt and in every
+      // section: stop the report (see the header) instead of retrying.
+      if (byoKeyProblemMessage(err)) throw err;
       if (attempt === 1) {
         await delay(RETRY_DELAY_MS);
         continue;
       }
-      console.error(`[report-orchestrator] section ${spec.id} failed twice:`, err);
+      // spec.id is one of the fixed section ids in report-sections.ts, not data.
+      logErrorSafely(`[report-orchestrator] section ${spec.id} failed twice`, err);
       await onProgress?.({ stepId: spec.id, label: spec.title, status: "failed" });
       return {
         spec,
@@ -206,8 +215,10 @@ export async function generateComprehensiveReport(
       batch.map((spec) => runSection(spec, input, meta, environmentSnapshot, msLearnContext, onProgress)),
     );
     for (const s of settled) {
-      // runSection handles its own failures — a rejection here is a bug guard.
+      // runSection handles its own failures, with one exception it passes on: the stored
+      // key cannot be read. Any other rejection here is a bug guard.
       if (s.status === "fulfilled") results.push(s.value);
+      else if (byoKeyProblemMessage(s.reason)) throw s.reason;
     }
   }
   results.sort((a, b) => a.spec.number - b.spec.number);
@@ -242,7 +253,8 @@ export async function generateComprehensiveReport(
     if (!execSummary) throw new Error("empty completion");
     await onProgress?.({ stepId: "executive", label: "Executive Summary", status: "done" });
   } catch (err) {
-    console.error("[report-orchestrator] executive summary failed:", err);
+    if (byoKeyProblemMessage(err)) throw err;
+    logErrorSafely("[report-orchestrator] executive summary failed", err);
     execSummary = `## 1. Executive Summary\n\n[REVIEW REQUIRED] Automated synthesis of the executive summary failed. Author this section manually from the domain sections below before publishing.`;
     await onProgress?.({ stepId: "executive", label: "Executive Summary", status: "failed" });
   }

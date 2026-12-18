@@ -72,3 +72,49 @@ def test_malformed_key_is_config_error(monkeypatch, bad):
     monkeypatch.setenv(KEY_ENV, bad)
     with pytest.raises(CredentialCryptoError):
         decrypt(NODE_BLOB)
+
+
+# ── Parity with lib/crypto.ts (security review 2026-12-18, findings M4 and L8) ──
+# The web tier used to accept a shortened integrity tag and a key with junk after
+# its base64. Both sides now refuse the same inputs; crypto.test.ts holds the twin
+# of each case below.
+
+
+@pytest.mark.parametrize("tag_bytes", [12, 8, 4])
+def test_truncated_tag_rejected(fixture_key, tag_bytes):
+    import base64
+
+    iv, tag, data = NODE_BLOB.split(":")
+    short = base64.b64encode(base64.b64decode(tag)[:tag_bytes]).decode("ascii")
+    with pytest.raises(CredentialCryptoError, match="Invalid ciphertext format"):
+        decrypt(":".join([iv, short, data]))
+
+
+@pytest.mark.parametrize("iv_bytes", [8, 16])
+def test_wrong_nonce_length_rejected(fixture_key, iv_bytes):
+    import base64
+
+    _, tag, data = NODE_BLOB.split(":")
+    iv = base64.b64encode(bytes(iv_bytes)).decode("ascii")
+    with pytest.raises(CredentialCryptoError, match="Invalid ciphertext format"):
+        decrypt(":".join([iv, tag, data]))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        FIXTURE_KEY_B64 + "!!junk",  # junk after valid base64
+        FIXTURE_KEY_B64[:10] + " " + FIXTURE_KEY_B64[10:],  # a space inside
+        FIXTURE_KEY_B64.replace("C", "-"),  # the url-safe alphabet
+        FIXTURE_KEY_B64[:-1],  # missing padding
+    ],
+)
+def test_key_must_be_strict_base64(monkeypatch, bad):
+    monkeypatch.setenv(KEY_ENV, bad)
+    with pytest.raises(CredentialCryptoError, match="not valid base64"):
+        decrypt(NODE_BLOB)
+
+
+def test_key_with_surrounding_whitespace_accepted(monkeypatch):
+    monkeypatch.setenv(KEY_ENV, f"  {FIXTURE_KEY_B64}\n")
+    assert decrypt(NODE_BLOB) == NODE_PLAINTEXT
