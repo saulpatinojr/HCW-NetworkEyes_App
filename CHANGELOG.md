@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   public repositories**, that the ruleset for `main` has and the new ruleset for release tags was given too. The
   notes used to say "Image Push only". `README.md`, `CLAUDE.md`, `REVIEW.md` (R-013, R-022) and `REFACTOR_APP.md`
   follow.
+- **The release workflow's own header now describes the Docker Hub tag ruleset as it was made** (a comment and the
+  test that holds it; nothing the workflow does changed). It said the ruleset needs Image Push only and that read
+  access is not needed; `v0.9.0` was released with **Read public repositories** ticked as well, as on the ruleset
+  for `main`, and a release without it was never tried.
 
 ---
 

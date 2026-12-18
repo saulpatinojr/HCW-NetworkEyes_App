@@ -274,7 +274,7 @@ class TestReleasePromotesTheScannedDigest:
     def test_the_header_states_the_ruleset_and_the_first_release_flow(self):
         header = self.text.split("name:", 1)[0]
         assert "SECOND RULESET" in header and "refs/tags/v*" in header and "Image Push" in header
-        assert "Image Pull is not needed" in header
+        assert "Read public repositories" in header and "Image Pull is not needed" not in header
         assert "WHICH COMMIT TO TAG" in header and "THE FOUR DIGESTS" in header
         for tag in ("`api-X.Y.Z`", "`web-X.Y.Z`", "`migrator-X.Y.Z`"):
             assert tag in header, tag
