@@ -142,6 +142,33 @@ def test_full_detail_is_logged_server_side(caplog: pytest.LogCaptureFixture):
     assert "cna_admin" not in sanitized.client_message
 
 
+def test_raw_detail_can_be_kept_out_of_the_log(caplog: pytest.LogCaptureFixture):
+    """``log_raw_detail=False`` (the AI chat path): the log line holds the error's
+    class and HTTP status only — no message, no traceback (finding L10)."""
+
+    class _ProviderError(Exception):
+        status_code = 401
+
+    logger = logging.getLogger("network-assessment-api.test")
+    with caplog.at_level(logging.DEBUG, logger="network-assessment-api.test"):
+        try:
+            raise _ProviderError(_RAW)
+        except _ProviderError as exc:
+            sanitized = sanitize_downstream_error(
+                exc, logger=logger, context="chat completion for e-1", log_raw_detail=False
+            )
+    assert len(caplog.records) == 1
+    record = caplog.records[0]
+    assert record.levelno == logging.ERROR
+    assert record.exc_info is None
+    assert record.getMessage() == (
+        "downstream downstream error during chat completion for e-1: _ProviderError (HTTP 401)"
+    )
+    assert _RAW not in caplog.text
+    assert "cna_admin" not in caplog.text
+    assert _RAW not in sanitized.client_message
+
+
 def test_context_is_never_returned_to_client():
     """The server-side ``context`` string never appears in the client message."""
     sanitized = sanitize_downstream_error(

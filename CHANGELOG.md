@@ -9,7 +9,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Nothing yet.
+The fixes and owner decisions that follow the security review of the bring-your-own AI key mode (`byo-api`), done on
+2026-12-18 (`REVIEW.md` R-011). The review found no Critical and no High problem. Ids such as M1 and L4 are the
+review's own (M for Medium, L for Low). No runtime setting was added or renamed, the stored format of encrypted
+values did not change, and there is no database migration.
+
+### Security
+
+- **A bring-your-own key can no longer be saved in `saas` mode (M1).** The page hid the form in `saas`, but the
+  server action behind it did not check the mode. It now refuses, with a plain sentence, unless
+  `NETWORK_ASSESSMENT_AI_MODE` is exactly `byo-api`. Removing a stored key stays allowed in every mode, so a key left
+  over from an earlier `byo-api` deployment can always be taken out; the AI Engine page offers that in `saas` mode.
+- **A shortened integrity tag is refused (M4).** The integrity tag is the part of a stored secret that proves it was
+  not altered. The web tier accepted tags cut down to 12, 8 or 4 bytes. `lib/crypto.ts` now fixes the tag at 16 bytes
+  and the nonce (the random start value) at 12, and answers "Invalid ciphertext format" otherwise, as the API tier
+  already did. Values stored before this change decrypt as before; the test vector shared by the two tiers is
+  unchanged and is now checked on both sides.
+- **The encryption key is validated the same way in both tiers (L8).** The web tier accepted a
+  `CREDENTIAL_ENCRYPTION_KEY` with junk after valid base64 and the API tier refused it. Both now accept only standard
+  base64 of exactly 32 bytes. A deployment whose key has stray characters after it will now be refused by the web
+  tier too, with a message that names the setting and never its value.
+- **The provider's address is fixed in code (L1).** Every Anthropic and OpenAI client, in both tiers, is built with
+  the provider's official address (`https://api.anthropic.com`, `https://api.openai.com/v1`), from one declared
+  constant per tier. Before, the vendor libraries took the address from the `ANTHROPIC_BASE_URL` and
+  `OPENAI_BASE_URL` environment variables when they were set, so a changed environment could send the key elsewhere.
+- **Time limits on calls to the provider (L2).** The check of a pasted key gives up after 10 seconds. The web tier's
+  analysis and report calls give up after 5 minutes and retry once (the libraries' defaults were 10 minutes and two
+  retries). The API tier's chat already had 60 seconds.
+- **The API decrypts only the key it will use (L4).** With both an Anthropic and an OpenAI key stored, chat used to
+  decrypt both on every question. It now works out which provider answers first, from which keys exist, and
+  decrypts that one only.
+- **Chat has a rate limit (L5).** One user gets 20 questions a minute per web process; after that the route answers
+  429 with `Retry-After`, without calling the AI engine.
+- **A provider's error text no longer reaches the API log on the chat path (L10).** The log line now holds the
+  error's class and HTTP status only. A provider's error message can repeat parts of the prompt or name the key.
+- **The pasted key is not sent anywhere until it can be stored (L11).** The save now checks that the encryption key
+  is usable, and that the acknowledgement below was given, before the key is checked against the provider.
+- **Tests for the code that guards the keys (M3).** New tests cover the administrator check and the mode check of
+  the server actions, the saving, reading and removing of a key (and that nothing returns the full key), the
+  admin-only page, the chat rate limit, the transports, and the API's key loading.
+
+### Changed
+
+- **The AI Engine page says what leaves the appliance, and saving a key needs a tick** (owner decision 2026-12-18).
+  In `byo-api` mode the page lists what is sent to the provider: the network topology summary, findings, engagement
+  details, the first part of each uploaded document and the chat messages. A key is saved only after the
+  administrator ticks "I understand that this data leaves the appliance for the provider, and I am allowed to send
+  it." The server checks the tick, and who ticked it and when is stored with the key.
+- **The AI Engine page is for administrators only** (owner decision 2026-12-18). Before, every signed-in user could
+  open it and see the engine settings and the last four characters of each key, with the forms greyed out. Now the
+  server shows other users a short notice and reads nothing for them, and the "AI" button in the header is shown to
+  administrators only.
+- **Every save, replacement and removal of a key is recorded** (owner decision 2026-12-18): what happened, who did it
+  and when, shown on the AI Engine page under "Record of key changes". Before, removing a key deleted its rows and
+  left no trace. The record is kept in the existing settings table (rows `ai.byo.<provider>.history` and
+  `ai.byo.<provider>.acknowledgement`), holds the newest 50 entries per provider, and never holds a key.
+- **A changed encryption key now fails with a plain sentence** (owner decision 2026-12-18). If
+  `CREDENTIAL_ENCRYPTION_KEY` is changed, every stored AI key and stored AWS secret access key stops decrypting, and
+  there is no re-encryption. That was already so; what changed is the message. The web tier used to show Node's own
+  error ("Unsupported state or unable to authenticate data"); it now says that the stored key can no longer be
+  decrypted and must be pasted in again. `.env.example` and `README.md` describe this, and say that `byo-api` is
+  opt-in and that an unset or unknown mode means `saas`.
+
+### Fixed
+
+- **`.env.example` named the encryption key setting in two ways.** A table listed
+  `NETWORK_ASSESSMENT_CREDENTIAL_ENCRYPTION_KEY` while the code reads `CREDENTIAL_ENCRYPTION_KEY`. The first is only
+  a name for the secret in a deployment's pipeline; the containers read the second and nothing else, and the
+  old-name fallback does not cover it. The file now says so.
 
 ---
 

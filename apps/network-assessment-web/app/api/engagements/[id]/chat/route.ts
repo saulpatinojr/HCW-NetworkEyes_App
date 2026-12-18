@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sanitizeBackendDetail } from "@/lib/summarize-error";
 import { apiHeaders } from "@/lib/api-client";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
 
 // Proxy to the network-assessment-api chat router (Phase G). Auth + membership are enforced
@@ -9,6 +10,10 @@ import { NextResponse } from "next/server";
 // (same pattern as lib/metrics-api.ts).
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
+
+// A conversation is a question every few seconds at most: 20 questions a minute per user.
+const CHAT_RATE_LIMIT = 20;
+const CHAT_RATE_WINDOW_MS = 60_000;
 
 export async function POST(
   req: Request,
@@ -31,6 +36,16 @@ export async function POST(
   const isMember = engagement.members.some((m) => m.userId === session.user!.id);
   if (!isMember) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  // Each question is a paid call to the AI engine, so one user cannot send them without limit.
+  // Checked after membership, so only a member's own questions count against the member.
+  const isAllowed = await checkRateLimit(session.user.id, "engagementChat", CHAT_RATE_LIMIT, CHAT_RATE_WINDOW_MS);
+  if (!isAllowed) {
+    return NextResponse.json(
+      { error: "Too many questions in a short time. Wait a minute and ask again." },
+      { status: 429, headers: { "Retry-After": String(CHAT_RATE_WINDOW_MS / 1000) } },
+    );
   }
 
   const apiUrl = process.env.NETWORK_ASSESSMENT_API_INTERNAL_URL;

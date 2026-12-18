@@ -10,6 +10,7 @@ import OpenAI, { AzureOpenAI } from "openai";
 import { prisma } from "@/lib/prisma";
 
 import {
+  BYO_PROVIDER_BASE_URLS,
   type ByoCredentialPresence,
   emptyByoPresence,
   getByoCredentialPresence,
@@ -73,6 +74,13 @@ const DEFAULT_AZURE_API_VERSION = "2024-12-01-preview";
 // deployment never edits code to move models. Keep in sync with chat_agent.py.
 const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5";
 const DEFAULT_OPENAI_MODEL = "gpt-5.4";
+
+// Bring-your-own transports. The API tier allows a chat answer (1,200 tokens) 60 seconds; the
+// web tier's analysis and report calls ask for up to 16,000 tokens in one response, so they are
+// allowed longer. One retry, so a hung or throttled provider is given up on in bounded time.
+// (The vendor libraries' defaults are 10 minutes and 2 retries.)
+export const BYO_COMPLETION_TIMEOUT_MS = 300_000;
+export const BYO_COMPLETION_MAX_RETRIES = 1;
 
 const JSON_ONLY_INSTRUCTION = "Respond with a single valid JSON object and nothing else.";
 
@@ -375,7 +383,12 @@ async function completeWithOpenAi(options: AiCompletionOptions, byo: ByoCredenti
   const apiKey = await getDecryptedByoApiKey("openai");
   if (!apiKey) throw new AiEngineUnavailableError("OpenAI API key is not configured.");
 
-  const client = new OpenAI({ apiKey });
+  const client = new OpenAI({
+    apiKey,
+    baseURL: BYO_PROVIDER_BASE_URLS.openai,
+    timeout: BYO_COMPLETION_TIMEOUT_MS,
+    maxRetries: BYO_COMPLETION_MAX_RETRIES,
+  });
   const response = await client.chat.completions.create({
     model: byoModel("openai", byo),
     messages: options.messages,
@@ -402,7 +415,12 @@ async function completeWithAnthropic(options: AiCompletionOptions, byo: ByoCrede
   if (!apiKey) throw new AiEngineUnavailableError("Anthropic API key is not configured.");
 
   const { system, turns } = splitSystem(options);
-  const client = new Anthropic({ apiKey });
+  const client = new Anthropic({
+    apiKey,
+    baseURL: BYO_PROVIDER_BASE_URLS.anthropic,
+    timeout: BYO_COMPLETION_TIMEOUT_MS,
+    maxRetries: BYO_COMPLETION_MAX_RETRIES,
+  });
   const response = await client.messages.create({
     model: byoModel("anthropic", byo),
     max_tokens: options.maxCompletionTokens,

@@ -82,6 +82,14 @@ OPENAI_MODEL_ENV = "NETWORK_ASSESSMENT_OPENAI_MODEL"
 BEDROCK_MODEL_ENV = "NETWORK_ASSESSMENT_BEDROCK_MODEL_ID"
 BEDROCK_PROFILE_ENV = "NETWORK_ASSESSMENT_BEDROCK_INFERENCE_PROFILE_ARN"
 
+# The providers' own addresses, written here once and passed to every client. Without them the
+# vendor libraries take the address from ANTHROPIC_BASE_URL / OPENAI_BASE_URL in the environment,
+# so a changed environment could send the admin-entered key somewhere else. The values are the
+# libraries' own defaults (anthropic/_client.py and openai/lib/_client_auth.py); keep them in
+# step with BYO_PROVIDER_BASE_URLS in apps/network-assessment-web/lib/ai-byo-credentials.ts.
+ANTHROPIC_API_BASE_URL = "https://api.anthropic.com"
+OPENAI_API_BASE_URL = "https://api.openai.com/v1"
+
 MAX_COMPLETION_TOKENS = 1200
 REQUEST_TIMEOUT_SECONDS = 60.0
 
@@ -598,7 +606,10 @@ class GroundedChatAgent:
         import anthropic
 
         client = anthropic.Anthropic(
-            api_key=api_key, max_retries=0, timeout=REQUEST_TIMEOUT_SECONDS
+            api_key=api_key,
+            base_url=ANTHROPIC_API_BASE_URL,
+            max_retries=0,
+            timeout=REQUEST_TIMEOUT_SECONDS,
         )
         response = client.messages.create(
             model=self._byo_model(ENGINE_ANTHROPIC, ANTHROPIC_MODEL_ENV, DEFAULT_ANTHROPIC_MODEL),
@@ -623,7 +634,12 @@ class GroundedChatAgent:
 
         from openai import OpenAI
 
-        client = OpenAI(api_key=api_key, max_retries=0, timeout=REQUEST_TIMEOUT_SECONDS)
+        client = OpenAI(
+            api_key=api_key,
+            base_url=OPENAI_API_BASE_URL,
+            max_retries=0,
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        )
         response = client.chat.completions.create(
             model=self._byo_model(ENGINE_OPENAI, OPENAI_MODEL_ENV, DEFAULT_OPENAI_MODEL),
             messages=[{"role": "system", "content": system_prompt}, *turns],
@@ -634,6 +650,7 @@ class GroundedChatAgent:
 
 
 __all__ = [
+    "ANTHROPIC_API_BASE_URL",
     "BYO_ENGINES",
     "CLOUD_AWS",
     "CLOUD_AZURE",
@@ -643,6 +660,7 @@ __all__ = [
     "ENGINE_OPENAI",
     "MODE_BYO_API",
     "MODE_SAAS",
+    "OPENAI_API_BASE_URL",
     "VALID_ENGINES",
     "ChatAnswer",
     "ChatConfigError",

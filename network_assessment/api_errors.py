@@ -126,6 +126,7 @@ def sanitize_downstream_error(
     *,
     logger: logging.Logger,
     context: str,
+    log_raw_detail: bool = True,
 ) -> SanitizedError:
     """Sanitize a caught downstream SDK ``exc`` for a client-facing response.
 
@@ -136,20 +137,33 @@ def sanitize_downstream_error(
     :class:`~fastapi.HTTPException` using
     :func:`network_assessment.api_status.status_for` on :attr:`SanitizedError.outcome`.
 
+    A call site whose downstream error text can carry what must not reach a log
+    either (the AI chat path: a provider's error can repeat parts of the prompt or
+    name the key) passes ``log_raw_detail=False``. The log line then holds only
+    :func:`redact_exception` — the error's class and, when it has one, its HTTP
+    status — with no message and no traceback.
+
     Args:
         exc: The downstream exception that was caught.
         logger: The handler's logger; the raw detail is recorded here.
         context: A short server-side description of what was being attempted
             (e.g. ``"publish for engagement %s" % engagement_id``). It is logged
             server-side only and never returned to the client.
+        log_raw_detail: ``True`` (the default) logs the message and traceback;
+            ``False`` logs only the error's class and HTTP status.
 
     Returns:
         A :class:`SanitizedError` with a client-safe message and the outcome to
         map to (always :attr:`~network_assessment.api_status.Outcome.DOWNSTREAM_ERROR`).
     """
     category = classify_downstream_error(exc)
-    # Full raw detail (message + traceback) stays server-side only.
-    logger.exception("downstream %s error during %s", category.value, context)
+    if log_raw_detail:
+        # Full raw detail (message + traceback) stays server-side only.
+        logger.exception("downstream %s error during %s", category.value, context)
+    else:
+        logger.error(
+            "downstream %s error during %s: %s", category.value, context, redact_exception(exc)
+        )
     return SanitizedError(
         category=category,
         client_message=_CLIENT_MESSAGE[category],

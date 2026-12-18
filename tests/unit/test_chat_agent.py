@@ -345,6 +345,9 @@ def test_answer_via_mocked_anthropic(monkeypatch):
     assert [c.rule_id for c in result.citations] == ["AZ-NET-002"]
     assert captured["client"]["api_key"] == FAKE_ANTHROPIC
     assert captured["client"]["max_retries"] == 0  # tenacity is the single retry layer
+    # The provider's address is fixed in code, never taken from ANTHROPIC_BASE_URL (finding L1).
+    assert captured["client"]["base_url"] == "https://api.anthropic.com"
+    assert captured["client"]["timeout"] == 60.0
     assert captured["model"] == "claude-test-model"  # AppSetting override wins
     assert "Answer ONLY from the assessment context" in captured["system"]
     assert captured["messages"] == [{"role": "user", "content": "Risky?"}]
@@ -399,6 +402,10 @@ def test_answer_via_mocked_openai(monkeypatch):
     assert result.engine == "openai"
     assert result.text == "Fix AZ-NET-002."
     assert captured["client"]["api_key"] == FAKE_OPENAI
+    # The provider's address is fixed in code, never taken from OPENAI_BASE_URL (finding L1).
+    assert captured["client"]["base_url"] == "https://api.openai.com/v1"
+    assert captured["client"]["max_retries"] == 0
+    assert captured["client"]["timeout"] == 60.0
     assert captured["model"] == "gpt-test"  # env override when no AppSetting model
     assert captured["messages"][0]["role"] == "system"
     assert captured["messages"][-1] == {"role": "user", "content": "What?"}
@@ -461,3 +468,33 @@ def test_transient_classification():
     denied = ClientError({"Error": {"Code": "AccessDeniedException"}}, "Converse")
     assert _is_transient(throttled)
     assert not _is_transient(denied)
+
+
+# ── provider address (security review 2026-12-18, finding L1) ────────────────
+
+
+@pytest.mark.parametrize(
+    ("env_name", "expected_host"),
+    [("ANTHROPIC_BASE_URL", "api.anthropic.com"), ("OPENAI_BASE_URL", "api.openai.com")],
+)
+def test_real_sdk_clients_ignore_base_url_from_the_environment(
+    monkeypatch, env_name, expected_host
+):
+    """With the real vendor libraries (no network call is made): a base address in
+    the environment does not move the client off the provider's own address."""
+    import anthropic
+    import openai
+
+    from network_assessment.ai_engine import chat_agent
+
+    monkeypatch.setenv(env_name, "https://elsewhere.invalid")
+    if env_name.startswith("ANTHROPIC"):
+        client = anthropic.Anthropic(
+            api_key=FAKE_ANTHROPIC, base_url=chat_agent.ANTHROPIC_API_BASE_URL, max_retries=0
+        )
+    else:
+        client = openai.OpenAI(
+            api_key=FAKE_OPENAI, base_url=chat_agent.OPENAI_API_BASE_URL, max_retries=0
+        )
+    assert client.base_url.host == expected_host
+    assert client.base_url.scheme == "https"

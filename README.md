@@ -130,6 +130,26 @@ authenticated with the workload identity) or `byo-api` (no cloud AI resources; a
 OpenAI API key on the **AI Engine** admin page — the only secrets ever entered in the app, stored encrypted in the
 database).
 
+`byo-api` ("bring your own key") is opt-in, and that one setting is the only switch. The mode is `byo-api` only when
+the value is exactly `byo-api`; unset, blank or any other word means `saas`. In `saas` the app refuses to save a
+bring-your-own key, never reads a stored one, and sends nothing to Anthropic or OpenAI. What to know before turning
+`byo-api` on:
+
+- **Data leaves the appliance.** Each AI analysis, report and chat question sends assessment data over the internet
+  to the provider whose key is in use: the network topology summary (resource names, regions, IP addresses and
+  ranges, routes, network security group rules), findings, the organization and engagement names, for reports the
+  tenant and subscription ids of the scanned credentials, the first part of each uploaded document, and the chat
+  messages. The AI Engine page lists this, and an administrator must tick a box confirming it before a key is saved.
+- **Administrators only, with a record.** Only administrators can open the AI Engine page. Every save, replacement
+  and removal of a key is recorded on that page with who did it and when. The record never holds a key.
+- **The encryption key cannot be changed without re-entering the keys.** Stored AI keys (and stored AWS secret access
+  keys) are encrypted with `CREDENTIAL_ENCRYPTION_KEY`. If that key is changed, they stop decrypting at once and the
+  app fails closed until an administrator pastes each one in again. There is no re-encryption. `.env.example`
+  ("Encryption key") has the details.
+- **The outbound firewall rule is not reviewed here.** Whoever deploys the images opens the way out to
+  `api.anthropic.com` and `api.openai.com`. This repository holds no deployment code, so that rule still needs its
+  own security review where the deployment lives (`REVIEW.md` R-011, R-021).
+
 ### Verifying images
 
 Every published digest is signed (cosign, keyless) and carries a SLSA provenance attestation made by `200-build-images.yml`

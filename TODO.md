@@ -1962,11 +1962,18 @@ transitions) and make the multi-step persistence in `_run_*_discovery` transacti
 `lib/crypto.ts` / `network_assessment/core/credential_crypto.py` use one static `CREDENTIAL_ENCRYPTION_KEY` and
 the ciphertext carries no key id, so rotation makes every stored cloud credential and BYO AI key
 undecryptable at once. Prefix ciphertext with a key id, accept a keyring, add a re-encrypt job.
+Owner decision 2026-12-18 (`REVIEW.md` R-011, decision 4): not built for 1.0. The effect of changing the key is
+documented instead (`.env.example`, `README.md`), and both tiers fail closed with a plain sentence. This row stays
+open for after 1.0.
 
 ### T-708 — Audit trail and token-at-rest hygiene (DATA-009)
 No table records who deleted an engagement, changed a credential or saved an AI key; NextAuth
 `Account.{access_token,refresh_token,id_token}` are stored in plaintext. Add an `AuditEvent` table
 written by every admin/destructive action and encrypt or drop the OAuth token columns.
+Partly done 2026-12-18 (`REVIEW.md` R-011, decision 2): saving, replacing and removing a bring-your-own AI key is
+now recorded (who and when) in the settings table, rows `ai.byo.<provider>.history`, and shown on the AI Engine
+page. That record sits in the same table an administrator can write to, and it covers AI keys only. The
+`AuditEvent` table for every admin action, and the OAuth token columns, are still open.
 
 ### T-709 — Cloud-aware core for AWS engagements (UX-001, ARCH-015, ARCH-109)
 Inventory, diagram and FinOps pages, remediation links (`learn.microsoft.com`), the SP help modal

@@ -34,6 +34,7 @@ from network_assessment.ai_engine.chat_agent import (
     GroundedChatAgent,
     build_grounding_context,
     resolve_ai_mode,
+    resolve_engine,
 )
 from network_assessment.api_errors import sanitize_downstream_error
 from network_assessment.api_status import Outcome, status_for
@@ -178,20 +179,30 @@ def _load_ai_settings() -> dict[str, str]:
 def _load_byo_credentials(
     settings: dict[str, str],
 ) -> tuple[dict[str, str | None], dict[str, str | None]]:
-    """Decrypt the admin-entered BYO keys — only in byo-api mode, so a saas
-    appliance never needs CREDENTIAL_ENCRYPTION_KEY in the API container."""
+    """Decrypt the admin-entered BYO key that this request will use, and no other.
+
+    Only in byo-api mode, so a saas appliance never needs CREDENTIAL_ENCRYPTION_KEY
+    in the API container and never reads a key left over from an earlier deployment.
+
+    Which provider answers is decided first, from which keys are *stored* (no
+    decryption), by the same ``resolve_engine`` rules the agent applies: one stored
+    key wins outright; with two, the ``ai.activeEngine`` setting, then the env
+    default, then the first of ``BYO_ENGINES``. Only that provider's key is then
+    decrypted, so the other key is never held in memory for a request that does not
+    use it. With no key stored nothing is decrypted and the agent reports it.
+    """
     if resolve_ai_mode() != MODE_BYO_API:
         return {}, {}
-    keys = {
-        provider: (
-            decrypt(blob) if (blob := settings.get(_byo_setting_key(provider, "apiKey"))) else None
-        )
-        for provider in BYO_ENGINES
-    }
+    stored = {p for p in BYO_ENGINES if settings.get(_byo_setting_key(p, "apiKey"))}
     models = {
         provider: settings.get(_byo_setting_key(provider, "model")) for provider in BYO_ENGINES
     }
-    return keys, models
+    if not stored:
+        return {}, models
+    active = resolve_engine(
+        settings.get(AI_ENGINE_SETTING_KEY), mode=MODE_BYO_API, configured=stored
+    )
+    return {active: decrypt(settings[_byo_setting_key(active, "apiKey")])}, models
 
 
 @router.post("/{engagement_id}")
@@ -241,10 +252,15 @@ def chat(engagement_id: str, request: ChatRequest) -> dict:
             status_code=status_for(Outcome.NOT_CONFIGURED), detail=str(exc)
         ) from exc
     except Exception as exc:  # noqa: BLE001 — surface upstream failures as 502
-        # Raw AI-engine/SDK detail is logged server-side; the caller gets a
-        # sanitized, category-level message with no raw text (Requirement 2.3).
+        # The caller gets a sanitized, category-level message with no raw text
+        # (Requirement 2.3). The log gets the error's class and HTTP status only:
+        # an AI provider's error text can repeat parts of the prompt (network
+        # details, a user's question) or name the key, so it is not logged here.
         sanitized = sanitize_downstream_error(
-            exc, logger=logger, context=f"chat completion for {engagement_id}"
+            exc,
+            logger=logger,
+            context=f"chat completion for {engagement_id}",
+            log_raw_detail=False,
         )
         raise HTTPException(
             status_code=status_for(sanitized.outcome),

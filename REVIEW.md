@@ -20,7 +20,7 @@ Anything an engineer can solve without external input belongs in [`TODO.md`](TOD
 | [R-008](#r-008--live-azure-beta-acceptance-sign-off) | 0.8 beta exit — live Azure acceptance sign-off | Product owner | Not tracked here — deploy done 2026-08-28, acceptance outstanding; left this repository on 2026-09-15 (`TODO.md` T-507) |
 | [R-009](#r-009--github-wiki-write-access-for-documentation-migration) | GitHub Wiki write access to publish prepared pages | Repository owner | Superseded 2026-10-27 — the wiki is deleted and long-form documentation goes in `docs/` (R-031); nothing is left to publish |
 | [R-010](#r-010--the-dev-environment-has-no-protection-against-out-of-band-deletion) | Dev environment deleted out of band; no protection against a repeat | Azure subscription owner | Not tracked here — left this repository on 2026-09-15 (`TODO.md` T-507) |
-| [R-011](#r-011--security-review-of-the-bring-your-own-ai-key-path-and-provider-egress) | Security review: bring-your-own AI key handling + firewall egress to Anthropic/OpenAI | Security | Open — before the first `byo-api` deploy |
+| [R-011](#r-011--security-review-of-the-bring-your-own-ai-key-path-and-provider-egress) | Security review: bring-your-own AI key handling + firewall egress to Anthropic/OpenAI | Security | Half done 2026-12-18 — the application half is reviewed and its findings fixed; the firewall (egress) half is open and cannot be reviewed from this repository |
 | [R-012](#r-012--token-for-a-shared-project-board) | Token type for a shared project board (PAT vs GitHub App / organization) | Repository owner | Open — not blocking |
 | [R-013](#r-013--bring-this-repository-live-the-docker-hub-repository-its-oidc-connection-and-the-first-publish) | Bring this repository live: the Docker Hub repository, its OIDC connection, the variables and the first publish | Repository owner | Open — blocks the first image publish from this repository (T-728) |
 | [R-014](#r-014--move-the-wiki-and-delete-the-original-repository) | Move the Wiki, then delete the original repository | Repository owner | Superseded 2026-10-11 — this repository (the renamed original) is the product and is not deleted; the Wiki was to move here (R-023, itself superseded 2026-10-27 by R-031) |
@@ -30,7 +30,7 @@ Anything an engineer can solve without external input belongs in [`TODO.md`](TOD
 | [R-018](#r-018--remove-network_assessmentreview-from-the-shipped-package) | Move `network_assessment/review/**` out of the shipped package and API image | Repository owner | Open — not blocking |
 | [R-019](#r-019--diagram-editor-sends-network-topology-to-embeddiagramsnet) | Diagram editor posts network topology XML to public `embed.diagrams.net`; no offline path | Product owner / Security | Decided 2026-10-25 — self-host; implemented (ticket #248) |
 | [R-020](#r-020--aeonik-font-licence-and-oci-licence-label) | Aeonik typeface licence coverage; OCI label `Proprietary` vs Apache-2.0 `LICENSE` | Legal / brand | Resolved 2026-10-25 — licence label decided (Apache-2.0, done); font: resolved by owner statement that no separate licence is required, no licence file claimed |
-| [R-021](#r-021--byo-api-mode-scope-for-10) | Ship 1.0 `saas`-only or complete R-011 first | Product owner / Security | Open — owner decision 2026-12-18: the R-011 review is done first and 1.0 waits for it; stays open until that review's outcome |
+| [R-021](#r-021--byo-api-mode-scope-for-10) | Ship 1.0 `saas`-only or complete R-011 first | Product owner / Security | Open — the application review is done and fixed (2026-12-18); the egress review (R-011) is what remains before `byo-api` ships in 1.0 |
 | [R-022](#r-022--version-100-release-identity) | Version 1.0.0 identity: withdrawn `[1.0.0]` heading, version strings, first tag | Repository owner | Decided 2026-12-18 — the release to tag now is `v0.9.0`; `1.0.0` waits for the Critical and High findings. Version strings and heading done; pushing the tag is the owner's step (`TODO.md` T-728) |
 | [R-025](#r-025--the-drawio-mcp-route-is-internal-only) | Is `/api/drawio-mcp` public or internal only? | Repository owner | Decided 2026-10-24 — internal only; implemented (ticket #245) |
 | [R-026](#r-026--owner-steps-after-the-governance-and-ci-hygiene-change) | Add three new checks to the `Protect main` ruleset; confirm private vulnerability reporting; the `370` token | Repository owner | Step 1 done; steps 2 and 3 open (tickets #247, #252, #253) |
@@ -500,6 +500,59 @@ inert when `NETWORK_ASSESSMENT_AI_MODE` is `saas` or unset.
 - [`CHANGELOG.md`](CHANGELOG.md) → Unreleased → Added (first two entries)
 - `.env.example` → GENAI ENGINE MODE + SWITCHING
 
+**Update 2026-12-18: the application half is reviewed; the firewall half is still open**
+
+This item asks for two reviews. They are recorded separately because only one of them can be done from this
+repository.
+
+- **The application half (required action 1 and 3) was reviewed on 2026-12-18.** It was a read-only review of the
+  code at commit `e6b4ca2`: how a key is entered, checked against the provider, encrypted, stored, read back and
+  removed, in the web tier and in the API. Outcome: **no Critical and no High finding**. It found Medium and Low
+  findings, each with an id (M for Medium, L for Low).
+- **Fixed in the change that records this update** (`CHANGELOG.md` → Unreleased → Security), by the review's ids:
+  - **M1** the actions that save and remove a key did not check the AI mode, so a key could be saved in `saas`.
+    Saving is now refused unless the mode is `byo-api`. Removing stays allowed in every mode, so a leftover key can
+    always be taken out.
+  - **M3** the authorization and key-handling code had no tests. It has them now, in both tiers.
+  - **M4** the web tier accepted a shortened integrity tag (the part of a stored value that proves it was not
+    altered). Both tiers now refuse anything but a 12-byte nonce and a full 16-byte tag. The stored format did not
+    change.
+  - **L1** the provider's address was not fixed in code. Every client is now built with the provider's official
+    address, so the `ANTHROPIC_BASE_URL` and `OPENAI_BASE_URL` environment variables no longer move it.
+  - **L2** the save-time key check and the web tier's calls had no time limit. They have one now.
+  - **L4** the API decrypted both providers' keys on every chat. It now decrypts only the one it will use.
+  - **L5** chat had no rate limit. It has the same one the report and discovery actions use.
+  - **L8** the web tier accepted an encryption key with junk after it and the API did not. Both are strict now.
+  - **L10** a provider's error text reached the API's log. The log now gets the error's class and HTTP status only.
+  - **L11** the pasted key was sent to the provider before the app knew it could store it; and `.env.example`
+    named the encryption key setting ambiguously. Both corrected.
+- **Recorded as known limits, not fixed:**
+  - **L3** there is no way to change `CREDENTIAL_ENCRYPTION_KEY` and keep the stored keys (owner decision 4 below;
+    `TODO.md` T-707).
+  - **L7** a stored value is not tied to the row it is stored in ("associated data"), so someone who can already
+    write to the database could copy one provider's encrypted key into the other provider's row. Tying it would
+    change the stored format in both languages, so it is left as a limit. It needs database write access, which
+    already allows worse.
+- **The owner's four decisions (2026-12-18), all implemented in the same change:**
+  1. **Say what leaves, and require a tick.** In `byo-api` mode the AI Engine page lists what is sent to the
+     provider, and a key is saved only after the administrator ticks "I understand". The server checks the tick, and
+     who ticked it and when is kept with the key.
+  2. **Administrators only, with a record.** Only administrators can open the AI Engine page. Every save,
+     replacement and removal of a key is recorded with who and when, and shown on that page. The record is kept in
+     the existing settings table, so no database change (migration) was needed. A general audit table for the whole
+     app is still `TODO.md` T-708.
+  3. **One setting is enough.** No second switch. `NETWORK_ASSESSMENT_AI_MODE=byo-api` is the opt-in, and an unset or
+     unknown value means `saas` (documented in `.env.example` and `README.md`).
+  4. **Document the encryption-key change for 1.0; do not build re-encryption.** Changing
+     `CREDENTIAL_ENCRYPTION_KEY` makes every stored AI key and stored cloud secret unreadable until it is pasted in
+     again, and the app fails closed with a plain sentence (documented in `.env.example` and `README.md`).
+- **The firewall half (required action 2) is not reviewed, and cannot be from here.** This repository has had no
+  Terraform and no deployment code since 2026-09-15, so the rule that opens `api.anthropic.com` and
+  `api.openai.com` lives with whoever deploys the images. That rule, and the question of an equivalent control on
+  AWS, still need their own security review **where the deployment lives**. Nothing in this repository can stand in
+  for it.
+- **Status:** Open, for the firewall half only. The application half needs nothing more from the owner.
+
 ---
 
 ## R-012 — Token for a shared project board
@@ -838,7 +891,15 @@ behind a deploy-time flag.
 - **What stays open:** R-011 itself is unchanged and still open. What happens to the `byo-api` mode in 1.0 (shipped as
   it is, changed, or put behind a setting) depends on what that review finds, so this item is not closed yet.
 - **Raised:** v1.0 review. **Decided:** 2026-12-18 (the order of the work only).
-- **Status:** Open until the outcome of the R-011 review is recorded here.
+- **Outcome of the application review (2026-12-18):** recorded on R-011. No Critical or High finding; the Medium
+  and Low findings listed there are fixed, two are recorded as known limits, and the owner's four decisions
+  (say what leaves and require a tick; administrators only, with a record; one setting is enough; document the
+  encryption-key change) are implemented. The mode stays in the product, opt-in, with `saas` as the default.
+- **What remains before `byo-api` may ship in 1.0:** one thing, the security review of the outbound firewall rule
+  to `api.anthropic.com` and `api.openai.com`. It cannot be done in this repository, which holds no deployment code;
+  it is done where the deployment lives (R-011, required action 2). Until it is recorded, 1.0 may ship with
+  `byo-api` documented as not yet approved for use, or wait: that choice is the owner's.
+- **Status:** Open until the firewall (egress) review is recorded on R-011.
 
 ## R-022 — Version 1.0.0 release identity
 
