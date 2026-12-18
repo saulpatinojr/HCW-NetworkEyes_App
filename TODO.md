@@ -2273,23 +2273,37 @@ Nothing publishes until the owner flips the variables below. Open, in order:
      repository `img-ne-appliance-app` with the description `NetworkEyes appliance image, published by
      HCW-NetworkEyes_App.`
   2. At <https://app.docker.com/>, in the same organisation, open **Identity & auth** → **OIDC connections** →
-     **Create OIDC connection** (provider GitHub Actions) and add ONE ruleset whose subject-claim rule is the
-     immutable form (GitHub's owner and repository ids, so a rename never breaks it):
-     `repo:saulpatinojr@34853639/HCW-NetworkEyes_App@1173847343:ref:refs/heads/main` (for `200-build-images.yml`),
-     with the scope **Image Push** on `hybridcloudworks/img-ne-appliance-app` plus **Read public repositories**
-     (**Image Pull** is optional: the repository is public). The owner has done this. Add no tag ruleset until the
-     first release. (Update 2026-12-18: that release is now decided, `v0.9.0`, so the second ruleset described next is
-     due; "Releasing `v0.9.0`" below lists it as step 1.) `310-release-version.yml` promotes the image `200` built instead of building one, and its
-     run is a tag, so its OIDC subject is `repo:saulpatinojr@34853639/HCW-NetworkEyes_App@1173847343:ref:refs/tags/vX.Y.Z`,
-     which the ruleset for main does not match. Before the first release add a SECOND RULESET (not a second rule in
-     the first) to the same connection: subject claim
-     `repo:saulpatinojr@34853639/HCW-NetworkEyes_App@1173847343:ref:refs/tags/v*`, resource
-     `hybridcloudworks/img-ne-appliance-app`, scope **Image Push** only (Image Pull is not needed: the repository is
-     public and `310` reads it anonymously). Image Push is push access to the repository, not a limit to four tag
-     names: `310` is written to add only the four version tags (`X.Y.Z`, `api-X.Y.Z`, `web-X.Y.Z`,
-     `migrator-X.Y.Z`; the worker image was retired on 2026-10-27, T-738) to digests `200` scanned and signed, and what limits who can run it is the GitHub tag ruleset
-     (see "Who can mint the Docker token through a tag" below) and review of the workflow file. Copy the connection id it
-     shows.
+     **Create OIDC connection** (provider GitHub Actions). The owner has done this: the connection is named
+     `cnt-networkeyes-github-app`, and its page has an **Edit** button and two tabs, **Rulesets** and **Failures**.
+     It holds two rulesets. A ruleset is the connection's rule for which GitHub run may receive a short-lived Docker
+     Hub login, and what that login may do. Each one is filled in the same way in the edit form:
+     - **Name and subject claim.** The subject claim is the name GitHub gives a run; use the immutable form (GitHub's
+       owner and repository ids, so a rename never breaks it). `rule-ne-github-app`, for `200-build-images.yml`:
+       `repo:saulpatinojr@34853639/HCW-NetworkEyes_App@1173847343:ref:refs/heads/main`. `rule-ne-release`, for
+       `310-release-version.yml`: `repo:saulpatinojr@34853639/HCW-NetworkEyes_App@1173847343:ref:refs/tags/v*`.
+     - **Read public repositories:** ticked. The saved ruleset shows this as a resource named `*/*/public` with the
+       scope `SCOPE-IMAGE-PULL`. It is this tick box; it cannot be entered as a repository name.
+     - **Repository:** choose `hybridcloudworks/img-ne-appliance-app` from the pull-down (the field takes no typed
+       text), and in **Scopes** beside it choose Image Push (the saved ruleset shows `SCOPE-IMAGE-PUSH`). **Add
+       repository** adds another row; none is needed.
+     - **Docker Build Cloud:** leave empty.
+
+     Why two rulesets and not one: `310-release-version.yml` promotes the image `200` built instead of building one,
+     and its run is a tag, so its subject is `repo:saulpatinojr@34853639/HCW-NetworkEyes_App@1173847343:ref:refs/tags/vX.Y.Z`,
+     which the ruleset for `main` does not match. It is a second ruleset, not a second rule inside the first. Image
+     Push is push access to the repository, not a limit to four tag names: `310` is written to add only the four
+     version tags (`X.Y.Z`, `api-X.Y.Z`, `web-X.Y.Z`, `migrator-X.Y.Z`; the worker image was retired on 2026-10-27,
+     T-738) to digests `200` scanned and signed, and what limits who can run it is the GitHub tag ruleset (see "Who
+     can mint the Docker token through a tag" below) and review of the workflow file.
+
+     What was read and what was not (2026-12-18): `rule-ne-github-app` was read from the owner's screenshots of the
+     connection's page, with exactly the two resources above. `rule-ne-release` was created by the owner that day
+     from the values above; its saved contents were not read back. What is proven is that the release run of
+     `v0.9.0` logged in to Docker Hub and created its tags through it ("Release `v0.9.0`" below). Whether a release
+     would also work with **Read public repositories** left unticked was not tested. Earlier wording here said the
+     tag ruleset needs "Image Push only" and gave the repository as text to type; the form works as described above.
+
+     Copy the connection id the page shows.
   3. PowerShell, which reads the id from the prompt so nothing is retyped into the command:
 
   ```powershell
@@ -2336,7 +2350,8 @@ Nothing publishes until the owner flips the variables below. Open, in order:
   waited on the connection and set `DOCKERHUB_ENABLED`. What the dry run cannot prove, and the first real build
   therefore must: the wiring of `tag-images` (its digest table and the verify-before-tag gate), the hand-over of the four
   real digests between jobs, the revision label that `docker/metadata-action` puts on the real images, and `310`. None
-  of these has run yet.
+  of these had run when this was written; all of them have since, `310` included (release `v0.9.0` of 2026-12-18,
+  below).
   Update 2026-10-25: the first real build tagged the CLI image `3762d27`, not `sha-3762d27` (empty `sha_prefix`, now `sha-`); the stray tag can be deleted by hand on Docker Hub, no `370` pattern matches it.
 - `[DECISION]` **Docker Scout and the OIDC credential.** The real build jobs call `docker/scout-action` after the
   OIDC login with no extra credential. Whether Scout accepts that credential is unknown until the dry run above
@@ -2364,25 +2379,28 @@ Nothing publishes until the owner flips the variables below. Open, in order:
   something else. The release notes list each version tag, its build-time tag and its digest; the version tags are
   permanent, and `370` keeps the sha tags that share an image with them. A release made before this change tagged
   only the CLI image, so the other images of that release can still age out.
-- **Releasing `v0.9.0`: what is ready and the owner steps that remain (2026-12-18).** The owner decided on 2026-12-18
-  that the release to tag now is `v0.9.0` and that `1.0.0` waits for the Critical and High rows of the v1.0 findings
-  register (`REVIEW.md` R-022; the order with the security review is R-021). Ready in the repository: the product
-  version is `0.9.0` in `pyproject.toml`, `apps/network-assessment-web/package.json` and both lockfiles, and
-  `CHANGELOG.md` has its `[0.9.0]` section. `310` reads neither the changelog nor those version numbers: the version
-  it uses is the tag's name without the `v`, so nothing in the workflow had to change. Checked 2026-12-18 through the
-  GitHub API: publishing is on (the `200` run of 2026-12-17 on `main` finished with `tag-images` green), the ruleset
-  "Protect release tags" is active for `refs/tags/v*` with the rules `deletion`, `non_fast_forward`, `update` and
-  `creation`, and `310` has run once, as a dry run on 2026-10-25 (green, nothing created). Not checked, because a
-  session cannot read Docker Hub's settings or this repository's variables: whether the tag ruleset of step 1 exists
-  yet, and the value of `DOCKERHUB_ENABLED` (inferred from the green build only). The steps, in order:
-  1. **Add the second Docker Hub ruleset (once; without it the release stops at `Log in to Docker Hub`).** At
-     <https://app.docker.com/>, organisation **hybridcloudworks**, **Identity & auth** → **OIDC connections**, open the
-     existing connection and add a SECOND RULESET (not a second rule inside the first): subject claim
-     `repo:saulpatinojr@34853639/HCW-NetworkEyes_App@1173847343:ref:refs/tags/v*`, resource
-     `hybridcloudworks/img-ne-appliance-app`, scope **Image Push** only. Leave the ruleset for `main` as it is. You
-     should see two rulesets on the connection afterwards. A ruleset is the connection's rule for which GitHub run may
-     receive a short-lived Docker Hub login; the run of a tag has a different name (subject) than a run on `main`.
-  2. **Wait for the build of the version change.** The commit that set the version to `0.9.0` changes
+- **Release `v0.9.0` is out (2026-12-18). The steps that made it are kept here as the recipe for the next release.**
+  The owner decided on 2026-12-18 that the release to tag was `v0.9.0` and that `1.0.0` waits for the Critical and High
+  rows of the v1.0 findings register (`REVIEW.md` R-022; the order with the security review is R-021). What happened,
+  read that day from GitHub and from Docker Hub's public tag list:
+  - The dry run (<https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/runs/50257006285>) was green and named commit
+    `bc94ebaeddafec17921c49dfb4c6f6c12ba2f208` as the head of `main`.
+  - The owner added the Docker Hub ruleset `rule-ne-release` (step 1) and pushed the tag `v0.9.0` on that commit.
+  - The release run (<https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/runs/50272775045>) finished with both jobs
+    green, and the release <https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0> was published at 10:08 UTC.
+  - Docker Hub shows `0.9.0`, `api-0.9.0`, `web-0.9.0` and `migrator-0.9.0`, each with the digest (the image's
+    fingerprint) that the release notes list for it.
+
+  `310` reads neither the changelog nor the version numbers in `pyproject.toml` and
+  `apps/network-assessment-web/package.json`: the version it uses is the tag's name without the `v`. Those files are
+  still set to the new version first, in a pull request, so the images and the documents agree. The steps, in order:
+  1. **The Docker Hub ruleset for release tags (once; done on 2026-12-18, nothing to do for the next release).**
+     Without it a release stops at `Log in to Docker Hub`. It is the ruleset `rule-ne-release` on the connection
+     `cnt-networkeyes-github-app`; how it is filled in, and what was and was not read back, is in step 2 of "Docker
+     Hub repository and OIDC connection" above. To look at it: <https://app.docker.com/>, organisation
+     **hybridcloudworks**, **Identity & auth** → **OIDC connections**, open the connection, tab **Rulesets**. You
+     should see two rulesets.
+  2. **Wait for the build of the version change.** The commit that sets the new version changes
      `pyproject.toml`, which `200` builds from, so merging it starts
      <https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/200-build-images.yml>. Wait until that run
      is green, `tag-images` included. If it fails its Docker Scout gate, there is no image to
@@ -2394,23 +2412,30 @@ Nothing publishes until the owner flips the variables below. Open, in order:
      does not verify); do not tag.
   4. **Tag the commit the dry run named as "head of main".** This cannot be undone: the ruleset forbids moving or
      deleting a `v*` tag, and the version tags on Docker Hub are permanent. PowerShell, run in a clone of this
-     repository; it asks for the commit (paste the 40 characters from the dry run's summary) and refuses to tag if
-     `main` has moved since (these lines were written on 2026-12-18 and not run):
+     repository; it asks for the version and for the commit (paste the 40 characters from the dry run's summary) and
+     refuses to tag if `main` has moved since. `v0.9.0` was tagged with a line of the same shape and the same guard,
+     run in a fresh clone; these exact lines have not been run:
 
      ```powershell
+     $ver = Read-Host "The version to release, without the v (for example 0.9.1)"
      $sha = Read-Host "The 'head of main' commit from the 310 dry run (40 characters)"
-     git fetch origin main; if ((git rev-parse origin/main) -eq $sha) { git tag -a v0.9.0 $sha -m "NetworkEyes v0.9.0"; git push origin v0.9.0 } else { Write-Host "Stop: main has moved since the dry run. Run the dry run again and use its commit." }
+     git fetch origin main; if ((git rev-parse origin/main) -eq $sha) { git tag -a "v$ver" $sha -m "NetworkEyes v$ver"; git push origin "v$ver" } else { Write-Host "Stop: main has moved since the dry run. Run the dry run again and use its commit." }
      ```
 
-     You should see `* [new tag] v0.9.0 -> v0.9.0`, and a new run of `310 · Release CLI Tool` for the tag.
-  5. **Check the result.** The run's two jobs (`Find and verify the image`, `Promote and release`) are green;
-     <https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0> exists and its table lists `0.9.0`,
-     `api-0.9.0`, `web-0.9.0` and `migrator-0.9.0` with their digests. If `Log in to Docker Hub` fails, step 1 is
-     missing or its subject is wrong (the run prints the three likely causes); fix it and re-run the failed job, which
-     is safe. If the post-check fails, follow the bullet above ("If a post-check fails").
-  Two things to expect, neither a fault. The release notes have a second part that GitHub writes by itself, the list
-  of pull requests merged since the previous tag; the previous `v*` tag is `v0.8.0` of 2026-06-16, so that list is
-  long. And `v0.1.0` and `v0.8.0` gave no `api-`, `web-` or `migrator-` version tags; `v0.9.0` is the first release
+     You should see `* [new tag] vX.Y.Z -> vX.Y.Z` with your version, and a new run of `310 · Release CLI Tool` for
+     the tag. Just above it GitHub prints `Bypassed rule violations for refs/tags/vX.Y.Z` and `Cannot create ref due
+     to creations being restricted`. That is not an error: it is the ruleset "Protect release tags" saying it let a
+     repository administrator create the tag (see "Who can mint the Docker token through a tag" below).
+  5. **Check the result.** The run's two jobs (`Find and verify the image`, `Promote and release`) are green; the
+     release page for the tag exists (for `v0.9.0`: <https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0>) and its
+     table lists the four version tags (`X.Y.Z`, `api-X.Y.Z`, `web-X.Y.Z`, `migrator-X.Y.Z`) with their digests. If
+     `Log in to Docker Hub` fails, the ruleset of step 1 is missing or its subject is wrong (the run prints the three
+     likely causes, and the connection's **Failures** tab shows what Docker received); fix it and re-run the failed
+     job, which is safe. If the post-check fails, follow the bullet above ("If a post-check fails").
+
+  Two things about `v0.9.0`, neither a fault. Its release notes have a second part that GitHub writes by itself, the
+  list of pull requests merged since the previous tag; the previous `v*` tag was `v0.8.0` of 2026-06-16, so that list
+  is long. And `v0.1.0` and `v0.8.0` gave no `api-`, `web-` or `migrator-` version tags; `v0.9.0` is the first release
   with all four.
 - **Who can mint the Docker token through a tag.** The ruleset "Protect release tags"
   (<https://github.com/saulpatinojr/HCW-NetworkEyes_App/rules/25778333>, read again with
@@ -2419,7 +2444,7 @@ Nothing publishes until the owner flips the variables below. Open, in order:
   and `creation`, one bypass actor, `RepositoryRole` id 5 with mode `always`; GitHub's API documents id 5 as the
   Admin role) limits who can create a `v*` tag: with the `creation` rule only the bypass actor can. Earlier readings of
   this ruleset (no `creation` rule, no bypass actor) are out of date. The run uses the workflow file at the tagged
-  commit, and its OIDC subject `...:ref:refs/tags/vX.Y.Z` matches the Docker Hub tag ruleset once that exists. The
+  commit, and its OIDC subject `...:ref:refs/tags/vX.Y.Z` matches the Docker Hub ruleset `rule-ne-release`. The
   credential it obtains can push to `img-ne-appliance-app`; `310` as written only adds version tags to digests it
   verified, but a tag on a commit whose workflow file was edited could do more, so the bypass actor (repository
   administrators) is the group to trust. Adding an environment with required reviewers on the release job would

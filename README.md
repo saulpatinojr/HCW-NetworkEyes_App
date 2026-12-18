@@ -110,9 +110,10 @@ repository and notifies no one. Whoever runs the images (a person or a separate 
   already built and signed for that commit, or for the last build before it when only documentation, tests or another
   workflow changed since, their version tags (it checks all four first and creates none if one already exists with
   another digest), and lists each version tag, its build-time tag and its digest in the release notes. A tag on a commit that
-  changed a file `200` builds from fails and names it and the nearest built commit. The Docker Hub connection needs a
-  separate tag-only rule (`refs/tags/v*`, Image Push) for this workflow before the first release (`TODO.md` T-728; the connection has not been read from here, so it is
-  not confirmed that the rule exists yet).
+  changed a file `200` builds from fails and names it and the nearest built commit. This workflow logs in to Docker Hub through
+  a ruleset of its own on the Docker Hub connection, one that matches release tags only (`refs/tags/v*`); the owner
+  added it on 2026-12-18 and release `v0.9.0` (<https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0>) was made
+  through it (`TODO.md` T-728 says how it is filled in).
 - **Cutting a release (owner steps).** (1) In the browser: Actions, **310 · Release CLI Tool**, **Run workflow**, branch
   `main`, leave **dry_run** ticked (the default). It finds and verifies the image of the latest build, prints what it
   would promote and the commit it was built from, and creates nothing. (2) If the summary looks right, tag that

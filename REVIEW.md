@@ -31,7 +31,7 @@ Anything an engineer can solve without external input belongs in [`TODO.md`](TOD
 | [R-019](#r-019--diagram-editor-sends-network-topology-to-embeddiagramsnet) | Diagram editor posts network topology XML to public `embed.diagrams.net`; no offline path | Product owner / Security | Decided 2026-10-25 — self-host; implemented (ticket #248) |
 | [R-020](#r-020--aeonik-font-licence-and-oci-licence-label) | Aeonik typeface licence coverage; OCI label `Proprietary` vs Apache-2.0 `LICENSE` | Legal / brand | Resolved 2026-10-25 — licence label decided (Apache-2.0, done); font: resolved by owner statement that no separate licence is required, no licence file claimed |
 | [R-021](#r-021--byo-api-mode-scope-for-10) | Ship 1.0 `saas`-only or complete R-011 first | Product owner / Security | Open — the application review is done and fixed (2026-12-18); the egress review (R-011) is what remains before `byo-api` ships in 1.0 |
-| [R-022](#r-022--version-100-release-identity) | Version 1.0.0 identity: withdrawn `[1.0.0]` heading, version strings, first tag | Repository owner | Decided 2026-12-18 — the release to tag now is `v0.9.0`; `1.0.0` waits for the Critical and High findings. Version strings and heading done; pushing the tag is the owner's step (`TODO.md` T-728) |
+| [R-022](#r-022--version-100-release-identity) | Version 1.0.0 identity: withdrawn `[1.0.0]` heading, version strings, first tag | Repository owner | Decided 2026-12-18 — the release to tag now is `v0.9.0`; `1.0.0` waits for the Critical and High findings. Version strings and heading done; `v0.9.0` was released on 2026-12-18 (`TODO.md` T-728) |
 | [R-025](#r-025--the-drawio-mcp-route-is-internal-only) | Is `/api/drawio-mcp` public or internal only? | Repository owner | Decided 2026-10-24 — internal only; implemented (ticket #245) |
 | [R-026](#r-026--owner-steps-after-the-governance-and-ci-hygiene-change) | Add three new checks to the `Protect main` ruleset; confirm private vulnerability reporting; the `370` token | Repository owner | Step 1 done; steps 2 and 3 open (tickets #247, #252, #253) |
 | [R-027](#r-027--remove-the-orphaned-cloud-trust-entries-of-the-earlier-repository-name) | Remove the cloud trust entries (Azure federated credentials, AWS role trust) that name this repository by its earlier name | Repository owner / cloud account owners | Open — not blocking |
@@ -646,8 +646,9 @@ Repository owner.
 **Required action** — `TODO.md` → T-728 has the pages, the subject-claim rules and the exact commands. In short, in
 this order:
 1. On Docker Hub, in the `hybridcloudworks` organisation, create the **public** repository `img-ne-appliance-app`.
-2. In Docker Home, create the OIDC connection with one ruleset for `main` (scope Image Push on that repository, used
-   by `200`) and, before the first release, a SECOND ruleset for `refs/tags/v*` (Image Push only, used by `310`).
+2. In Docker Home, create the OIDC connection with one ruleset for `main` (used by `200`) and a second ruleset for
+   `refs/tags/v*` (used by `310`), each with Image Push on that repository and **Read public repositories** ticked.
+   Both exist since 2026-12-18, when the second one was added for release `v0.9.0`.
 3. On this repository → *Settings → Secrets and variables → Actions → Variables*: `DOCKERHUB_NAMESPACE`,
    `DOCKERHUB_CONNECTION` (not `DOCKERHUB_ENABLED` yet: step 4). No registry token is created for publishing (the registry cleanup
    `370` still uses a personal access token, step 3 of R-026). Leave *Actions → General → Workflow permissions* on
@@ -978,10 +979,13 @@ A user cannot tell what "1.0" they run; a new `[1.0.0]` heading would collide.
   worked the way it does today, next to the engine tags `engine-v0.1.0` to `engine-v0.1.5`. `310` has run once, as a
   dry run on 2026-10-25 (it succeeded and created nothing). So `v0.9.0` is the first release that the current `310`
   makes, and it is higher than both older tags; it is not the first `v*` tag in the repository.
-- **What is left, and whose it is:** pushing the tag `v0.9.0`, after the Docker Hub tag ruleset exists and the `310`
-  dry run is green. Those are the owner's steps, written out in `TODO.md` T-728 ("Releasing `v0.9.0`").
+- **The tag (done 2026-12-18):** the owner added the Docker Hub ruleset for release tags and pushed `v0.9.0` on
+  commit `bc94ebaeddafec17921c49dfb4c6f6c12ba2f208`, the commit the `310` dry run had named. The release run
+  (<https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/runs/50272775045>) was green and the release is at
+  <https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0>. The record and the steps for the next
+  release are in `TODO.md` T-728 ("Release `v0.9.0`").
 - **Raised:** v1.0 review. **Decided:** 2026-12-18.
-- **Status:** Decided 2026-12-18; nothing further is open here (the tag itself is tracked in `TODO.md` T-728).
+- **Status:** Decided 2026-12-18 and released the same day; nothing further is open here.
 
 ## R-023 — Wiki content after the restore
 
