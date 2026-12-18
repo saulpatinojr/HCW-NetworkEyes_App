@@ -31,7 +31,7 @@ def test_records_version_and_cli_accuracy_verified_compliant():
     version = by_key["documentation:version-accurate"]
     cli = by_key["documentation:cli-entry-point-accurate"]
     assert version.severity is Severity.INFORMATIONAL
-    assert "0.8.0b0" in version.proposed_action
+    assert "0.9.0" in version.proposed_action
     assert cli.severity is Severity.INFORMATIONAL
     assert "network_assessment.cli.main:cli" in cli.proposed_action
 

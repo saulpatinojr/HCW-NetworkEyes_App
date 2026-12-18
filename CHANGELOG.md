@@ -9,6 +9,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Nothing yet.
+
+---
+
+## [0.9.0] - 2026-12-18
+
+**The release to tag as `v0.9.0`** (owner decision 2026-12-18, `REVIEW.md` R-022). It gathers everything that was under
+`[Unreleased]` since `[0.8.0-beta]`. The number `1.0.0` is kept for later: it is used once the Critical and High rows of
+the v1.0 findings register are closed, and once the security review of the bring-your-own AI key mode is done
+(`REVIEW.md` R-011 and R-021). This is the first release made by `310-release-version.yml` as it works today, which
+adds version tags to images that were already built, scanned and signed (the two older tags, `v0.1.0` and `v0.8.0`,
+date from April and June 2026, before that workflow existed in this form). The owner steps for the tag are in
+`TODO.md` T-728.
+
+Older notes in `TODO.md`, `REVIEW.md` and `REFACTOR_APP.md` that point to "`CHANGELOG.md` `[Unreleased]`" for work
+done before 2026-12-18 mean this section.
+
+### Release
+
+- **The product version is `0.9.0` everywhere it is written**: `pyproject.toml` (was `0.8.0b0`),
+  `apps/network-assessment-web/package.json` (was `0.8.0-beta.0`), the two lockfiles that repeat it (`uv.lock`,
+  regenerated with `uv lock`, and `apps/network-assessment-web/package-lock.json`, regenerated with `npm version`), the
+  fallback in `network_assessment/__init__.py` that is used when the package runs from a source checkout, and the
+  documentation review area with its test (`network_assessment/review/areas/documentation.py`,
+  `tests/unit/test_review_area_documentation.py`). The engine package `packages/network-assessment-azure-engine` has
+  its own version and its own `engine-v*` tags and did not change.
+- **The old `[1.0.0]` heading below is renamed `[1.0.0-rc1]` and marked withdrawn**, so that a real `[1.0.0]` can be
+  added later without two headings of the same name. Its text is unchanged.
+- **For whoever deploys the images:** the version tags of this release are `0.9.0` (CLI image), `api-0.9.0`,
+  `web-0.9.0` and `migrator-0.9.0` in `docker.io/hybridcloudworks/img-ne-appliance-app`. They exist only after the
+  owner pushes the `v0.9.0` tag; the release notes list each one with its digest (the image's fingerprint). Pull by
+  digest and verify the signature, as the README shows.
+
 ### Added
 
 - **A test that every workflow step running Node.js or Python chose its version first: `tests/security/test_workflow_runtime_setup.py`** ([saulpatinojr/HCW-HybridCloudWorks#1707](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1707), `TODO.md` T-743 (6)). A GitHub Actions job that runs `node`, `npm`, `npx`, `python`, `python3`, `pip`, `uv` or `uvx` without a set-up step (`actions/setup-node`, `actions/setup-python`, or `astral-sh/setup-uv` given a Python version) gets whatever the runner image ships, which on `ubuntu-26.04` is Node.js 24 and Python 3.14, both below the HCW floors (Node.js 26.11.0, Python 3.15.0). The test reads every workflow, finds each step that runs one of those programs, and fails unless a set-up step that is sure to have run comes first and asks for the floor or newer. It is a copy of the NetworkEyes lab build's test (and so of the website's), with the same checking logic, so the copies stay in step; only its lists of this repository's exceptions are its own, each with a written reason. It runs in the existing `Unit Tests` jobs; no job was added or renamed. What it found and what changed is under *Changed*.
@@ -362,7 +395,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.0.0] - 2026-05-28
+## [1.0.0-rc1] - 2026-05-28 — withdrawn
+
+> This heading used to read `[1.0.0]`. That release was withdrawn on 2026-06-16, when the project went back to
+> `0.8 beta` (see `[0.8.0-beta]` above), and no `v1.0.0` tag was ever made. It was renamed on 2026-12-18
+> (`REVIEW.md` R-022) so that the real `[1.0.0]` can be added later. The entries below are kept as history.
 
 ### Added
 - **AWS Provider Expansion (Phase G)**: Added AWS Network Firewall and WAF v2 collectors; rules `AWS-NET-012` and `AWS-NET-013` are now live.

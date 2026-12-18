@@ -19,8 +19,8 @@ Facts cross-checked during the audit (design "9. Documentation", Requirement
 findings so the plan captures what was checked, not only what broke:
 
   * **Version.** ``README``/quick-start imply the platform version; the
-    packaged version in ``pyproject.toml`` is ``0.8.0b0`` and the spec/intro
-    calls the platform ``v0.8.0b0`` — consistent.
+    packaged version in ``pyproject.toml`` is ``0.9.0`` and the spec/intro
+    calls the platform ``v0.9.0`` — consistent.
   * **CLI entry point.** ``README`` documents the ``network-assessment`` CLI
     (``pip install -e .[dev]`` → ``network-assessment --help``); ``pyproject.toml`` declares
     ``[project.scripts] network-assessment = "network_assessment.cli.main:cli"`` — consistent.
@@ -88,7 +88,7 @@ def _accuracy_findings() -> list[Finding]:
             proposed_action=(
                 "Verified compliant: the documented platform version is "
                 "consistent with the packaged version. pyproject.toml declares "
-                "version 0.8.0b0 and the platform is described as v0.8.0b0; keep "
+                "version 0.9.0 and the platform is described as v0.9.0; keep "
                 "the two in step when the version bumps."
             ),
             dedup_key="documentation:version-accurate",

@@ -2267,7 +2267,8 @@ Nothing publishes until the owner flips the variables below. Open, in order:
      `repo:saulpatinojr@34853639/HCW-NetworkEyes_App@1173847343:ref:refs/heads/main` (for `200-build-images.yml`),
      with the scope **Image Push** on `hybridcloudworks/img-ne-appliance-app` plus **Read public repositories**
      (**Image Pull** is optional: the repository is public). The owner has done this. Add no tag ruleset until the
-     first release. `310-release-version.yml` promotes the image `200` built instead of building one, and its
+     first release. (Update 2026-12-18: that release is now decided, `v0.9.0`, so the second ruleset described next is
+     due; "Releasing `v0.9.0`" below lists it as step 1.) `310-release-version.yml` promotes the image `200` built instead of building one, and its
      run is a tag, so its OIDC subject is `repo:saulpatinojr@34853639/HCW-NetworkEyes_App@1173847343:ref:refs/tags/vX.Y.Z`,
      which the ruleset for main does not match. Before the first release add a SECOND RULESET (not a second rule in
      the first) to the same connection: subject claim
@@ -2352,6 +2353,54 @@ Nothing publishes until the owner flips the variables below. Open, in order:
   something else. The release notes list each version tag, its build-time tag and its digest; the version tags are
   permanent, and `370` keeps the sha tags that share an image with them. A release made before this change tagged
   only the CLI image, so the other images of that release can still age out.
+- **Releasing `v0.9.0`: what is ready and the owner steps that remain (2026-12-18).** The owner decided on 2026-12-18
+  that the release to tag now is `v0.9.0` and that `1.0.0` waits for the Critical and High rows of the v1.0 findings
+  register (`REVIEW.md` R-022; the order with the security review is R-021). Ready in the repository: the product
+  version is `0.9.0` in `pyproject.toml`, `apps/network-assessment-web/package.json` and both lockfiles, and
+  `CHANGELOG.md` has its `[0.9.0]` section. `310` reads neither the changelog nor those version numbers: the version
+  it uses is the tag's name without the `v`, so nothing in the workflow had to change. Checked 2026-12-18 through the
+  GitHub API: publishing is on (the `200` run of 2026-12-17 on `main` finished with `tag-images` green), the ruleset
+  "Protect release tags" is active for `refs/tags/v*` with the rules `deletion`, `non_fast_forward`, `update` and
+  `creation`, and `310` has run once, as a dry run on 2026-10-25 (green, nothing created). Not checked, because a
+  session cannot read Docker Hub's settings or this repository's variables: whether the tag ruleset of step 1 exists
+  yet, and the value of `DOCKERHUB_ENABLED` (inferred from the green build only). The steps, in order:
+  1. **Add the second Docker Hub ruleset (once; without it the release stops at `Log in to Docker Hub`).** At
+     <https://app.docker.com/>, organisation **hybridcloudworks**, **Identity & auth** → **OIDC connections**, open the
+     existing connection and add a SECOND RULESET (not a second rule inside the first): subject claim
+     `repo:saulpatinojr@34853639/HCW-NetworkEyes_App@1173847343:ref:refs/tags/v*`, resource
+     `hybridcloudworks/img-ne-appliance-app`, scope **Image Push** only. Leave the ruleset for `main` as it is. You
+     should see two rulesets on the connection afterwards. A ruleset is the connection's rule for which GitHub run may
+     receive a short-lived Docker Hub login; the run of a tag has a different name (subject) than a run on `main`.
+  2. **Wait for the build of the version change.** The commit that set the version to `0.9.0` changes
+     `pyproject.toml`, which `200` builds from, so merging it starts
+     <https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/200-build-images.yml>. Wait until that run
+     is green, `tag-images` included. If it fails its Docker Scout gate, there is no image to
+     release: fix that first.
+  3. **Dry run.** At <https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/310-release-version.yml>:
+     **Run workflow**, branch `main`, leave **dry_run** ticked, **Run workflow**. You should see a summary titled
+     "310 dry run: nothing was logged in, tagged or released" with a table of four digests, a "head of main" commit and
+     a "built from commit". If it fails instead, the red step names the cause (no image found, or a signature that
+     does not verify); do not tag.
+  4. **Tag the commit the dry run named as "head of main".** This cannot be undone: the ruleset forbids moving or
+     deleting a `v*` tag, and the version tags on Docker Hub are permanent. PowerShell, run in a clone of this
+     repository; it asks for the commit (paste the 40 characters from the dry run's summary) and refuses to tag if
+     `main` has moved since (these lines were written on 2026-12-18 and not run):
+
+     ```powershell
+     $sha = Read-Host "The 'head of main' commit from the 310 dry run (40 characters)"
+     git fetch origin main; if ((git rev-parse origin/main) -eq $sha) { git tag -a v0.9.0 $sha -m "NetworkEyes v0.9.0"; git push origin v0.9.0 } else { Write-Host "Stop: main has moved since the dry run. Run the dry run again and use its commit." }
+     ```
+
+     You should see `* [new tag] v0.9.0 -> v0.9.0`, and a new run of `310 · Release CLI Tool` for the tag.
+  5. **Check the result.** The run's two jobs (`Find and verify the image`, `Promote and release`) are green;
+     <https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0> exists and its table lists `0.9.0`,
+     `api-0.9.0`, `web-0.9.0` and `migrator-0.9.0` with their digests. If `Log in to Docker Hub` fails, step 1 is
+     missing or its subject is wrong (the run prints the three likely causes); fix it and re-run the failed job, which
+     is safe. If the post-check fails, follow the bullet above ("If a post-check fails").
+  Two things to expect, neither a fault. The release notes have a second part that GitHub writes by itself, the list
+  of pull requests merged since the previous tag; the previous `v*` tag is `v0.8.0` of 2026-06-16, so that list is
+  long. And `v0.1.0` and `v0.8.0` gave no `api-`, `web-` or `migrator-` version tags; `v0.9.0` is the first release
+  with all four.
 - **Who can mint the Docker token through a tag.** The ruleset "Protect release tags"
   (<https://github.com/saulpatinojr/HCW-NetworkEyes_App/rules/25778333>, read again with
   `gh api repos/saulpatinojr/HCW-NetworkEyes_App/rulesets/25778333` on 2026-10-25, last updated 2026-10-25 10:09
