@@ -122,6 +122,16 @@ values did not change, and there is no database migration.
   a name for the secret in a deployment's pipeline; the containers read the second and nothing else, and the
   old-name fallback does not cover it. The file now says so.
 
+### Security (the base image of the web tier)
+
+- **The web images move to Node 26.15.1 (CVE-2026-143945).** The base image of every stage of
+  `apps/network-assessment-web/Dockerfile` (web, migrator) is pinned by digest. The pinned one held Node 26.15.0, which
+  has a vulnerability in Node itself rated critical and fixed in 26.15.1. The image scan gate (Docker Scout, in
+  `200-build-images.yml`) refused the web image on the first build after it was published, on 2026-12-18, so no image
+  was published for that commit. All six `FROM` lines now pin
+  `node:26-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b`, the digest Docker Hub
+  gives for `node:26.15.1-trixie-slim` (read on 2026-12-18). Nothing else in the image changes.
+
 ### Release
 
 - **The product version is `0.9.0` everywhere it is written**: `pyproject.toml` (was `0.8.0b0`),
