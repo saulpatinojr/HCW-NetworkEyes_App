@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   test that holds it; nothing the workflow does changed). It said the ruleset needs Image Push only and that read
   access is not needed; `v0.9.0` was released with **Read public repositories** ticked as well, as on the ruleset
   for `main`, and a release without it was never tried.
+- **Review item R-013 is recorded as done** (`REVIEW.md`; owner decision 2026-12-18). It tracked bringing this repository
+  live: the Docker Hub repository, its connection, the variables and the first publish. All of that is done and
+  release `v0.9.0` is out, so the item no longer reads "Open". Documents only.
 
 ---
 

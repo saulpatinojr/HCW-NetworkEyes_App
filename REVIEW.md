@@ -22,7 +22,7 @@ Anything an engineer can solve without external input belongs in [`TODO.md`](TOD
 | [R-010](#r-010--the-dev-environment-has-no-protection-against-out-of-band-deletion) | Dev environment deleted out of band; no protection against a repeat | Azure subscription owner | Not tracked here — left this repository on 2026-09-15 (`TODO.md` T-507) |
 | [R-011](#r-011--security-review-of-the-bring-your-own-ai-key-path-and-provider-egress) | Security review: bring-your-own AI key handling + firewall egress (outbound traffic) to Anthropic/OpenAI | Security | Half done 2026-12-18 — the application half is reviewed and its findings fixed; the firewall (egress) half is open and cannot be reviewed from this repository |
 | [R-012](#r-012--token-for-a-shared-project-board) | Token type for a shared project board (PAT vs GitHub App / organization) | Repository owner | Open — not blocking |
-| [R-013](#r-013--bring-this-repository-live-the-docker-hub-repository-its-oidc-connection-and-the-first-publish) | Bring this repository live: the Docker Hub repository, its OIDC connection, the variables and the first publish | Repository owner | Open — blocks the first image publish from this repository (T-728) |
+| [R-013](#r-013--bring-this-repository-live-the-docker-hub-repository-its-oidc-connection-and-the-first-publish) | Bring this repository live: the Docker Hub repository, its OIDC connection, the variables and the first publish | Repository owner | Decided 2026-12-18 — done: every step is complete, images are published and release `v0.9.0` is out (T-728) |
 | [R-014](#r-014--move-the-wiki-and-delete-the-original-repository) | Move the Wiki, then delete the original repository | Repository owner | Superseded 2026-10-11 — this repository (the renamed original) is the product and is not deleted; the Wiki was to move here (R-023, itself superseded 2026-10-27 by R-031) |
 | [R-015](#r-015--decide-the-customer-facing-appliance-repository-names) | Decide the customer-facing appliance repository names | Repository owner | Withdrawn 2026-10-25 — not this repository's decision |
 | [R-016](#r-016--retire-appsnetwork-assessment-worker-and-its-image-and-service) | Retire `apps/network-assessment-worker` — placeholder that runs as an always-on service in a deployment | Repository owner | Decided 2026-10-27 — retire; implemented in this repository (dropping the service from a deployment is the deployer's step, `TODO.md` T-738) |
@@ -629,6 +629,11 @@ Work stays visible per repository only. Nothing else depends on this.
 ---
 
 ## R-013 — Bring this repository live: the Docker Hub repository, its OIDC connection and the first publish
+
+> **Done 2026-12-18 (owner decision).** Every step below is done. Images have been published from this
+> repository since 2026-10-25, the connection has both of its rulesets, and release `v0.9.0` went out through them on
+> 2026-12-18 (<https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0>). The text below is kept as the
+> record of what was needed; `TODO.md` T-728 holds the steps as the recipe for the next release.
 
 **Problem**
 NetworkEyes stands alone (owner decision 2026-10-25): this repository builds, signs and publishes its own images to
