@@ -46,7 +46,8 @@
 # connection id) and DOCKERHUB_ENABLED == 'true' (a pushed tag only). The tag run's OIDC subject is
 # `repo:<owner>@<id>/<repo>@<id>:ref:refs/tags/vX.Y.Z`, which the connection's ruleset for main does not match: add a
 # SECOND RULESET to the same connection with subject `...:ref:refs/tags/v*`, resource img-ne-appliance-app and the
-# scope Image Push (Image Pull is not needed: the repository is public). TODO.md T-728 has the steps.
+# scope Image Push, with "Read public repositories" ticked as on the ruleset for main (that is how v0.9.0 was
+# released on 2026-12-18; a release with the box unticked was not tried). TODO.md T-728 has the steps.
 #
 # IF THE POST-CHECK FAILS ("resolves to ... expected ..."): the version tag now exists with a digest other than the
 # one that was verified. Do not re-run first: the re-run refuses to move an existing tag. Delete the tag on Docker
