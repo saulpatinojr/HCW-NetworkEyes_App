@@ -79,6 +79,7 @@ on:
       - packages/**  # the CLI and API Dockerfiles COPY the engine package from here (owner decision 2026-10-27)
       - scripts/drawio-headless.sh
       - scripts/ci/sign_image.sh
+      # scripts/ci/check_unfixed_base_findings.sh is left out on purpose: it changes no image bytes, a change to it alone would start a full publish and hold back the *-latest move, and 300 runs it on every pull request.
       - scripts/ci/seed_scout_scanner.sh  # a change to how the scanner is fetched is proved by a real build
       - scripts/ci/scout_scanner_pins.txt
       - pyproject.toml
@@ -246,6 +247,18 @@ jobs:
           sbom: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Three findings in the Debian 13 base have no Debian fix, so the Scout gate below (fixed findings only) never
+      # shows them. Each needs a program or a locale this image must not have: the sqlite3 program
+      # (CVE-2026-119586), dpkg-source (CVE-2026-91094) or a yi_US/CP1255/CP1258 locale (CVE-2026-146838). The
+      # pushed digest is run here, before Scout and before signing, so an image that has one is never signed or
+      # tagged. This is the only place the API image is built; the CLI image is also checked on pull requests in
+      # 300-test-codebase.yml. Run by digest for the reason given on the Scout step; no CHECK_PULL_NEVER, because
+      # docker pulls the pushed digest.
+      - name: Base-image findings with no Debian fix stay out of reach (${{ matrix.name }})
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: bash scripts/ci/check_unfixed_base_findings.sh "docker.io/${DOCKERHUB_NAMESPACE}/${IMAGE_REPOSITORY}@${DIGEST}"
 
       # docker/scout-action downloads its scanner (a 187 MB file) when it starts, and asks GitHub for it WITHOUT a
       # token, on an allowance of 60 requests an hour that this runner's network address shares with other people's
@@ -486,6 +499,18 @@ jobs:
             exit 1
           fi
           echo "Smoke test passed (status=$STATUS)"
+
+      # The same three findings with no Debian fix as in the CLI/API job, for both pushed digests, after Scout and the
+      # smoke test and before they are signed: no sqlite3 program, no dpkg-source, no yi_US/CP1255/CP1258 locale
+      # (scripts/ci/check_unfixed_base_findings.sh). No CHECK_PULL_NEVER here: docker pulls each pushed digest.
+      - name: Base-image findings with no Debian fix stay out of reach (Web and Migrator)
+        env:
+          DIGEST_WEB: ${{ steps.build_web.outputs.digest }}
+          DIGEST_MIGRATOR: ${{ steps.build_migrator.outputs.digest }}
+        run: |
+          bash scripts/ci/check_unfixed_base_findings.sh \
+            "docker.io/${DOCKERHUB_NAMESPACE}/${IMAGE_REPOSITORY}@${DIGEST_WEB}" \
+            "docker.io/${DOCKERHUB_NAMESPACE}/${IMAGE_REPOSITORY}@${DIGEST_MIGRATOR}"
 
       # Both digests have now passed Scout and web its smoke test; sign them by
       # digest (scripts/ci/sign_image.sh) — same gate as the CLI/API job.

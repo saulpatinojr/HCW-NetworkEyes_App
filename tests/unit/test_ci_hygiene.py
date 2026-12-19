@@ -883,3 +883,365 @@ class TestDockerfileHygiene:
             assert index > 0 and lines[index - 1].lstrip().startswith("#"), (
                 "an inline ignore needs a reason above it"
             )
+
+
+# --- three base-image findings with no Debian fix (scripts/ci/check_unfixed_base_findings.sh) ---
+#
+# CVE-2026-119586 (sqlite3 program), CVE-2026-91094 (dpkg-source) and CVE-2026-146838 (a yi_US, CP1255 or CP1258
+# locale) are HIGH findings in the Debian 13 base that Debian will not fix there. Scout (only-fixed) and Trivy
+# (--ignore-unfixed) never show them, so every shipped image is run through the script that proves it has none of
+# the three, where that image is built: 300 on every pull request (CLI, migrator, web runner, on local tags with
+# CHECK_PULL_NEVER=1) and 200 before signing (all four pushed digests, and the only place the API image is built).
+# The tests below fail when a call disappears, and run the script against a stand-in `docker` to show each check
+# fails when it should; the mutation test proves those cases bite. The script is byte-identical in the
+# MigrateOrchestrator App and AddOn, whose tests/security/unreachable-findings.test.mjs runs the same cases.
+
+UNFIXED_SCRIPT = REPO_ROOT / "scripts" / "ci" / "check_unfixed_base_findings.sh"
+UNFIXED_CALL = "bash scripts/ci/check_unfixed_base_findings.sh"
+WORKFLOW_200 = WORKFLOWS_DIR / "200-build-images.yml"
+ALL_CVES = ("CVE-2026-119586", "CVE-2026-91094", "CVE-2026-146838")
+
+
+def _steps(path: Path, job: str) -> list[dict]:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"][job]["steps"]
+
+
+def _unfixed_step(steps: list[dict]) -> tuple[int, dict]:
+    found = [(i, s) for i, s in enumerate(steps) if UNFIXED_CALL in s.get("run", "")]
+    assert len(found) == 1, f"expected one step that runs {UNFIXED_CALL}, found {len(found)}"
+    index, step = found[0]
+    assert "continue-on-error" not in step, "the check may not fail quietly"
+    assert "if" not in step, "the check runs whenever the job runs"
+    return index, step
+
+
+@pytest.mark.parametrize(
+    ("job", "images", "after"),
+    [
+        (
+            "docker-build",
+            ["network-assessment:ci-test"],
+            "docker build -t network-assessment:ci-test .",
+        ),
+        (
+            "image-scan",
+            ["network-assessment-scan-migrator:ci", "network-assessment-scan-runner:ci"],
+            "docker build --target runner",
+        ),
+    ],
+)
+def test_300_checks_the_unfixed_base_findings_in_each_image_it_builds(
+    job: str, images: list[str], after: str
+) -> None:
+    steps = _steps(WORKFLOW_300, job)
+    index, step = _unfixed_step(steps)
+    run = step["run"]
+    for image in images:
+        assert image in run, f"{job}: the check does not run against {image}"
+    assert step.get("env", {}).get("CHECK_PULL_NEVER") == "1", (
+        f'{job}: the images are local tags, so the check must not pull (CHECK_PULL_NEVER: "1")'
+    )
+    built = next(i for i, s in enumerate(steps) if after in s.get("run", ""))
+    assert built < index, f"{job}: the check runs before the image is built"
+
+
+def test_200_checks_the_unfixed_base_findings_before_scout_and_signing() -> None:
+    steps = _steps(WORKFLOW_200, "build-images")
+    index, step = _unfixed_step(steps)
+    assert step["env"]["DIGEST"] == "${{ steps.build.outputs.digest }}"
+    assert "CHECK_PULL_NEVER" not in step["env"], "a pushed digest must be pulled"
+    assert '"docker.io/${DOCKERHUB_NAMESPACE}/${IMAGE_REPOSITORY}@${DIGEST}"' in step["run"]
+    names = [s.get("name", "") for s in steps]
+    build = names.index("Build and push ${{ matrix.name }} image by digest")
+    scout = next(i for i, n in enumerate(names) if n.startswith("Docker Scout"))
+    sign = next(i for i, n in enumerate(names) if n.startswith("Sign and attest"))
+    assert build < index < scout < sign, "CLI/API: build, then this check, then Scout, then signing"
+
+
+def test_200_checks_the_unfixed_base_findings_in_web_and_migrator_before_signing() -> None:
+    steps = _steps(WORKFLOW_200, "build-web")
+    index, step = _unfixed_step(steps)
+    assert step["env"]["DIGEST_WEB"] == "${{ steps.build_web.outputs.digest }}"
+    assert step["env"]["DIGEST_MIGRATOR"] == "${{ steps.build_migrator.outputs.digest }}"
+    assert "CHECK_PULL_NEVER" not in step["env"], "a pushed digest must be pulled"
+    for variable in ("DIGEST_WEB", "DIGEST_MIGRATOR"):
+        assert (
+            f'"docker.io/${{DOCKERHUB_NAMESPACE}}/${{IMAGE_REPOSITORY}}@${{{variable}}}"'
+            in step["run"]
+        )
+    names = [s.get("name", "") for s in steps]
+    migrator = names.index("Build and push Migrator image by digest")
+    sign = names.index("Sign and attest Web and Migrator images")
+    assert migrator < index < sign, "Web and Migrator: both built, then this check, then signing"
+
+
+def test_200_path_filter_leaves_the_unfixed_base_findings_script_out_on_purpose() -> None:
+    paths = yaml.safe_load(WORKFLOW_200.read_text(encoding="utf-8"))[True]["push"]["paths"]
+    assert "scripts/ci/check_unfixed_base_findings.sh" not in paths
+    text = WORKFLOW_200.read_text(encoding="utf-8")
+    assert "# scripts/ci/check_unfixed_base_findings.sh is left out on purpose" in text
+
+
+# A stand-in for `docker run [options] --entrypoint sh <image> -c '<probe>'`. The image name picks a directory under
+# FAKE_IMAGES: its bin/ is the whole PATH the probe sees, its env file holds the image's ENV lines, a drop file lists
+# output lines to swallow (a run cut short), and an exit file overrides docker's exit code (a container killed after
+# it printed, exit 137). A name with no directory fails like an image that is not there. Every call is logged.
+FAKE_DOCKER = r"""#!/usr/bin/env bash
+all="$*"
+printf '%s -c\n' "${all%% -c *}" >> "$FAKE_DOCKER_LOG"
+[ "${1:-}" = run ] || { echo "fake docker: unexpected command: $*" >&2; exit 99; }
+shift
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --rm) shift ;;
+    --network|--cap-drop|--security-opt|--pull) shift 2 ;;
+    --entrypoint) [ "${2:-}" = sh ] || { echo "fake docker: entrypoint is not sh" >&2; exit 99; }; shift 2 ;;
+    -*) echo "fake docker: unknown option $1" >&2; exit 99 ;;
+    *) break ;;
+  esac
+done
+image=$1
+[ "${2:-}" = -c ] || { echo "fake docker: expected -c" >&2; exit 99; }
+dir=$FAKE_IMAGES/$image
+[ -d "$dir" ] || { echo "Unable to find image '$image'" >&2; exit 125; }
+out=$(env -i PATH="$dir/bin" $(cat "$dir/env" 2>/dev/null) /bin/sh -c "$3")
+status=$?
+if [ -f "$dir/drop" ]; then out=$(printf '%s\n' "$out" | grep -vxF -f "$dir/drop"); fi
+printf '%s\n' "$out"
+if [ -f "$dir/exit" ]; then exit "$(cat "$dir/exit")"; fi
+exit "$status"
+"""
+
+NOT_INSTALLED = 'echo "dpkg-query: no packages found matching $3" >&2; exit 1'
+CLEAN = {"locale": r"printf 'C\nC.utf8\nPOSIX\n'", "dpkg-query": NOT_INSTALLED}
+
+
+def _installed(package: str, status: str = "installed") -> str:
+    return f'if [ "$3" = {package} ]; then printf {status}; exit 0; fi; {NOT_INSTALLED}'
+
+
+def _fake_image(
+    root: Path,
+    name: str,
+    programs: dict[str, str],
+    env: str = "",
+    grep: bool = True,
+    drop: str = "",
+    exit_code: int | None = None,
+) -> None:
+    bin_dir = root / name / "bin"
+    bin_dir.mkdir(parents=True)
+    if grep:
+        real_grep = shutil.which("grep")
+        assert real_grep, "grep is not available"
+        (bin_dir / "grep").symlink_to(real_grep)
+    for program, body in programs.items():
+        path = bin_dir / program
+        path.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+        path.chmod(0o755)
+    (root / name / "env").write_text(env, encoding="utf-8")
+    if drop:
+        (root / name / "drop").write_text(drop + "\n", encoding="utf-8")
+    if exit_code is not None:
+        (root / name / "exit").write_text(str(exit_code), encoding="utf-8")
+
+
+class _Harness:
+    def __init__(self, tmp_path: Path) -> None:
+        bash = shutil.which("bash")
+        if bash is None:
+            pytest.skip("bash is not available")
+        self.bash = bash
+        tools = tmp_path / "tools"
+        tools.mkdir()
+        (tools / "docker").write_text(FAKE_DOCKER, encoding="utf-8")
+        (tools / "docker").chmod(0o755)
+        self.images = tmp_path / "images"
+        self.images.mkdir()
+        self.log = tmp_path / "docker.log"
+        self.environment = {
+            "PATH": f"{tools}:/usr/bin:/bin",
+            "FAKE_IMAGES": str(self.images),
+            "FAKE_DOCKER_LOG": str(self.log),
+        }
+        _fake_image(self.images, "clean", CLEAN)
+
+    def run(
+        self, *names: str, script: Path = UNFIXED_SCRIPT, **env: str
+    ) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [self.bash, str(script), *names],
+            capture_output=True,
+            text=True,
+            env={**self.environment, **env},
+            timeout=60,
+            check=False,
+        )
+
+
+# Each case: how the fake image differs from a clean one, and the CVEs every ::error:: line may name.
+FINDING_CASES = {
+    "sqlite3 program": ({"programs": {**CLEAN, "sqlite3": "exit 0"}}, {"CVE-2026-119586"}),
+    "sqlite3 package": (
+        {"programs": {**CLEAN, "dpkg-query": _installed("sqlite3")}},
+        {"CVE-2026-119586"},
+    ),
+    "dpkg-source program": ({"programs": {**CLEAN, "dpkg-source": "exit 0"}}, {"CVE-2026-91094"}),
+    "dpkg-dev package": (
+        {"programs": {**CLEAN, "dpkg-query": _installed("dpkg-dev")}},
+        {"CVE-2026-91094"},
+    ),
+    "dpkg-dev unpacked only": (
+        {"programs": {**CLEAN, "dpkg-query": _installed("dpkg-dev", "unpacked")}},
+        {"CVE-2026-91094"},
+    ),
+    "yi_US in locale -a": (
+        {"programs": {**CLEAN, "locale": r"printf 'C\nyi_US.cp1255\n'"}},
+        {"CVE-2026-146838"},
+    ),
+    "CP1258 in locale -a": (
+        {"programs": {**CLEAN, "locale": r"printf 'C\nvi_VN.CP1258\n'"}},
+        {"CVE-2026-146838"},
+    ),
+    "LANG names yi_US": ({"programs": CLEAN, "env": "LANG=yi_US.UTF-8"}, {"CVE-2026-146838"}),
+    "LC_ALL names CP1258": ({"programs": CLEAN, "env": "LC_ALL=vi_VN.cp1258"}, {"CVE-2026-146838"}),
+    "LC_CTYPE names CP1255": (
+        {"programs": CLEAN, "env": "LC_CTYPE=he_IL.cp1255"},
+        {"CVE-2026-146838"},
+    ),
+    "locale -a fails": ({"programs": {**CLEAN, "locale": "exit 1"}}, {"CVE-2026-146838"}),
+    "no locale program": ({"programs": {"dpkg-query": NOT_INSTALLED}}, {"CVE-2026-146838"}),
+    "no grep": ({"programs": CLEAN, "grep": False}, {"CVE-2026-146838"}),
+    "no dpkg-query": (
+        {"programs": {"locale": CLEAN["locale"]}},
+        {"CVE-2026-119586", "CVE-2026-91094"},
+    ),
+    "dpkg-query fails": (
+        {"programs": {**CLEAN, "dpkg-query": "exit 2"}},
+        {"CVE-2026-119586", "CVE-2026-91094"},
+    ),
+    "one answer missing": (
+        {"programs": CLEAN, "drop": "sqlite3-package absent"},
+        {"CVE-2026-119586"},
+    ),
+    "no PROBES-DONE": ({"programs": CLEAN, "drop": "PROBES-DONE"}, set(ALL_CVES)),
+    "killed after it printed": ({"programs": CLEAN, "exit_code": 137}, set(ALL_CVES)),
+}
+
+
+@pytest.mark.parametrize("case", sorted(FINDING_CASES))
+def test_the_unfixed_base_findings_script_fails_on_each_finding(tmp_path: Path, case: str) -> None:
+    setup, cves = FINDING_CASES[case]
+    harness = _Harness(tmp_path)
+    _fake_image(harness.images, "bad", **setup)
+    clean = harness.run("clean")
+    assert clean.returncode == 0, (clean.stdout, clean.stderr)
+    assert "::error::" not in clean.stdout
+    bad = harness.run("clean", "bad")
+    assert bad.returncode == 1, (bad.stdout, bad.stderr)
+    errors = [line for line in bad.stdout.splitlines() if line.startswith("::error::")]
+    assert errors, bad.stdout
+    for line in errors:
+        assert " bad" in line, line
+        named = {cve for cve in ALL_CVES if cve in line}
+        assert named and named <= cves, line
+    assert {cve for cve in ALL_CVES if cve in bad.stdout} == cves, bad.stdout
+
+
+def test_the_unfixed_base_findings_script_passes_a_package_left_only_as_config_files(
+    tmp_path: Path,
+) -> None:
+    harness = _Harness(tmp_path)
+    _fake_image(
+        harness.images, "removed", {**CLEAN, "dpkg-query": _installed("dpkg-dev", "config-files")}
+    )
+    result = harness.run("removed")
+    assert result.returncode == 0, (result.stdout, result.stderr)
+
+
+def test_the_unfixed_base_findings_script_runs_each_image_once_with_its_hardening(
+    tmp_path: Path,
+) -> None:
+    harness = _Harness(tmp_path)
+    harness.run("clean", "clean")
+    calls = harness.log.read_text(encoding="utf-8").splitlines()
+    assert len(calls) == 2, calls
+    for call in calls:
+        assert call.startswith(
+            "run --rm --network none --cap-drop ALL --security-opt no-new-privileges "
+        )
+        assert "--pull" not in call
+        assert call.endswith(" --entrypoint sh clean -c"), call
+    harness.log.unlink()
+    harness.run("clean", CHECK_PULL_NEVER="1")
+    (call,) = harness.log.read_text(encoding="utf-8").splitlines()
+    assert call.endswith(" --pull never --entrypoint sh clean -c"), call
+
+
+def test_the_unfixed_base_findings_script_refuses_bad_arguments(tmp_path: Path) -> None:
+    harness = _Harness(tmp_path)
+    missing = harness.run("missing")
+    assert missing.returncode == 1
+    assert "::error::docker run failed for missing (exit 125)" in missing.stdout
+    harness.log.unlink()
+    assert harness.run().returncode == 2
+    for name in ("-v/:/host", "--privileged", ""):
+        refused = harness.run("clean", name)
+        assert refused.returncode == 2, (name, refused.stdout, refused.stderr)
+        assert not harness.log.exists(), "docker was called although an argument was refused"
+
+
+# Each mutant breaks one guard of the script; the case it names must then pass (or, for the argument check, reach
+# docker), which proves the case above really depends on that guard.
+MUTANTS = [
+    ('if [ "$done_seen" -ne 1 ]; then', "if false; then", "no PROBES-DONE"),
+    ('if [ "$status" -ne 0 ]; then', "if false; then", "killed after it printed"),
+    (
+        'case "${answer[$name]:-missing}" in',
+        'case "${answer[$name]:-absent}" in',
+        "one answer missing",
+    ),
+    (
+        'if ! command -v dpkg-query >/dev/null 2>&1; then say "$p-package" error; continue; fi',
+        'if ! command -v dpkg-query >/dev/null 2>&1; then say "$p-package" absent; continue; fi',
+        "no dpkg-query",
+    ),
+    ("elif ! l=$(locale -a); then", "elif ! l=$(locale -a) && false; then", "locale -a fails"),
+    ("*[Cc][Pp]125[58]*) found=present", "*[Cc][Pp]1255*) found=present", "LC_ALL names CP1258"),
+    ("grep -qiE 'yi_us|cp125[58]'", "grep -qiE 'yi_us|cp1255'", "CP1258 in locale -a"),
+    ("if command -v sqlite3 >/dev/null", "if false >/dev/null", "sqlite3 program"),
+    ("if command -v dpkg-source >/dev/null", "if false >/dev/null", "dpkg-source program"),
+]
+
+
+@pytest.mark.parametrize(("original", "replacement", "case"), MUTANTS, ids=[m[2] for m in MUTANTS])
+def test_the_unfixed_base_findings_cases_bite(
+    tmp_path: Path, original: str, replacement: str, case: str
+) -> None:
+    text = UNFIXED_SCRIPT.read_text(encoding="utf-8")
+    assert text.count(original) == 1, f"the mutation target {original!r} is in the script once"
+    mutant = tmp_path / "mutant.sh"
+    mutant.write_text(text.replace(original, replacement), encoding="utf-8")
+    harness = _Harness(tmp_path)
+    setup, _ = FINDING_CASES[case]
+    _fake_image(harness.images, "bad", **setup)
+    assert harness.run("bad").returncode == 1, "the real script fails this case"
+    assert harness.run("bad", script=mutant).returncode == 0, (
+        f"with {original!r} broken, {case} passes"
+    )
+
+
+def test_the_unfixed_base_findings_argument_and_pull_guards_bite(tmp_path: Path) -> None:
+    text = UNFIXED_SCRIPT.read_text(encoding="utf-8")
+    harness = _Harness(tmp_path)
+    for original in ('"" | -*)', "run+=(--pull never)"):
+        assert text.count(original) == 1, original
+    no_dash = tmp_path / "no-dash.sh"
+    no_dash.write_text(text.replace('"" | -*)', '"")'), encoding="utf-8")
+    assert harness.run("-v/:/host", script=no_dash).returncode != 2
+    assert harness.log.exists(), "without the guard the option reaches docker"
+    harness.log.unlink()
+    no_pull = tmp_path / "no-pull.sh"
+    no_pull.write_text(text.replace("run+=(--pull never)", ":"), encoding="utf-8")
+    harness.run("clean", script=no_pull, CHECK_PULL_NEVER="1")
+    assert "--pull never" not in harness.log.read_text(encoding="utf-8")
