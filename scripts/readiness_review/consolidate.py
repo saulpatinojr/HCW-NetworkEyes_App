@@ -1,15 +1,15 @@
 """Consolidation engine for the production-hardening review.
 
-Every area reviewer emits raw :class:`~network_assessment.review.model.Finding` records; this
+Every area reviewer emits raw :class:`~readiness_review.model.Finding` records; this
 module collapses them into the single, ordered
-:class:`~network_assessment.review.model.RemediationPlan` described in the spec design
+:class:`~readiness_review.model.RemediationPlan` described in the spec design
 ("Consolidation, Deduplication, and Escalation").
 
 Three behaviours are load-bearing:
 
   * **Deduplication (Requirement 1.5).** Findings sharing a ``dedup_key``
     describe one underlying defect and collapse into exactly one
-    :class:`~network_assessment.review.model.PlanEntry`. The entry's ``referenced_areas`` is
+    :class:`~readiness_review.model.PlanEntry`. The entry's ``referenced_areas`` is
     the union of the contributing areas, its ``subjects`` the union of their
     subjects, and its ``severity`` the maximum among them.
   * **Ordering (Requirement 1.4).** Entries are sorted by ``severity``
@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from network_assessment.review.model import Finding, PlanEntry, RemediationPlan, Severity
+from readiness_review.model import Finding, PlanEntry, RemediationPlan, Severity
 
 __all__ = ["consolidate"]
 
@@ -103,7 +103,7 @@ def consolidate(items: Iterable[Finding | PlanEntry]) -> RemediationPlan:
     """Consolidate findings (and/or plan entries) into one ordered plan.
 
     Findings sharing a ``dedup_key`` collapse into a single
-    :class:`~network_assessment.review.model.PlanEntry` whose ``referenced_areas``/``subjects``
+    :class:`~readiness_review.model.PlanEntry` whose ``referenced_areas``/``subjects``
     are the unions of the contributors and whose ``severity`` is their maximum.
     The resulting entries are ordered by ``severity`` descending.
 
@@ -113,7 +113,7 @@ def consolidate(items: Iterable[Finding | PlanEntry]) -> RemediationPlan:
 
     :param items: raw ``Finding`` records, previously merged ``PlanEntry``
         records, or any mix of the two.
-    :returns: a :class:`~network_assessment.review.model.RemediationPlan` with entries ordered
+    :returns: a :class:`~readiness_review.model.RemediationPlan` with entries ordered
         by severity descending.
     """
     findings: list[Finding] = []

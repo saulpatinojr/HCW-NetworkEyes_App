@@ -12,8 +12,8 @@ most load-bearing invariant is Property 12: no finding reproduces a secret value
 import json
 from pathlib import Path
 
-from network_assessment.review import AREAS, Severity, consolidate
-from network_assessment.review.areas import security_secrets_findings
+from readiness_review import AREAS, Severity, consolidate
+from readiness_review.areas import security_secrets_findings
 
 _BASELINE_PATH = Path(__file__).resolve().parents[2] / ".secrets.baseline"
 

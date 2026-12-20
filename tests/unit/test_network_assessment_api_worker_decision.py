@@ -4,7 +4,7 @@ Task 4.6 paired the FastAPI ``TestClient`` error-path tests (see
 ``test_network_assessment_api_error_paths.py``) with an assertion of the recorded
 worker-retirement entry. This test lives in its own module — separate from the
 ``TestClient`` suite — because it only reads the review findings via
-:func:`network_assessment.review.areas.python_engine_api_findings` and therefore has **no**
+:func:`readiness_review.areas.python_engine_api_findings` and therefore has **no**
 dependency on the API's runtime stack (fastapi / httpx / psycopg2). It runs in
 every environment, including the minimal ``network_assessment``-only checkout where the
 ``TestClient`` suite is skipped.
@@ -31,8 +31,8 @@ from pathlib import Path
 
 import yaml
 
-from network_assessment.review import AREAS, Severity, consolidate
-from network_assessment.review.areas import python_engine_api_findings
+from readiness_review import AREAS, Severity, consolidate
+from readiness_review.areas import python_engine_api_findings
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 API_MAIN = REPO_ROOT / "apps" / "network-assessment-api" / "main.py"

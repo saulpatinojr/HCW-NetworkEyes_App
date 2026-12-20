@@ -11,6 +11,11 @@ name: "320 · Release Engine Package"
 # before the PyPI trusted publisher is configured. The GitHub Release upload
 # is the only job with write access to the repository.
 #
+# PyPI publishing was withdrawn by the owner on 2026-12-20 (TODO.md T-721 and
+# T-728): PYPI_PUBLISH_ENABLED stays unset, so `publish-pypi` is always
+# skipped, and the GitHub Release (wheel, sdist and provenance) is how the
+# engine is distributed. The job is left in place, dormant.
+#
 # Build provenance (owner decision 2026-11-23). The `attest` job makes a signed
 # statement that says "these two files, with these sha256 fingerprints, were
 # built by this workflow, from this commit, in this run". It is keyless: the

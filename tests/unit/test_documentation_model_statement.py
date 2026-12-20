@@ -1,8 +1,9 @@
 """The documentation model is set out in full once, in the README, and it agrees with the validator.
 
 ``scripts/validate_documentation_model.py`` decides which document files may exist. The README's *Documentation map*
-is the one full statement of that in words (owner decision 2026-10-27, ``REVIEW.md`` R-031: a ``docs/`` folder
-replaces the deleted wiki, and the temporary 0.9.0 working document was removed). Earlier, the count in the README
+is the one full statement of that in words (``REVIEW.md`` R-031: since the owner's decision of 2026-12-20 long-form
+documentation is written on the HCW documentation site, not in this repository, and ``docs/`` holds no documents; the
+temporary 0.9.0 working document was removed). Earlier, the count in the README
 ("seven root documents") and in the validator's docstring ("exactly four") drifted away from what the code enforced,
 and nothing noticed. These tests fail when:
 
@@ -11,8 +12,8 @@ and nothing noticed. These tests fail when:
 * another document that states the model restates the count, in any wording that gives a number, "documents", "root"
   (or "top level") and a limit such as "at most" (there must be one statement, not several that can disagree);
 * the bullet of ``README.md``, ``CLAUDE.md`` or ``.github/CONTRIBUTING.md`` that says where documents live stops
-  pointing at ``docs/``, or calls the destination missing;
-* ``docs/README.md`` stops naming the community-file names the validator refuses inside ``docs/``;
+  pointing at the documentation site the validator names, or calls the destination missing;
+* ``docs/README.md`` comes back (``docs/`` holds no documents any more);
 * the removed working document comes back, or is allowed again.
 
 The two pure helpers (``restates_the_count`` and ``bullet``) are tested on sample text, so a weakened pattern fails
@@ -39,7 +40,6 @@ OTHER_STATEMENT_FILES = (
     "CLAUDE.md",
     ".github/CONTRIBUTING.md",
     ".github/PULL_REQUEST_TEMPLATE.md",
-    "docs/README.md",
     "REFACTOR_APP.md",
 )
 
@@ -212,11 +212,15 @@ def test_the_map_names_every_root_document_the_validator_allows() -> None:
     assert not missing, f"the Documentation map does not name: {missing}"
 
 
-def test_the_map_names_the_docs_folder_and_its_index() -> None:
+def test_the_map_names_the_documentation_site_and_docs_keeps_no_index() -> None:
+    # Owner decision 2026-12-20 (REVIEW.md R-031): long-form documentation is written on the HCW documentation site,
+    # and this repository's docs/ folder keeps only files that are not documents (the role definition JSON).
     section = _map_section()
-    assert f"[`{VALIDATOR.DOCS_DIRECTORY}/`]({VALIDATOR.DOCS_DIRECTORY})" in section
-    assert "(docs/README.md)" in section
-    assert DOCS_INDEX.is_file()
+    assert VALIDATOR.DOCS_SITE in section
+    assert VALIDATOR.DOCS_SITE_SOURCE in section
+    assert "(docs/README.md)" not in section
+    assert not DOCS_INDEX.exists()
+    assert (REPO_ROOT / "docs" / "roles" / "network-assessment-bgp-reader.json").is_file()
 
 
 def test_every_relative_link_in_the_map_resolves() -> None:
@@ -278,25 +282,20 @@ def test_the_narrow_phrase_matches_its_forms(phrase: str) -> None:
     assert NARROW_COUNT_PHRASE.search(phrase)
 
 
-def test_the_docs_index_names_the_community_files_the_validator_refuses_in_docs() -> None:
-    text = DOCS_INDEX.read_text(encoding="utf-8")
-    missing = sorted(name for name in VALIDATOR.DOCS_REFUSED_DOCUMENTS if f"`{name}`" not in text)
-    assert not missing, f"docs/README.md does not name the refused community files: {missing}"
-    for directory in sorted(VALIDATOR.GITHUB_TEMPLATE_DIRECTORIES):
-        assert f"`{directory}`" in text, f"docs/README.md does not name the folder {directory}"
-
-
 @pytest.mark.parametrize(("document", "lead"), DOCUMENT_BULLETS)
-def test_the_bullet_that_says_where_documents_live_points_to_docs(document: str, lead: str) -> None:
+def test_the_bullet_that_says_where_documents_live_points_to_the_documentation_site(
+    document: str, lead: str
+) -> None:
     text = (REPO_ROOT / document).read_text(encoding="utf-8")
-    where = bullet(text, lead)
-    assert "docs/" in where, f"{document}: the bullet {lead!r} no longer points to docs/"
+    where = " ".join(bullet(text, lead).split())
+    site = VALIDATOR.DOCS_SITE.rstrip("/")
+    assert site in where, f"{document}: the bullet {lead!r} no longer points to {site}"
     assert not re.search(r"no destination", where, re.IGNORECASE), (
         f"{document}: the bullet {lead!r} says long-form documentation has no destination"
     )
 
 
-def test_the_map_itself_points_to_docs_and_not_to_a_wiki() -> None:
+def test_the_map_itself_points_to_the_documentation_site_and_not_to_a_wiki() -> None:
     section = _map_section()
-    assert "docs/" in section
+    assert VALIDATOR.DOCS_SITE.rstrip("/") in section
     assert not re.search(r"no destination", section, re.IGNORECASE)

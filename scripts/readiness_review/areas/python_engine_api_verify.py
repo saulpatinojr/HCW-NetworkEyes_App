@@ -1,6 +1,6 @@
 """Verification results for the ``python-engine-api`` area (spec task 4.7).
 
-Where :mod:`network_assessment.review.areas.python_engine_api` records the audit's
+Where :mod:`readiness_review.areas.python_engine_api` records the audit's
 verify-then-close-gaps findings (the ``/intake`` honest-501 (2.1), the single
 outcome->status mapping (2.2/2.4), and the worker retirement decision (2.5)),
 this module records the *verification suite* result for the area — the design's
@@ -59,7 +59,7 @@ These records feed the consolidation step (spec task 14.1).
 
 from __future__ import annotations
 
-from network_assessment.review.model import Finding, Severity
+from readiness_review.model import Finding, Severity
 
 _AREA = "python-engine-api"
 

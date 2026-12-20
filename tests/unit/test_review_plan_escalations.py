@@ -1,8 +1,8 @@
 """Unit tests for escalation wiring in the consolidated plan (spec task 14.3).
 
 Covers the escalation-wiring assertion layer over
-:func:`network_assessment.review.build_remediation_plan`: :func:`network_assessment.review.escalation_summary`
-and :func:`network_assessment.review.assert_escalations_well_formed`.
+:func:`readiness_review.build_remediation_plan`: :func:`readiness_review.escalation_summary`
+and :func:`readiness_review.assert_escalations_well_formed`.
 
 The invariant under test (Requirements 1.6, 10.4) is that every
 ``Escalation_Record`` entry carries its owning ``REVIEW.md`` blocker id, no
@@ -21,7 +21,7 @@ import re
 
 import pytest
 
-from network_assessment.review import (
+from readiness_review import (
     EXPECTED_ESCALATION_BLOCKERS,
     assert_escalations_well_formed,
     build_remediation_plan,

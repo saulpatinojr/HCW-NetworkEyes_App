@@ -1,6 +1,6 @@
 """SHA-pin checker for the ``cicd`` area (Requirement 5.3).
 
-Spec task 9.1 (:mod:`network_assessment.review.areas.cicd`) audited runner topology and
+Spec task 9.1 (:mod:`readiness_review.areas.cicd`) audited runner topology and
 best-practice gaps but deliberately left third-party action SHA-pinning (5.3)
 to this task (9.3) so the two do not double-count.
 
@@ -49,7 +49,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from network_assessment.review.model import Finding, Severity
+from readiness_review.model import Finding, Severity
 
 _AREA = "cicd"
 

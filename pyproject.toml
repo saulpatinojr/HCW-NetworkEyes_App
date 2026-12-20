@@ -155,6 +155,10 @@ build = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages/network-assessment-azure-engine/tests"]
+# scripts/ holds repository tooling that is not shipped: the production-readiness review engine
+# (scripts/readiness_review, moved out of the network_assessment package by owner decision 2026-12-20,
+# REVIEW.md R-018). Its tests import it as `readiness_review` from here.
+pythonpath = ["scripts"]
 addopts = "-ra -q"
 markers = [
     "aws: needs the [aws] extra (boto3); skipped without it (tests/conftest.py)",
@@ -209,7 +213,7 @@ ignore = [
 
 [tool.ruff.lint.isort]
 # The engine is developed in this tree (packages/): group it with the first-party imports.
-known-first-party = ["network_assessment", "network_assessment_azure_engine"]
+known-first-party = ["network_assessment", "network_assessment_azure_engine", "readiness_review"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S", "N"]   # relax security + naming rules in tests

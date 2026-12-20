@@ -10,8 +10,8 @@ R-009 wiki-publication finding was removed with the wiki (REVIEW.md R-031).
 
 from pathlib import Path
 
-from network_assessment.review import AREAS, Severity, consolidate, gate_finding, load_blockers
-from network_assessment.review.areas import documentation_findings, documentation_verify_findings
+from readiness_review import AREAS, Severity, consolidate, gate_finding, load_blockers
+from readiness_review.areas import documentation_findings, documentation_verify_findings
 
 _WORKFLOW_DIR = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 

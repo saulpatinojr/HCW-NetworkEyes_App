@@ -7,9 +7,12 @@ real entry point — including the `sys.exit` in `__main__` — rather than an
 importable slice of it.
 
 The documentation-model cases also cover T-605 (missing required documents),
-T-606 (mixed-case and non-.md documents), and T-608 (untracked build artifacts). Since
-2026-10-27 they also cover the docs/ folder (REVIEW.md R-031): which paths are allowed at any
-depth, which lookalikes are refused, and that the removed working document cannot come back.
+T-606 (mixed-case and non-.md documents), and T-608 (untracked build artifacts). They also cover
+the docs/ folder: from 2026-10-27 it held long-form documentation, and since the owner's decision of
+2026-12-20 (REVIEW.md R-031) it holds none, because that documentation is written on the HCW
+documentation site instead. A document file in docs/ is refused like one anywhere else, files that are
+not documents (the role definition in docs/roles/) are left alone, and the removed working document
+cannot come back.
 """
 
 import shutil
@@ -80,11 +83,11 @@ def commit_all(repo: Path) -> None:
 
 class TestDocumentationModel:
     def test_passes_on_a_conforming_repository(self, fixture_repo: Path) -> None:
-        """No docs/ folder is needed: nothing under docs/ is required to exist."""
+        """No docs/ folder is needed."""
         result = run_script(DOC_MODEL_SCRIPT, fixture_repo)
         assert result.returncode == 0, result.stderr
         assert "Documentation model OK" in result.stdout
-        assert "0 under docs/" in result.stdout
+        assert "nothing outside the allow-list" in result.stdout
 
     @pytest.mark.parametrize("missing", REQUIRED_DOCUMENTS)
     def test_fails_when_a_required_document_is_deleted(
@@ -150,37 +153,38 @@ class TestDocumentationModel:
             "docs/adr/0001-record-decisions.md",
             "docs/runbooks/azure/rotate-a-token.md",
             "docs/a/b/c/d/e/deep.md",
-            # A folder that happens to be called docs inside docs/ is only a subfolder.
             "docs/docs/inner.md",
-            "docs/docs/docs/innermost.md",
-            # Names that are only special in .github/ are ordinary pages when deeper in docs/.
             "docs/runbooks/SECURITY.md",
             "docs/guides/ISSUE_TEMPLATE/bug.md",
+            # The community-file names, which were refused in docs/ before as well.
+            "docs/SECURITY.md",
+            "docs/CONTRIBUTING.md",
+            "docs/PULL_REQUEST_TEMPLATE/release.md",
+            "docs/ISSUE_TEMPLATE/bug.md",
         ],
     )
-    def test_allows_documents_under_the_docs_folder(self, fixture_repo: Path, page: str) -> None:
-        """REVIEW.md R-031 (docs-folder, 2026-10-27): long-form documentation lives in docs/."""
+    def test_rejects_documents_under_the_docs_folder(self, fixture_repo: Path, page: str) -> None:
+        """REVIEW.md R-031 (owner decision 2026-12-20): long-form documentation is written on the HCW
+        documentation site, not in this repository's docs/ folder (which held it from 2026-10-27)."""
         target = fixture_repo / page
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("# page\n")
         commit_all(fixture_repo)
 
         result = run_script(DOC_MODEL_SCRIPT, fixture_repo)
-        assert result.returncode == 0, result.stderr
-        assert "1 under docs/" in result.stdout
+        assert result.returncode == 1
+        assert page in result.stderr.replace("\\", "/")
 
     @pytest.mark.parametrize(
         "lookalike",
         [
-            # The folder name is compared exactly: other spellings are other folders.
+            # Other spellings of the folder, and docs folders deeper in the tree, are refused as before.
             "doc/GUIDE.md",
             "Docs/GUIDE.md",
             "DOCS/GUIDE.md",
             "documentation/GUIDE.md",
             "docs-old/GUIDE.md",
             "docs_archive/GUIDE.md",
-            # docs/ is the top-level folder only: a second home next to the code is a second
-            # source of truth. (A docs folder inside docs/ itself is a subfolder and is allowed.)
             "src/docs/GUIDE.md",
             "apps/network-assessment-web/docs/GUIDE.md",
             "packages/engine/docs/adr/0001.md",
@@ -204,7 +208,7 @@ class TestDocumentationModel:
         assert result.returncode == 1
         assert lookalike in result.stderr.replace("\\", "/")
 
-    def test_names_in_docs_do_not_hide_a_violation_elsewhere(self, fixture_repo: Path) -> None:
+    def test_every_violation_is_listed_docs_and_elsewhere_alike(self, fixture_repo: Path) -> None:
         for path in ("docs/GUIDE.md", "src/docs/GUIDE.md"):
             target = fixture_repo / path
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -214,13 +218,13 @@ class TestDocumentationModel:
         result = run_script(DOC_MODEL_SCRIPT, fixture_repo)
         assert result.returncode == 1
         report = result.stderr.replace("\\", "/")
-        assert "src/docs/GUIDE.md" in report
-        assert "  docs/GUIDE.md" not in report
+        assert "  src/docs/GUIDE.md" in report
+        assert "  docs/GUIDE.md" in report
 
     def test_files_that_are_not_documents_in_docs_are_not_the_validators_business(
         self, fixture_repo: Path
     ) -> None:
-        """docs/roles/*.json exists today: only document suffixes are ever scanned."""
+        """docs/roles/*.json exists today and stays: only document suffixes are ever scanned."""
         for path in ("docs/roles/role.json", "docs/diagram.drawio", "docs/img/logo.png"):
             target = fixture_repo / path
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -229,7 +233,7 @@ class TestDocumentationModel:
 
         result = run_script(DOC_MODEL_SCRIPT, fixture_repo)
         assert result.returncode == 0, result.stderr
-        assert "0 under docs/" in result.stdout
+        assert "nothing outside the allow-list" in result.stdout
 
     def test_a_page_in_docs_does_not_stand_in_for_a_required_root_document(
         self, fixture_repo: Path
@@ -243,77 +247,10 @@ class TestDocumentationModel:
         assert result.returncode == 1
         assert "required document(s) missing" in result.stderr
 
-    @pytest.mark.parametrize(
-        "reserved",
-        [
-            # Names GitHub documents as readable from docs/ as well as .github/ (the text of the pages
-            # "Creating a default community health file", "Creating a pull request template", "Adding a
-            # code of conduct", "Setting guidelines for repository contributors", "Adding support
-            # resources" and "Adding an accessibility page", read 2026-10-27): a copy here could be shown
-            # as the repository's own policy. Ticket #247 keeps them in .github/.
-            "docs/SECURITY.md",
-            "docs/CONTRIBUTING.md",
-            "docs/CODE_OF_CONDUCT.md",
-            "docs/SUPPORT.md",
-            "docs/ACCESSIBILITY.md",
-            "docs/accessibility.md",
-            "docs/PULL_REQUEST_TEMPLATE.md",
-            "docs/pull_request_template.md",
-            "docs/PULL_REQUEST_TEMPLATE/release.md",
-            "docs/security.md",
-            # Refused as this repository's choice, not because GitHub reads them from docs/: the same
-            # pages document only .github/FUNDING.yml and .github/ISSUE_TEMPLATE/. Kept refused so that
-            # docs/ holds no second copy of anything .github/ holds.
-            "docs/FUNDING.md",
-            "docs/ISSUE_TEMPLATE/bug.md",
-            "docs/issue_template/bug.md",
-        ],
-    )
-    def test_rejects_the_community_file_names_directly_in_docs(
-        self, fixture_repo: Path, reserved: str
-    ) -> None:
-        target = fixture_repo / reserved
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text("# reserved\n")
-        commit_all(fixture_repo)
-
-        result = run_script(DOC_MODEL_SCRIPT, fixture_repo)
-        assert result.returncode == 1
-        assert reserved in result.stderr.replace("\\", "/")
-
-    def test_a_community_file_name_in_docs_gets_its_own_hint_not_move_it_into_docs(
+    def test_the_hint_sends_long_form_documentation_to_the_documentation_site(
         self, fixture_repo: Path
     ) -> None:
-        """The file is already in docs/, so 'move long-form content into docs/' would be wrong advice."""
-        (fixture_repo / "docs").mkdir()
-        (fixture_repo / "docs" / "SECURITY.md").write_text("# policy\n")
-        commit_all(fixture_repo)
-
-        result = run_script(DOC_MODEL_SCRIPT, fixture_repo)
-        assert result.returncode == 1
-        report = result.stderr.replace("\\", "/")
-        assert "  docs/SECURITY.md" in report
-        assert "Files inside docs/ named like a GitHub community file" in report
-        assert "Rename the page" in report
-        assert ".github/" in report
-        # The generic hint is for files outside docs/ and would be wrong here.
-        assert "Move long-form content into docs/" not in report
-        assert "Document files in a place the model does not allow" not in report
-
-    def test_a_file_outside_docs_keeps_the_move_it_into_docs_hint(self, fixture_repo: Path) -> None:
-        (fixture_repo / "doc").mkdir()
-        (fixture_repo / "doc" / "GUIDE.md").write_text("# guide\n")
-        commit_all(fixture_repo)
-
-        result = run_script(DOC_MODEL_SCRIPT, fixture_repo)
-        assert result.returncode == 1
-        report = result.stderr.replace("\\", "/")
-        assert "  doc/GUIDE.md" in report
-        assert "Move long-form content into docs/" in report
-        assert "Files inside docs/ named like a GitHub community file" not in report
-        assert "Rename the page" not in report
-
-    def test_both_kinds_of_violation_each_get_their_own_hint(self, fixture_repo: Path) -> None:
+        """The old hint said "move long-form content into docs/", which is now the wrong advice."""
         for path in ("doc/GUIDE.md", "docs/CONTRIBUTING.md"):
             target = fixture_repo / path
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -323,12 +260,11 @@ class TestDocumentationModel:
         result = run_script(DOC_MODEL_SCRIPT, fixture_repo)
         assert result.returncode == 1
         report = result.stderr.replace("\\", "/")
-        outside_at = report.index("Document files in a place the model does not allow")
-        inside_at = report.index("Files inside docs/ named like a GitHub community file")
-        assert outside_at < report.index("  doc/GUIDE.md") < inside_at
-        assert inside_at < report.index("  docs/CONTRIBUTING.md")
-        assert "Move long-form content into docs/" in report
-        assert "Rename the page" in report
+        assert "Document files in a place the model does not allow" in report
+        assert "  doc/GUIDE.md" in report and "  docs/CONTRIBUTING.md" in report
+        assert "https://docs.hybridcloudworks.com/" in report
+        assert "saulpatinojr/HCW-HybridCloudWorks" in report
+        assert "Move long-form content into docs/" not in report
 
     def test_ignores_untracked_build_artifacts(self, fixture_repo: Path) -> None:
         """T-608: a normal `pytest` run wrote .pytest_cache/README.md and broke the guard."""
@@ -439,7 +375,7 @@ class TestDocumentationModel:
 
         result = run_script(DOC_MODEL_SCRIPT, fixture_repo)
         assert result.returncode == 1
-        assert "docs/" in result.stderr
+        assert "https://docs.hybridcloudworks.com/" in result.stderr
         assert "REFACTOR_APP.md" in result.stderr
         assert ".github/ISSUE_TEMPLATE/" in result.stderr
         assert "CODE_OF_CONDUCT.md" in result.stderr

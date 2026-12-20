@@ -20,7 +20,7 @@ from __future__ import annotations
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from network_assessment.review.areas.cicd_shapin import (
+from readiness_review.areas.cicd_shapin import (
     find_unpinned_references,
     is_sha_pinned,
     is_third_party_action,

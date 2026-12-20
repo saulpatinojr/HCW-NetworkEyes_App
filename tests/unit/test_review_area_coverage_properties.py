@@ -32,7 +32,7 @@ from __future__ import annotations
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from network_assessment.review import (
+from readiness_review import (
     AREAS,
     Finding,
     RemediationPlan,
@@ -40,7 +40,7 @@ from network_assessment.review import (
     build_remediation_plan,
     consolidate,
 )
-from network_assessment.review.areas.cicd import (
+from readiness_review.areas.cicd import (
     GITHUB_HOSTED_WORKFLOWS,
     SELF_HOSTED_ONLY_WORKFLOWS,
 )

@@ -8,10 +8,10 @@ consolidation step (spec task 14.1) collects every area's findings and folds
 them into the single ``Remediation_Plan``.
 """
 
-from network_assessment.review.areas.app_typescript import app_typescript_findings
-from network_assessment.review.areas.app_typescript_verify import app_typescript_verify_findings
-from network_assessment.review.areas.cicd import cicd_findings, cicd_verify_findings
-from network_assessment.review.areas.cicd_shapin import (
+from readiness_review.areas.app_typescript import app_typescript_findings
+from readiness_review.areas.app_typescript_verify import app_typescript_verify_findings
+from readiness_review.areas.cicd import cicd_findings, cicd_verify_findings
+from readiness_review.areas.cicd_shapin import (
     cicd_sha_and_escalation_findings,
     find_unpinned_references,
     is_sha_pinned,
@@ -19,7 +19,7 @@ from network_assessment.review.areas.cicd_shapin import (
     scan_uses_references,
     sha_pin_findings,
 )
-from network_assessment.review.areas.containers_packaging import (
+from readiness_review.areas.containers_packaging import (
     RootUserFindingError,
     VerificationResults,
     containers_packaging_findings,
@@ -28,17 +28,17 @@ from network_assessment.review.areas.containers_packaging import (
     is_root_user,
     record_root_user_finding,
 )
-from network_assessment.review.areas.documentation import (
+from readiness_review.areas.documentation import (
     documentation_findings,
     documentation_verify_findings,
 )
-from network_assessment.review.areas.observability import observability_findings
-from network_assessment.review.areas.python_engine_api import python_engine_api_findings
-from network_assessment.review.areas.python_engine_api_verify import (
+from readiness_review.areas.observability import observability_findings
+from readiness_review.areas.python_engine_api import python_engine_api_findings
+from readiness_review.areas.python_engine_api_verify import (
     python_engine_api_verify_findings,
 )
-from network_assessment.review.areas.security_secrets import security_secrets_findings
-from network_assessment.review.areas.terraform_relocated import terraform_relocated_findings
+from readiness_review.areas.security_secrets import security_secrets_findings
+from readiness_review.areas.terraform_relocated import terraform_relocated_findings
 
 __all__ = [
     "RootUserFindingError",

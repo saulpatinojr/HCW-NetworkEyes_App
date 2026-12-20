@@ -27,7 +27,8 @@
 # THE RETIRED WORKER IMAGE (REVIEW.md R-016, owner decision 2026-10-27). 200 no longer builds a worker image, so no
 # `worker-sha-<7>` tag exists for a new build: this workflow neither looks for one nor creates `worker-X.Y.Z`. The
 # release notes below say so, because nobody is notified when the image set changes: whoever deploys the images reads
-# them. Releases made before this change keep their `worker-X.Y.Z` tags, and 370 never prunes those.
+# them. On 2026-12-20 the owner decided that the old `worker-` tags, the `worker-X.Y.Z` tags of earlier releases
+# included, are deleted: 370 keeps none of them (TODO.md T-738).
 #
 # WHICH COMMIT TO TAG. A commit that changes only documentation, tests or another workflow touches nothing 200 builds
 # from, so the path filter gives it no 200 run. The search therefore walks back from the tagged commit to the nearest
@@ -377,7 +378,7 @@ jobs:
             **There is no `worker` image any more.** It was a placeholder that the API's `POST /publish` endpoint replaced, and the image
             could not even start. `200-build-images.yml` no longer builds or publishes it (owner decision 2026-10-27), so this release has no
             `worker-` version tag and no worker digest. **If your deployment still runs a worker service (the container that ran the `worker`
-            image), remove that service. Nothing else in your deployment changes.** The `worker-` tags of earlier builds and releases stay on Docker Hub.
+            image), remove that service. Nothing else in your deployment changes.** The `worker-` tags of earlier builds and releases are deleted from Docker Hub by the weekly registry cleanup (owner decision 2026-12-20).
 
             Registry retention: the version tags are permanent. The build-time `sha` tags are pruned after the newest 10 builds per
             component, except those that share an image with a version tag, so a released image stays pullable by tag and by digest.

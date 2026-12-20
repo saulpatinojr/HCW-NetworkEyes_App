@@ -2,11 +2,11 @@
 
 Task 5.1 recorded the app-area type-safety / error-handling audit (F-APP-001 –
 F-APP-003, ``CHANGELOG.md`` → Unreleased → Fixed) and task 5.2 recorded the AWS-view alignment
-entries (in :mod:`network_assessment.review.areas.app_typescript`). This module closes the area
+entries (in :mod:`readiness_review.areas.app_typescript`). This module closes the area
 by running the executed verification the design's "1. App / TypeScript"
 *Verification* line calls for — ``npm run lint``, ``npm run build`` (type-check +
 production build), and ``tsc --noEmit`` where a standalone type-check is faster —
-and recording the result as structured :class:`~network_assessment.review.model.Finding`
+and recording the result as structured :class:`~readiness_review.model.Finding`
 records the task-14 consolidation engine can ingest.
 
 What was run
@@ -60,7 +60,7 @@ consolidation step (spec task 14.1).
 
 from __future__ import annotations
 
-from network_assessment.review.model import Finding, Severity
+from readiness_review.model import Finding, Severity
 
 _AREA = "app-typescript"
 
@@ -150,7 +150,7 @@ def app_typescript_verify_findings() -> list[Finding]:
     """Return the ``app-typescript`` area verification findings (spec task 5.3).
 
     Complements the task-5.1 audit (F-APP-001 – F-APP-003 in ``CHANGELOG.md``) and the
-    task-5.2 AWS-view alignment entries (:func:`~network_assessment.review.areas.app_typescript.
+    task-5.2 AWS-view alignment entries (:func:`~readiness_review.areas.app_typescript.
     app_typescript_findings`) with the executed verification the design requires:
     ``tsc --noEmit`` and ``npm run build`` both pass (recorded verified-compliant,
     confirming the 5.1/5.2 edits are type-correct), while ``npm run lint`` cannot
