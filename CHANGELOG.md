@@ -75,8 +75,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `413` and the usual `{"detail": ...}` body, before any of it is read; a body sent without a declared size is counted
   and refused as soon as it passes the limit. The limit is `MAX_REQUEST_BODY_BYTES` in the new
   `apps/network-assessment-api/body_limit.py`. A caller without a valid token is still refused with `401` first. No
-  route takes an upload, and the largest body the chat handler uses is far below the limit; a chat history over 1 MiB
-  (the web tier sends the whole history) now gets the `413` sentence.
+  route takes an upload, and the largest body the chat handler uses is far below the limit; the web tier's chat
+  route now forwards only what that handler reads, the last 30 messages of at most 4,000 characters each
+  (`lib/chat-history.ts`, held to the API's `MAX_MESSAGES` and `MAX_MESSAGE_CHARS` by a test), so a long conversation
+  stays under the limit and the model sees exactly what it saw before.
 
 ---
 

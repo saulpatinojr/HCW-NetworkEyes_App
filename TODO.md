@@ -2053,9 +2053,9 @@ api/migrator images in `200`'s smoke test, and run `TestRealDrawioExport` inside
   `413 {"detail": ...}` above `MAX_REQUEST_BODY_BYTES` (1 MiB): at once when `Content-Length` declares more, and by counting
   when a body is sent without a length or longer than declared. It sits inside the bearer check, so an unauthenticated
   caller gets 401 before any body is read. No route takes an upload; the largest body the handlers use (30 chat messages
-  of 4,000 characters) is far below the limit. Tests: `tests/unit/test_network_assessment_api_body_limit.py`. Left as it
-  is: the web tier forwards the whole chat history, so a conversation whose history passes 1 MiB now gets the 413
-  sentence instead of an answer; trimming it to the last 30 messages in the web route would avoid that.
+  of 4,000 characters) is far below the limit. Tests: `tests/unit/test_network_assessment_api_body_limit.py`. The web
+  tier's chat route forwards only the last 30 messages of at most 4,000 characters (`apps/network-assessment-web/lib/chat-history.ts`,
+  the same bounds the API applies; a test in the same file holds the two together), so a long conversation stays under the limit.
 - **Original description:**
 The adversarial pass (Phase 8 of the v1.0 review) posted a 5 MB authenticated JSON body to
 `POST /chat/{engagement_id}`; the API parsed all of it before truncating the message to

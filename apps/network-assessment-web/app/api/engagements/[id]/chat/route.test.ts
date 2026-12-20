@@ -13,6 +13,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: { engagement: { findUnique: async () => mocks.engagement } },
 }));
 
+import { CHAT_MAX_MESSAGE_CHARS, CHAT_MAX_MESSAGES } from "@/lib/chat-history";
 import { POST } from "./route";
 
 function ask(): Promise<Response> {
@@ -92,5 +93,34 @@ describe("POST /api/engagements/[id]/chat", () => {
     expect(sentence.length).toBeLessThanOrEqual(220);
     expect(res.status).toBe(503);
     expect((await res.json()).error).toBe(sentence);
+  });
+
+  // The API reads only the last 30 messages of 4,000 characters and refuses a body over 1 MiB, so a
+  // long conversation must be trimmed here, not refused there (TODO.md T-717).
+  it("forwards only the history the API reads, so a long conversation stays under the body limit", async () => {
+    mocks.session = { user: { id: "long-chat-user" } };
+    mocks.engagement = { id: "eng-1", members: [{ userId: "long-chat-user" }] };
+    const messages = Array.from({ length: 200 }, (_, i) => ({
+      role: i % 2 === 0 ? "user" : "assistant",
+      content: `${i}:` + "\u00e9".repeat(10_000),
+    }));
+
+    const res = await POST(
+      new Request("http://localhost/api/engagements/eng-1/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages }),
+      }),
+      { params: Promise.resolve({ id: "eng-1" }) },
+    );
+
+    expect(res.status).toBe(200);
+    const sent = JSON.parse(String(fetchMock.mock.calls[0][1].body)) as {
+      messages: Array<{ role: string; content: string }>;
+    };
+    expect(sent.messages).toHaveLength(CHAT_MAX_MESSAGES);
+    expect(sent.messages[0].content.startsWith("170:")).toBe(true);
+    expect(sent.messages.every((m) => Array.from(m.content).length <= CHAT_MAX_MESSAGE_CHARS)).toBe(true);
+    expect(new TextEncoder().encode(JSON.stringify(sent)).length).toBeLessThan(1024 * 1024);
   });
 });

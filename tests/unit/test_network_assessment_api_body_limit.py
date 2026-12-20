@@ -306,3 +306,24 @@ def test_test_connection_aws_calls_the_sdk_off_the_event_loop(client, monkeypatc
     )
     assert resp.status_code == 200, resp.text
     assert seen == [False]
+
+
+def test_web_tier_trims_chat_history_to_what_the_api_reads(api_main):
+    """The web tier forwards only the last MAX_MESSAGES of MAX_MESSAGE_CHARS (T-717).
+
+    Without that, a long conversation's whole history would pass 1 MiB and get a 413;
+    the two pairs of numbers must stay the same.
+    """
+    import re
+    from pathlib import Path
+
+    chat = sys.modules["routers.chat"]
+    ts = (
+        Path(__file__).resolve().parents[2]
+        / "apps"
+        / "network-assessment-web"
+        / "lib"
+        / "chat-history.ts"
+    ).read_text(encoding="utf-8")
+    assert re.search(rf"CHAT_MAX_MESSAGES = {chat.MAX_MESSAGES};", ts)
+    assert re.search(rf"CHAT_MAX_MESSAGE_CHARS = {chat.MAX_MESSAGE_CHARS};", ts)
