@@ -15,6 +15,7 @@ not documents (the role definition in docs/roles/) are left alone, and the remov
 cannot come back.
 """
 
+import runpy
 import shutil
 import subprocess
 import sys
@@ -27,6 +28,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 
 DOC_MODEL_SCRIPT = "validate_documentation_model.py"
+# The address the validator points authors to, read from the script itself rather than repeated here.
+DOCS_SITE = runpy.run_path(str(SCRIPTS_DIR / DOC_MODEL_SCRIPT))["DOCS_SITE"]
 MODULE_DEPS_SCRIPT = "validate_module_deps.py"
 SHAPE_CATALOG_SCRIPT = "validate_shape_catalog.py"
 
@@ -262,7 +265,7 @@ class TestDocumentationModel:
         report = result.stderr.replace("\\", "/")
         assert "Document files in a place the model does not allow" in report
         assert "  doc/GUIDE.md" in report and "  docs/CONTRIBUTING.md" in report
-        assert "https://docs.hybridcloudworks.com/" in report
+        assert DOCS_SITE in report
         assert "saulpatinojr/HCW-HybridCloudWorks" in report
         assert "Move long-form content into docs/" not in report
 
@@ -375,7 +378,7 @@ class TestDocumentationModel:
 
         result = run_script(DOC_MODEL_SCRIPT, fixture_repo)
         assert result.returncode == 1
-        assert "https://docs.hybridcloudworks.com/" in result.stderr
+        assert DOCS_SITE in result.stderr
         assert "REFACTOR_APP.md" in result.stderr
         assert ".github/ISSUE_TEMPLATE/" in result.stderr
         assert "CODE_OF_CONDUCT.md" in result.stderr
