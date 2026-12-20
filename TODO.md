@@ -1954,6 +1954,9 @@ connection passed to `_log`) and close connections deterministically.
   `start_discovery` in `apps/network-assessment-api/main.py` are plain `def` (none of them awaits anything), so FastAPI
   runs them in its threadpool. `tests/unit/test_network_assessment_api_body_limit.py` checks that none is a coroutine
   function and, with fake SDK clients and a fake job write, that each blocking call runs in a thread with no event loop.
+  Left for later (review of #479): these handlers and the discovery scans, which run as sync `BackgroundTasks`, share
+  AnyIO's default limiter of 40 threads, so a start request waits only when 40 scans already run on one API. Moving the
+  scans to their own executor belongs with T-706 (durable job execution).
 - **Original description:**
 `test_connection`, `test_connection_aws` and `start_discovery` perform blocking SDK and database
 calls inside `async def`, stalling the event loop and the liveness probe. Make them plain `def`
