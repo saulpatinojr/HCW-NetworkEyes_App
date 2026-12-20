@@ -79,6 +79,7 @@ logger = logging.getLogger("network-assessment-api")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from auth import BearerTokenMiddleware  # noqa: E402, I001
+from body_limit import MAX_REQUEST_BODY_BYTES, RequestBodyLimitMiddleware  # noqa: E402, I001
 from entra import (  # noqa: E402, I001
     AuthError,
     EntraConfig,
@@ -274,6 +275,11 @@ async def _handle_validation_error(_request, exc: RequestValidationError) -> JSO
         content={"detail": safe},
     )
 
+
+# Bound every request body (T-717). Added before the bearer middleware, so the
+# bearer check sits outside it: a caller without a valid token is refused with
+# 401 before any of its body is read.
+app.add_middleware(RequestBodyLimitMiddleware, max_bytes=MAX_REQUEST_BODY_BYTES)
 
 # Enforce the bearer when either form is configured. In local dev (neither
 # NETWORK_ASSESSMENT_API_TOKEN nor NETWORK_ASSESSMENT_ENTRA_* set) no middleware is added — see
@@ -720,8 +726,10 @@ class TestAccessRequest(BaseModel):
     subscription_ids: list[str] = []
 
 
+# A plain ``def``, not ``async def``: the Azure SDK calls below block, and FastAPI runs a
+# plain handler in its threadpool, so they no longer stall the event loop and /health (T-705).
 @internal.post("/discovery/test-access")
-async def test_access(request: TestAccessRequest) -> dict:
+def test_access(request: TestAccessRequest) -> dict:
     """Prove the process identity can read the requested subscriptions.
 
     Replaces ``/discovery/test-connection`` (REFACTOR_APP.md change set G): there is no
@@ -778,8 +786,10 @@ def _require_aws_installed() -> None:
         )
 
 
+# A plain ``def``, not ``async def``: the AWS SDK calls below block, and FastAPI runs a
+# plain handler in its threadpool, so they no longer stall the event loop and /health (T-705).
 @internal.post("/discovery/test-connection-aws")
-async def test_connection_aws(request: AwsTestConnectionRequest) -> dict:
+def test_connection_aws(request: AwsTestConnectionRequest) -> dict:
     """Validate AWS keys and prove the NetworkEyes read-only role can be assumed."""
     _require_aws_installed()
     try:
@@ -832,10 +842,10 @@ class DiscoveryStartRequest(BaseModel):
     aws_secret_access_key: str | None = None  # plaintext — decrypted by web layer
 
 
+# A plain ``def``, not ``async def``: the database calls below block, and FastAPI runs a
+# plain handler in its threadpool, so they no longer stall the event loop and /health (T-705).
 @internal.post("/discovery/start")
-async def start_discovery(
-    request: DiscoveryStartRequest, background_tasks: BackgroundTasks
-) -> dict:
+def start_discovery(request: DiscoveryStartRequest, background_tasks: BackgroundTasks) -> dict:
     if request.platform.upper() == "AWS":
         _require_aws_installed()
         if not request.aws_role_arn:

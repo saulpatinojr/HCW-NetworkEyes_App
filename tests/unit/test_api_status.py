@@ -26,6 +26,7 @@ _CLIENT_ERROR_OUTCOMES = {
     Outcome.NOT_FOUND,
     Outcome.CONFLICT,
     Outcome.GONE,
+    Outcome.PAYLOAD_TOO_LARGE,
 }
 _SERVER_ERROR_OUTCOMES = {
     Outcome.NOT_IMPLEMENTED,

@@ -199,27 +199,62 @@ NAT_X_GAP = 60  # FIX P2: horizontal gap between NAT gateway icons
 
 
 def _safe(text: str | None) -> str:
-    """Escape XML-unsafe characters. Handles None gracefully."""
+    """Escape XML-unsafe characters for an attribute draw.io reads as plain text.
+
+    Use it only where draw.io does not render the value as HTML (the diagram's
+    tab name, edge labels, whose style has no html=1). A cell label goes
+    through `_label` instead. Handles None gracefully.
+    """
     if not text:
         return ""
     return html.escape(str(text), quote=True)
 
 
 def _label(text: str | None) -> str:
-    """Escape a cell label and turn newlines into real line breaks.
+    """Escape a cell label for HTML and then for the XML attribute it sits in.
 
-    Every style in this module sets html=1, under which a raw newline collapses
-    to a single space — so the multi-line labels this generator has always
-    written (name / CIDR / location) rendered as one run-on line.
+    A style with html=1 (most vertex styles here) makes draw.io read the parsed
+    `value` attribute as HTML. Names come from the assessed environment (resource
+    names, tags, descriptions), so a name such as `<img src=x onerror=...>` must
+    reach draw.io as text, not as markup (TODO.md T-713, SEC-006). Escaping once
+    is not enough: the XML parser undoes that one layer and hands draw.io live
+    HTML. So the text is escaped for HTML first, and the result is escaped again
+    for the XML attribute; after parsing, the attribute holds HTML-escaped text
+    (`&lt;img ...`), which draw.io shows as the literal characters.
 
-    The break has to be written as an entity, not as a literal tag: `value` is
-    an XML attribute, where a raw "<" is malformed and makes draw.io drop the
-    cell (and, in practice, its siblings). Writing "&lt;br&gt;" here means the
-    parsed attribute holds "<br>", which html=1 then renders as a line break.
-    Escaping before substituting also keeps the substitution the only markup
-    that can reach the label.
+    Newlines become real line breaks. Under html=1 a raw newline collapses to a
+    space, so the multi-line labels this generator writes (name / CIDR /
+    location) would render as one run-on line. The `<br>` is added after the
+    HTML escape, so it is the only markup that can reach the label, and before
+    the XML escape, so the file holds "&lt;br&gt;" (a raw "<" inside an XML
+    attribute is malformed and makes draw.io drop the cell).
     """
-    return _safe(text).replace("\n", "&lt;br&gt;")
+    if not text:
+        return ""
+    as_html = html.escape(str(text), quote=True).replace("\n", "<br>")
+    return html.escape(as_html, quote=True)
+
+
+def _plain_label(text: str | None) -> str:
+    """Escape a cell label for a style without html=1, where draw.io shows text.
+
+    The catalogued AWS icon styles carry no html=1, so their label is plain text:
+    one XML escape is right, and a newline is written as the character reference
+    "&#xa;", which survives attribute parsing (a literal newline would be folded
+    into a space) and which draw.io shows as a line break.
+    """
+    if not text:
+        return ""
+    return html.escape(str(text), quote=True).replace("\n", "&#xa;")
+
+
+def _is_html_style(style: str) -> bool:
+    return "html=1" in style.split(";")
+
+
+def _cell_value(text: str | None, style: str) -> str:
+    """The escaped `value` attribute of a vertex, chosen by whether its style is HTML."""
+    return _label(text) if _is_html_style(style) else _plain_label(text)
 
 
 def _truncate(text: str, limit: int = 24) -> str:
@@ -252,7 +287,7 @@ def _vpc_dims(subnet_count: int) -> tuple[int, int]:
 
 def _container_cell(cell_id: str, label: str, x: int, y: int, w: int, h: int, style: str) -> str:  # noqa: PLR0913
     return (
-        f'<mxCell id="{cell_id}" value="{_label(label)}" style="{style}" '
+        f'<mxCell id="{cell_id}" value="{_cell_value(label, style)}" style="{style}" '
         f'vertex="1" parent="1">'
         f'<mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/>'
         f"</mxCell>\n"
@@ -263,7 +298,7 @@ def _child_cell(  # noqa: PLR0913
     cell_id: str, label: str, x: int, y: int, w: int, h: int, style: str, parent_id: str
 ) -> str:
     return (
-        f'<mxCell id="{cell_id}" value="{_label(label)}" style="{style}" '
+        f'<mxCell id="{cell_id}" value="{_cell_value(label, style)}" style="{style}" '
         f'vertex="1" parent="{parent_id}">'
         f'<mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/>'
         f"</mxCell>\n"
@@ -273,7 +308,7 @@ def _child_cell(  # noqa: PLR0913
 def _edge_cell(src: str, tgt: str, label: str = "") -> str:
     eid = _cell_id()
     return (
-        f'<mxCell id="{eid}" value="{_safe(label)}" style="{STYLE_EDGE}" '
+        f'<mxCell id="{eid}" value="{_cell_value(label, STYLE_EDGE)}" style="{STYLE_EDGE}" '
         f'edge="1" source="{src}" target="{tgt}" parent="1">'
         f'<mxGeometry relative="1" as="geometry"/>'
         f"</mxCell>\n"

@@ -7,9 +7,11 @@ can pick up work without rediscovering the findings.
 Items requiring external input — an approval, an account, a credential, an access grant — belong
 in [`REVIEW.md`](REVIEW.md), not here. Completed work is recorded in [`CHANGELOG.md`](CHANGELOG.md).
 
-**Last reviewed:** 2026-09-23 (last full pass; the rows below were not all re-read since, so the date is kept rather than
-claimed anew). Rows checked since: T-728 and T-730 on 2026-10-24; T-721, T-722, T-724, T-726 (bounds only), T-728 and T-729 on
-2026-10-25, where each `[VERIFY]` marker was resolved against vendor documentation or given a recorded reason to stay.
+**Last reviewed:** 2026-12-20 (a pass over the Phase 7 rows and T-402: T-402, T-705, T-711, T-713, T-717, T-721, T-728,
+T-735, T-737, T-740 and T-747 were re-read against the code, the AddOn and the GitHub runs each one names). The last full pass
+of every row was 2026-09-23. Rows checked between those dates: T-728 and T-730 on 2026-10-24; T-721, T-722, T-724, T-726 (bounds
+only), T-728 and T-729 on 2026-10-25, where each `[VERIFY]` marker was resolved against vendor documentation or given a
+recorded reason to stay.
 
 | Phase | Theme | Items |
 |---|---|---|
@@ -546,8 +548,9 @@ order; do not reorder it.
 - **Recommended action:** Add `ty` to the `dev` optional-dependency group and a corresponding
   `pre-commit` hook, then fix or explicitly ignore the initial findings in one pass so the check
   starts green.
-- **Status:** Partly done — the tooling is wired; the "starts green" half is **not** achieved, and
-  deliberately so. `ty>=0.0.72` is in the `dev` group with a `[tool.ty]` section in
+- **Status:** Done 2026-12-20 — the tooling half is done and stays as described here; the rest (clearing the `ty`
+  findings so the hook can gate) is tracked in T-410, not here. History: the "starts green" half was **not** achieved,
+  and deliberately so. `ty>=0.0.72` is in the `dev` group with a `[tool.ty]` section in
   `pyproject.toml` (py311, `include = ["network_assessment"]`, vendored packs excluded, **no rule suppressed**),
   and a `ty` hook was **appended** to the existing `.pre-commit-config.yaml`, which already carried
   13 hooks across 4 repos (gitleaks, detect-secrets, ruff, ruff-format, and eight hygiene hooks
@@ -1947,6 +1950,14 @@ progress line (dozens per job). Introduce one connection pool (`psycopg2.pool` o
 connection passed to `_log`) and close connections deterministically.
 
 ### T-705 — Blocking I/O in `async def` handlers (PY-003)
+- **Status:** Done 2026-12-20 — `test_access` (the route that replaced `test_connection`), `test_connection_aws` and
+  `start_discovery` in `apps/network-assessment-api/main.py` are plain `def` (none of them awaits anything), so FastAPI
+  runs them in its threadpool. `tests/unit/test_network_assessment_api_body_limit.py` checks that none is a coroutine
+  function and, with fake SDK clients and a fake job write, that each blocking call runs in a thread with no event loop.
+  Left for later (review of #479): these handlers and the discovery scans, which run as sync `BackgroundTasks`, share
+  AnyIO's default limiter of 40 threads, so a start request waits only when 40 scans already run on one API. Moving the
+  scans to their own executor belongs with T-706 (durable job execution).
+- **Original description:**
 `test_connection`, `test_connection_aws` and `start_discovery` perform blocking SDK and database
 calls inside `async def`, stalling the event loop and the liveness probe. Make them plain `def`
 (FastAPI runs them in the threadpool) or move the blocking work to `run_in_threadpool`.
@@ -1996,6 +2007,11 @@ exists) so an AWS deployment can upload documents and publish portals.
   name in `.env.example` and record it under `Changed` in `CHANGELOG.md`.
 
 ### T-711 — Regenerate the runtime environment inventory (DOC-003, DOC-002, PROD-003)
+- **Status:** Partly done 2026-12-20 — the forward check exists: `tests/unit/test_env_example_inventory.py` (T-733) fails
+  when the code reads a name that neither `.env.example` nor `apps/network-assessment-web/.env.example` lists, and when a
+  secret-named variable there carries a real value. Still open: the reverse check, a test that fails on a name the two
+  files list but nothing reads.
+- **Original description:**
 `.env.example` declares ~11 variables nothing reads and omits ~12 that are read (including the
 contract variable `CREDENTIAL_ENCRYPTION_KEY`); `apps/network-assessment-web/.env.example` covers 8 of the 34
 names the web tier reads. Generate both from a grep of `os.environ` / `process.env` and add a
@@ -2007,6 +2023,13 @@ spoofable off Front Door, and the limiter is per replica. Key on the edge-provid
 each cloud (`NETWORK_ASSESSMENT_APPLIANCE_CLOUD`), or move the limit to the database.
 
 ### T-713 — Deliverable and diagram HTML injection (SEC-006)
+- **Status:** Done 2026-12-20 — `network_assessment/diagram_engine/drawio_generator.py` escapes an html=1 cell label for
+  HTML and then for the XML attribute (`_label`), so after parsing the `value` holds HTML-escaped text and a name such as
+  `<img src=x onerror=...>` reaches draw.io as text; a newline still becomes a live `<br>`. A style without html=1 (the
+  catalogued AWS icons) gets one escape and a real newline (`_plain_label`). `c4_layering.py` no longer escapes before
+  the cell helpers do. Tests in `tests/unit/test_diagram_engine.py` parse the generated XML and read `value`. The
+  encyclopedia's `| safe` SVG is exported from this XML, so the escaped text is what it embeds.
+- **Original description:**
 draw.io `html=1` labels are single-escaped and the encyclopedia embeds the exported SVG with
 `| safe`; strings from the assessed environment (resource names, tags, NSG descriptions) can carry markup into the PDF
 and the Electron renderer. Escape label text for HTML and XML both, and add a test with a hostile
@@ -2029,6 +2052,14 @@ or exercises `210`'s rollback mode. Add a Postgres service job for the migration
 api/migrator images in `200`'s smoke test, and run `TestRealDrawioExport` inside the API image.
 
 ### T-717 — Bound request bodies in network-assessment-api
+- **Status:** Done 2026-12-20 — `apps/network-assessment-api/body_limit.py` adds `RequestBodyLimitMiddleware`, which answers
+  `413 {"detail": ...}` above `MAX_REQUEST_BODY_BYTES` (1 MiB): at once when `Content-Length` declares more, and by counting
+  the bytes as the route reads them (nothing buffered) when a body is sent without a length or longer than declared. It sits inside the bearer check, so an unauthenticated
+  caller gets 401 before any body is read. No route takes an upload; the largest body the handlers use (30 chat messages
+  of 4,000 characters) is far below the limit. Tests: `tests/unit/test_network_assessment_api_body_limit.py`. The web
+  tier's chat route forwards only the last 30 messages of at most 4,000 characters (`apps/network-assessment-web/lib/chat-history.ts`,
+  the same bounds the API applies; a test in the same file holds the two together), so a long conversation stays under the limit.
+- **Original description:**
 The adversarial pass (Phase 8 of the v1.0 review) posted a 5 MB authenticated JSON body to
 `POST /chat/{engagement_id}`; the API parsed all of it before truncating the message to
 `MAX_MESSAGE_CHARS`. Nothing in the application bounds a request body — only the edge or load
@@ -2102,8 +2133,9 @@ member (`CHANGELOG.md` `[Unreleased]`). Open:
 - The static cost estimates (`est_monthly_cost_usd`, `azure_network_prices.py`) stay in the monorepo
   (`finops_signals.attach_cost_estimates`); the engine's `AZ-COST-*` findings carry none. If the
   appliance's public surface needs them, add them there, never to the engine.
-- `requires-python` moved to `>=3.14` for the monorepo (plan section 11) and CI tests 3.14 only;
-  `uv.lock` dropped the 3.11–3.13 wheel entries. A developer on 3.13 runs `uv python install 3.14`.
+- `requires-python` is `>=3.15.2,<3.16` in both `pyproject.toml` files (owner decision 2026-11-14, T-743 (4); it was
+  `>=3.14` when the plan's section 11 moved it) and CI tests 3.15 only; `uv.lock` has no wheel entries for older lines. A
+  developer on an older Python runs `uv python install 3.15`.
 - Checked 2026-10-25: the three Dockerfiles and the lockfile CI job that were edited for the workspace member
   (`--no-emit-workspace`, install from the tree) build. The `Docker Build Smoke Test`, `Lab Boundary Image`,
   `Image Scan (Trivy)` and `Python Lockfile Consistency` jobs of `300-test-codebase.yml` are green on `main`
@@ -2249,6 +2281,12 @@ old loop for one release (`CHANGELOG.md` `[Unreleased]`). Open:
   `network_assessment_azure_engine.edition` instead of carrying its own copy.
 
 ### T-728 — Engine release and OIDC registry login: the owner steps (change set J)
+- **Status:** Partly done 2026-12-20 — the Docker Hub repository, the OIDC connection with both rulesets, the build on
+  `main` and the first release through it are done (release `v0.9.0`, below). Docker Scout works under the OIDC login:
+  in run 50422953801 of `200` (the push of `d89c288f` to `main`, 2026-12-19) every Docker Scout step of `build-images`
+  (CLI and API) and `build-web` (web and migrator) is green with no extra credential. The AddOn has adopted the engine
+  wheel: its `pyproject.toml` pins `engine-v0.1.5` on the `# ENGINE_REF 0.1.5` line. Still open, both the owner's: the
+  PyPI trusted publisher (first bullet), and the decision that release images stay `linux/amd64` only.
 `320-release-engine.yml` publishes the engine wheel by trusted publishing on `engine-v*` tags; `200` and `310`
 log in to Docker Hub through its OIDC connection (`CHANGELOG.md` `[Unreleased]`; `tests/security/test_image_repository_name.py`).
 Nothing publishes until the owner flips the variables below. Open, in order:
@@ -2353,8 +2391,9 @@ Nothing publishes until the owner flips the variables below. Open, in order:
   of these had run when this was written; all of them have since, `310` included (release `v0.9.0` of 2026-12-18,
   below).
   Update 2026-10-25: the first real build tagged the CLI image `3762d27`, not `sha-3762d27` (empty `sha_prefix`, now `sha-`); the stray tag can be deleted by hand on Docker Hub, no `370` pattern matches it.
-- `[DECISION]` **Docker Scout and the OIDC credential.** The real build jobs call `docker/scout-action` after the
-  OIDC login with no extra credential. Whether Scout accepts that credential is unknown until the dry run above
+- **Docker Scout and the OIDC credential: settled 2026-12-20, no token needed.** Every Docker Scout step of run
+  50422953801 is green after the OIDC login alone, so the paragraph below is history. It read: the real build jobs call
+  `docker/scout-action` after the OIDC login with no extra credential. Whether Scout accepts that credential is unknown until the dry run above
   (its `Docker Scout analyses the rehearsal digest` step is the rehearsal). If it fails, the step says so: Scout
   then needs a Docker Hub personal access token (the action's `dockerhub-user` / `dockerhub-password`, from a
   secret), which must be created, stored and wired into `200` BEFORE `DOCKERHUB_ENABLED` is set, or every real
@@ -2461,11 +2500,11 @@ Nothing publishes until the owner flips the variables below. Open, in order:
   `320-release-engine.yml` (run 38205653284, success). The GitHub Release carries
   `cna_azure_network_engine-0.1.0-py3-none-any.whl` (sha256 `a609b80059fca7b22057b464a0c41895b324e21dc3e28d569a6e0894e94bd1ba`)
   and `cna_azure_network_engine-0.1.0.tar.gz`, both published under the engine's earlier name (before the rename of 2026-10-27; a release under the new name needs a version above 0.1.0, because the tag `engine-v0.1.0` exists). The PyPI step stays off until `PYPI_PUBLISH_ENABLED` is
-  `true` (first bullet), so `pip download network-assessment-azure-engine` does not work yet. **Still open:**
-  `HCW-NetworkEyes_AddOn` has not adopted the wheel. Its `pyproject.toml` has no `ENGINE_REF` line, so its
-  `core-update.yml` finds nothing to do and the lab still runs the ported copy under
-  `src/network_assessment` (its `PROVENANCE.md`). That adoption belongs in the AddOn (its
-  `REFACTOR_APP.md` change set C) and is tracked in its `docs/whats-new-upstream.md`.
+  `true` (first bullet), so `pip download network-assessment-azure-engine` does not work yet. **The AddOn has adopted
+  it** (corrected 2026-12-20; this bullet said earlier that it had not): `HCW-NetworkEyes_AddOn`'s `pyproject.toml` pins
+  the wheel of `engine-v0.1.5` by URL on its `# ENGINE_REF 0.1.5` line, its `core-update.yml` bumps it, and the ported
+  copy under `src/network_assessment` was deleted there on 2026-11-08 (its ADR-0006). Its `docs/whats-new-upstream.md`
+  records each adoption.
 - Consumers: the digests are in the step summary of `tag-images` (`200-build-images.yml`) and in the `310` release
   notes (with each image's version tag); nothing is written to the repository. The `*-latest` tags move only while the built
   commit is the tip of the default branch or an ancestor of it with nothing between them that `200` builds from; a
@@ -2546,6 +2585,8 @@ remove the ignore, and check the grid in the browser (sorting, grouping, scrolli
 cover behaviour.
 
 ### T-735 — Note for deployers: the draw.io route is now protected
+- **Status:** Done 2026-12-20 — the note is in `CHANGELOG.md` (the entry "The draw.io MCP route now needs the internal
+  bearer"), which is all this repository can do for other people's deployments.
 Since ticket #245 the route `/api/drawio-mcp/*` on the web container answers `401` without `Authorization: Bearer <NETWORK_ASSESSMENT_API_TOKEN>`, and the
 Python draw.io client sends that header from its own `NETWORK_ASSESSMENT_API_TOKEN`. No new setting exists, so nothing in a deployment has to change
 unless it points `NETWORK_ASSESSMENT_DRAWIO_MCP_URL` at the web tier. For such a deployment: the api container must receive `NETWORK_ASSESSMENT_API_TOKEN` (the api already
@@ -2556,6 +2597,12 @@ other people's deployments; the note is in `CHANGELOG.md` for them.
 `300-test-codebase.yml` runs hadolint 2.15.1 and actionlint 1.7.12 as containers pinned by digest, `pip-audit`, `ruff`, `pre-commit`, `uv` and `pyyaml` are pinned to exact versions, and `scripts/ci/local-container-checks.sh` pins the same two digests plus Trivy 0.76.1. Dependabot reads `FROM` lines and action references, not an image named in a `run:` step or a version in a `pip install`, so none of these pins moves by itself. Open: when a new release appears, pull the new tag, copy the digest Docker prints, and change the workflow and the script together (`tests/unit/test_ci_hygiene.py` fails when they differ). Consider moving the two images into a small Dockerfile that Dependabot's docker ecosystem can read, or into a scheduled job that opens an issue when a newer release exists. The apt and apk version pins that `.hadolint.yaml` ignores (DL3008, DL3018) are worth revisiting if the images ever move to a Debian snapshot mirror. `320-release-engine.yml` still runs an unpinned `uv pip install pytest`.
 
 ### T-737 — Clear the development-only npm advisories Trivy reports, and the migrator image's development tree
+- **Status:** Done 2026-12-20 — the two items left open below are closed. (3) Docker Scout itself has run: in run
+  50422953801 of `200` (2026-12-19) the Scout steps for the CLI, API, web and migrator images are green. (4) Base-image
+  findings with no fix are handled: pull request #478 added `scripts/ci/check_unfixed_base_findings.sh`, which starts
+  each built image and proves it holds none of what the three unfixed Debian 13 findings of today need (the `sqlite3`
+  program, `dpkg-source` / `dpkg-dev`, the affected locales). The Scout and Trivy gates still look only at findings
+  with a fix, so a new unfixed finding gets the same treatment: a check added to that script.
 Found 2026-10-25 with `scripts/ci/local-container-checks.sh trivy-fs` and a Trivy scan of the built images (Trivy 0.76.1, advisory database of that
 day): with development dependencies included, `apps/network-assessment-web/package-lock.json` had `brace-expansion` 1.1.18 and 5.0.9 (CVE-2026-102276 and
 CVE-2026-102278, High, GHSA-6j4f-fj2g-mc7p and GHSA-qhr7-859c-m2p7; fixed in 1.1.20 and 5.0.11) and `postcss-selector-parser` 6.0.10
@@ -2588,6 +2635,7 @@ Open, for the owner: (1) when the old `worker-` tags are not wanted any more, de
 `tests/security/test_image_build_trigger_covers_copies.py` (added with the `packages/**` build trigger on 2026-10-27) is deliberately narrower than it could be. Known limits: (1) the CLI image's `COPY . .` (last stage of the root `Dockerfile`) is on the guard's allow-list, so a NEW top-level directory of code that the path filter of `200-build-images.yml` does not name, and that no explicit `COPY` names, would start no build and would not be found; (2) the guard recognises only `docker/build-push-action` steps in the workflow and `COPY`/`ADD` in a Dockerfile, so a `RUN --mount=type=bind,source=...` in a Dockerfile, or a `run: docker buildx build ...` step in the workflow, would escape it. Suggested hardening: every tracked top-level path must be covered by the filter, excluded by `.dockerignore`, or listed in a small written "does not change the image" list (README.md, LICENSE, NOTICE, docker-compose.yml, docs/ and so on, each with its reason); and the test refuses `--mount=type=bind` in the Dockerfiles and a `docker build` or `docker buildx build` command in a `run:` step. Not built now on purpose: it would fail on every new top-level file until its author classifies it, which is noisy, and the narrower guard already closes the gap that was found (a `COPY` the filter lacks). Narrowing the whole-context copy (`REVIEW.md` R-017) would remove limit 1.
 
 ### T-740 — Two follow-ups left open by the 2026-11-04 security clean-up
+- **Status:** Done 2026-11-04 — both halves, (1) and (2) below, are done (issue #346); this line was added on 2026-12-20.
 Found 2026-11-04 while closing issue #340 (draw.io 32.6.9) and Dependabot's failed `minimatch` security update. Tracked in issue #346.
 (1) **Done 2026-11-04 (issue #346): the two advisory databases now agree, and `npm audit` reports nothing.** When this was written earlier
 the same day, `minimatch` 3.1.5 under `eslint-config-next` was reported by `npm audit` (5 moderate findings, all this one copy and the plugins
@@ -2968,8 +3016,11 @@ and API), `build-web` and `tag-images` all successful. `320` runs only on an `en
   `gh release create <tag> <files>` already uploads to a draft and then publishes, so this workflow is compatible.
 
 ### T-747 — The Scout scanner is fetched ahead of the scan (issue #427)
-- **Status:** Workflow change done 2026-11-24; **open until the first build on `main` after it shows the line
-  `Using bundled binary` in each Docker Scout step, and until the upstream fault is fixed.**
+- **Status:** Partly done 2026-12-20 — step 1 below is done: in run 50422953801 of `200` (the push of `d89c288f` to
+  `main`, 2026-12-19) each Docker Scout step of `build-images` (CLI and API) and `build-web` (web and migrator) prints
+  `Using bundled binary`, after the seed step installed the pinned v1.30.0 scanner, and no "not fetched ahead" warning
+  appears. Still open: steps 2 and 3 (a pins row for each new action commit, and removing all of it once upstream
+  passes a token to its own download). Earlier status: workflow change done 2026-11-24.
 - **Why.** `docker/scout-action` downloads its scanner (a 187 MB file) each time it starts, without signing in to
   GitHub, on an allowance of 60 requests an hour that the runner's network address shares with other people's jobs.
   When the allowance is spent the download answers `403`, the job fails before anything is scanned and the commit's

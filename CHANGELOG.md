@@ -50,6 +50,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Review item R-013 is recorded as done** (`REVIEW.md`; owner decision 2026-12-18). It tracked bringing this repository
   live: the Docker Hub repository, its connection, the variables and the first publish. All of that is done and
   release `v0.9.0` is out, so the item no longer reads "Open". Documents only.
+- **`TODO.md` is brought up to date** (documents only). T-402, T-705, T-713, T-717, T-735, T-737 and T-740 are marked
+  done, and T-711, T-728 and T-747 partly done, each with what was checked: the AddOn pins engine `0.1.5` on its
+  `ENGINE_REF` line, and run 50422953801 of `200` shows every Docker Scout step green under the OIDC login and printing
+  `Using bundled binary`. T-721 now says Python 3.15, not 3.14. The "Last reviewed" line says which rows were re-read.
+
+### Fixed
+
+- **Three API handlers no longer stall the server while they wait** (`TODO.md` T-705). `POST /discovery/test-access`,
+  `POST /discovery/test-connection-aws` and `POST /discovery/start` were `async def` but made blocking cloud-library and
+  database calls, so while one of them waited, the API answered nothing else, its `/health` check included. They are
+  plain functions now, which FastAPI runs on a worker thread. Nothing a caller sends or receives changed.
+
+### Security
+
+- **A resource name can no longer put live HTML into a diagram** (`TODO.md` T-713, SEC-006; security fix). Diagram
+  labels are drawn by draw.io as HTML, and the generator escaped them only once, which the file's own XML reading
+  undoes: a resource name, tag or description from the assessed environment such as `<img src=x onerror=...>` reached
+  draw.io, and the exported pictures in the PDF report, as working markup. Labels are now escaped for HTML and then for
+  the file, so they show as the text they are; line breaks still work. Icons whose style is plain text (the AWS icons)
+  get one escape and a real line break. `tests/unit/test_diagram_engine.py` reads the generated file back to check both.
+- **The API refuses a request body over 1 MiB** (`TODO.md` T-717). It used to read and parse whatever arrived, however
+  large; only the network in front of it set a limit. A request that declares a larger size is refused at once with
+  `413` and the usual `{"detail": ...}` body, before any of it is read; a body sent without a declared size is counted
+  as the route reads it, without being held in memory first, and refused as soon as it passes the limit (a route that
+  never reads its body, such as `/health`, is answered without waiting for one). The limit is `MAX_REQUEST_BODY_BYTES` in the new
+  `apps/network-assessment-api/body_limit.py`. A caller without a valid token is still refused with `401` first. No
+  route takes an upload, and the largest body the chat handler uses is far below the limit; the web tier's chat
+  route now forwards only what that handler reads, the last 30 messages of at most 4,000 characters each
+  (`lib/chat-history.ts`, held to the API's `MAX_MESSAGES` and `MAX_MESSAGE_CHARS` by a test), so a long conversation
+  stays under the limit and the model sees exactly what it saw before.
 
 ---
 
