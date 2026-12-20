@@ -52,6 +52,7 @@ class Outcome(Enum):
     NOT_FOUND = "not_found"  # 404 — the addressed resource does not exist
     CONFLICT = "conflict"  # 409 — state precondition not met
     GONE = "gone"  # 410 — the resource existed but has expired
+    PAYLOAD_TOO_LARGE = "payload_too_large"  # 413 — the request body is over the limit
 
     # ── Server / downstream error (5xx) ───────────────────────────────────────
     NOT_IMPLEMENTED = "not_implemented"  # 501 — the phase is not wired up yet
@@ -68,6 +69,7 @@ _STATUS: dict[Outcome, int] = {
     Outcome.NOT_FOUND: 404,
     Outcome.CONFLICT: 409,
     Outcome.GONE: 410,
+    Outcome.PAYLOAD_TOO_LARGE: 413,
     Outcome.NOT_IMPLEMENTED: 501,
     Outcome.DOWNSTREAM_ERROR: 502,
     Outcome.NOT_CONFIGURED: 503,

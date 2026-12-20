@@ -422,6 +422,65 @@ def test_labels_use_escaped_line_breaks():
     minidom.parseString(xml)  # must stay well-formed
 
 
+HOSTILE_NAME = "<img src=x onerror=alert(1)>"
+
+
+def _cell_values(xml: str) -> list[str]:
+    """The `value` attribute of every vertex, as draw.io reads it after XML parsing."""
+    from defusedxml import ElementTree
+
+    root = ElementTree.fromstring(xml)
+    return [cell.get("value", "") for cell in root.iter("mxCell") if cell.get("vertex") == "1"]
+
+
+def test_hostile_resource_name_reaches_drawio_as_text_not_html():
+    """T-713 / SEC-006: an html=1 label must hold HTML-escaped text once parsed.
+
+    draw.io renders the parsed attribute as HTML, so a single escape (undone by
+    the XML parser) would hand it a live <img onerror=...> tag.
+    """
+    sub = _sub_with_services()
+    sub.vnets[0].name = HOSTILE_NAME
+    sub.vnets[0].subnets[0].name = HOSTILE_NAME + "\" & 'quoted'"
+    xml = generate_vnet_topology(sub)
+
+    values = _cell_values(xml)
+    hostile = [v for v in values if "onerror" in v]
+    assert len(hostile) >= 2, values
+    for value in hostile:
+        assert "&lt;img" in value
+        assert "<img" not in value
+    assert any("&amp;" in v and "&quot;" in v for v in hostile)
+
+
+def test_multi_line_label_still_reaches_drawio_as_a_line_break():
+    """The newline in a label is the one piece of markup that must stay live."""
+    values = _cell_values(generate_vnet_topology(_sub_with_services()))
+    vnet = next(v for v in values if v.startswith("vnet-hub"))
+    assert "<br>" in vnet
+    assert "&lt;br&gt;" not in vnet
+
+
+def test_plain_text_style_label_is_escaped_once_with_a_real_newline():
+    """A style without html=1 shows the value as text: one escape, newline as "&#xa;"."""
+    from network_assessment.diagram_engine.drawio_generator import _cell_value
+
+    style = "shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.nat_gateway;"
+    written = _cell_value(HOSTILE_NAME + "\n10.0.0.1", style)
+    assert written == "&lt;img src=x onerror=alert(1)&gt;&#xa;10.0.0.1"
+    values = _cell_values(
+        f'<mxfile><mxCell id="a" vertex="1" value="{written}" style="{style}"/></mxfile>'
+    )
+    assert values == [HOSTILE_NAME + "\n10.0.0.1"]
+
+
+def test_context_diagram_escapes_hostile_names_like_every_other_label():
+    from network_assessment.diagram_engine.c4_layering import build_context_xml
+
+    values = _cell_values(build_context_xml(HOSTILE_NAME, [HOSTILE_NAME]))
+    assert values == ["&lt;img src=x onerror=alert(1)&gt;"] * 2
+
+
 def test_service_band_summarises_overflow_instead_of_drawing_every_icon():
     from network_assessment.core.topology.azure import AzurePrivateEndpoint
     from network_assessment.diagram_engine.drawio_generator import MAX_ICONS_PER_TYPE

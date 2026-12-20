@@ -57,7 +57,6 @@ def build_context_xml(system_label: str, child_labels: list[str]) -> str:
         _cell_id,
         _container_cell,
         _edge_cell,
-        _safe,
         _wrap_diagram,
     )
 
@@ -65,7 +64,7 @@ def build_context_xml(system_label: str, child_labels: list[str]) -> str:
     sys_id = _cell_id()
     cells += _container_cell(
         sys_id,
-        _safe(system_label),
+        system_label,
         500,
         80,
         260,
@@ -88,7 +87,7 @@ def build_context_xml(system_label: str, child_labels: list[str]) -> str:
         child_id = _cell_id()
         cells += _container_cell(
             child_id,
-            _safe(label),
+            label,
             cx,
             cy,
             box_w,
