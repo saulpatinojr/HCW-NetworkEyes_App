@@ -2582,7 +2582,7 @@ remove the ignore, and check the grid in the browser (sorting, grouping, scrolli
 cover behaviour.
 
 ### T-735 — Note for deployers: the draw.io route is now protected
-- **Status:** Done 2026-12-20 — the note is in `CHANGELOG.md` (line 204, "The draw.io MCP route now needs the internal
+- **Status:** Done 2026-12-20 — the note is in `CHANGELOG.md` (the entry "The draw.io MCP route now needs the internal
   bearer"), which is all this repository can do for other people's deployments.
 Since ticket #245 the route `/api/drawio-mcp/*` on the web container answers `401` without `Authorization: Bearer <NETWORK_ASSESSMENT_API_TOKEN>`, and the
 Python draw.io client sends that header from its own `NETWORK_ASSESSMENT_API_TOKEN`. No new setting exists, so nothing in a deployment has to change

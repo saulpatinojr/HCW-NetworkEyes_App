@@ -27,6 +27,8 @@ import json
 from collections.abc import Awaitable, Callable, MutableMapping
 from typing import Any
 
+from starlette.requests import ClientDisconnect
+
 from network_assessment.api_status import Outcome, status_for
 
 Scope = MutableMapping[str, Any]
@@ -71,8 +73,11 @@ class RequestBodyLimitMiddleware:
             message = await receive()
             if message["type"] == "http.disconnect":
                 # The caller went away before the body was complete: there is
-                # nobody to answer and nothing for the application to do.
-                return
+                # nobody to answer and nothing for the application to do. Raise
+                # what Starlette raises when a request read meets a disconnect, so
+                # an outer BaseHTTPMiddleware sees a disconnect, not a missing
+                # response (which it would log and answer with a 500).
+                raise ClientDisconnect()
             body = message.get("body", b"")
             received += len(body)
             if received > self.max_bytes:

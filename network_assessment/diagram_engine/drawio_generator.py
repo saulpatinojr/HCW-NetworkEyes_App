@@ -308,7 +308,7 @@ def _child_cell(  # noqa: PLR0913
 def _edge_cell(src: str, tgt: str, label: str = "") -> str:
     eid = _cell_id()
     return (
-        f'<mxCell id="{eid}" value="{_safe(label)}" style="{STYLE_EDGE}" '
+        f'<mxCell id="{eid}" value="{_cell_value(label, STYLE_EDGE)}" style="{STYLE_EDGE}" '
         f'edge="1" source="{src}" target="{tgt}" parent="1">'
         f'<mxGeometry relative="1" as="geometry"/>'
         f"</mxCell>\n"

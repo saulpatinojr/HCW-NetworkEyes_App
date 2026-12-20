@@ -481,6 +481,19 @@ def test_context_diagram_escapes_hostile_names_like_every_other_label():
     assert values == ["&lt;img src=x onerror=alert(1)&gt;"] * 2
 
 
+def test_edge_label_is_plain_text_escaped_once_with_a_real_newline():
+    """Edges have no html=1, so a hostile peering name is text after one escape."""
+    from defusedxml import ElementTree
+
+    from network_assessment.diagram_engine.drawio_generator import STYLE_EDGE, _edge_cell
+
+    assert "html=1" not in STYLE_EDGE.split(";")
+    cell = _edge_cell("a", "b", HOSTILE_NAME + "\npeering")
+    edge = ElementTree.fromstring(f"<root>{cell}</root>").find("mxCell")
+    assert edge.get("value") == HOSTILE_NAME + "\npeering"
+    assert "<img" not in cell
+
+
 def test_service_band_summarises_overflow_instead_of_drawing_every_icon():
     from network_assessment.core.topology.azure import AzurePrivateEndpoint
     from network_assessment.diagram_engine.drawio_generator import MAX_ICONS_PER_TYPE

@@ -162,8 +162,10 @@ def test_body_at_the_limit_reaches_the_app_unchanged(body_limit):
 def test_disconnect_before_the_body_ends_calls_nothing(body_limit):
     inner = _EchoApp()
     mw = body_limit.RequestBodyLimitMiddleware(inner, max_bytes=10)
-    sent, _ = _run(mw, _scope(), [{"type": "http.request", "body": b"ab", "more_body": True}])
-    assert sent == []
+    from starlette.requests import ClientDisconnect
+
+    with pytest.raises(ClientDisconnect):
+        _run(mw, _scope(), [{"type": "http.request", "body": b"ab", "more_body": True}])
     assert inner.called is False
 
 
