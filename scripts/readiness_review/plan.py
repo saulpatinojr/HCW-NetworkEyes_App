@@ -2,31 +2,31 @@
 
 This module is the top of the review pipeline's CONSOLIDATE stage (design
 "Consolidation, Deduplication, and Escalation"). Where each per-area emitter in
-:mod:`network_assessment.review.areas` produces that area's raw :class:`~network_assessment.review.model.Finding`
+:mod:`readiness_review.areas` produces that area's raw :class:`~readiness_review.model.Finding`
 records, :func:`build_remediation_plan` gathers *every* area's findings, routes
-each one through the scope gate (:func:`~network_assessment.review.blockers.gate_finding`) so
+each one through the scope gate (:func:`~readiness_review.blockers.gate_finding`) so
 blocker-owned findings are classified as ``Escalation_Record`` entries, and folds
-the whole set into one severity-ordered :class:`~network_assessment.review.model.RemediationPlan`.
+the whole set into one severity-ordered :class:`~readiness_review.model.RemediationPlan`.
 
 The flow is deliberately two-stage so both load-bearing behaviours are honoured:
 
   * **Scope gate first (Requirement 10).** Each raw finding is passed through
-    :func:`~network_assessment.review.blockers.gate_finding` against the ``REVIEW.md`` blockers.
+    :func:`~readiness_review.blockers.gate_finding` against the ``REVIEW.md`` blockers.
     A finding whose owning blocker is not closed becomes an escalation carrying
     its ``blocker_id``; a finding with no owning blocker (or a closed one) becomes
     a fixable entry. This classifies escalations *before* consolidation, so the
     consumers of the blockers that still gate a subject here (today R-005) are marked as escalations.
   * **Consolidate second (Requirements 1.4, 1.5).** The gated entries are fed
-    into :func:`~network_assessment.review.consolidate.consolidate`, which merges entries sharing
+    into :func:`~readiness_review.consolidate.consolidate`, which merges entries sharing
     a ``dedup_key`` (``referenced_areas``/``subjects`` unions, ``severity`` max)
     and orders the plan by severity descending. Because ``consolidate`` accepts
-    :class:`~network_assessment.review.model.PlanEntry` records as well as raw findings, feeding
+    :class:`~readiness_review.model.PlanEntry` records as well as raw findings, feeding
     it the gated entries preserves the escalation classification through the merge.
 
 Every area emitter listed in :data:`AREA_EMITTERS` contributes, so the plan
 reflects the full audit — every area's audit findings, verification records,
 and escalations. The two Terraform areas are represented by the relocation
-records in :mod:`network_assessment.review.areas.terraform_relocated`: the deployment layer
+records in :mod:`readiness_review.areas.terraform_relocated`: the deployment layer
 left this repository (``TODO.md`` T-504) and its findings and gated escalations are
 not tracked here.
 """
@@ -37,7 +37,7 @@ import re
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
-from network_assessment.review.areas import (
+from readiness_review.areas import (
     app_typescript_findings,
     app_typescript_verify_findings,
     cicd_findings,
@@ -53,9 +53,9 @@ from network_assessment.review.areas import (
     security_secrets_findings,
     terraform_relocated_findings,
 )
-from network_assessment.review.blockers import Blocker, gate_finding, load_blockers
-from network_assessment.review.consolidate import consolidate
-from network_assessment.review.model import Finding, PlanEntry, RemediationPlan
+from readiness_review.blockers import Blocker, gate_finding, load_blockers
+from readiness_review.consolidate import consolidate
+from readiness_review.model import Finding, PlanEntry, RemediationPlan
 
 __all__ = [
     "AREA_EMITTERS",
@@ -141,13 +141,13 @@ def build_remediation_plan(
     """Consolidate every area's findings into the single ``Remediation_Plan``.
 
     The consolidation entry point for spec task 14.1. Gathers each area's
-    :class:`~network_assessment.review.model.Finding` records (from :func:`collect_findings`
+    :class:`~readiness_review.model.Finding` records (from :func:`collect_findings`
     unless an explicit ``findings`` iterable is supplied), routes every finding
-    through the scope gate (:func:`~network_assessment.review.blockers.gate_finding`) so a
+    through the scope gate (:func:`~readiness_review.blockers.gate_finding`) so a
     blocker-owned finding is classified as an ``Escalation_Record`` carrying its
     ``blocker_id`` while a non-gated finding stays fixable, and folds the gated
-    entries into one severity-ordered :class:`~network_assessment.review.model.RemediationPlan`
-    via :func:`~network_assessment.review.consolidate.consolidate`.
+    entries into one severity-ordered :class:`~readiness_review.model.RemediationPlan`
+    via :func:`~readiness_review.consolidate.consolidate`.
 
     :param review_path: path to ``REVIEW.md`` for the blocker model; defaults to
         the repository copy alongside the ``network_assessment`` package.
@@ -169,7 +169,7 @@ def escalation_summary(
 ) -> dict[str, list[PlanEntry]]:
     """Group a plan's escalation entries by their owning ``blocker_id``.
 
-    The wiring view for spec task 14.3: every :class:`~network_assessment.review.model.PlanEntry`
+    The wiring view for spec task 14.3: every :class:`~readiness_review.model.PlanEntry`
     marked ``is_escalation`` is bucketed under the ``R-0NN`` id it carries, so a
     caller can see exactly which blockers own escalations and which entries each
     blocker gates. Fixable entries are excluded — by construction they never

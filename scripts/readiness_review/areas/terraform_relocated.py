@@ -8,7 +8,7 @@ repository's review. The gated escalations the Terraform carried (AWS account,
 state backend, OIDC role, certificates, Bedrock opt-in, runtime secrets; the
 Azure live-acceptance sign-off) are not tracked here.
 
-The two areas stay in :data:`~network_assessment.review.model.AREAS` — the closed set is part
+The two areas stay in :data:`~readiness_review.model.AREAS` — the closed set is part
 of the design — so each is represented in the consolidated plan by exactly one
 ``INFORMATIONAL`` record stating where its review now happens. Nothing here
 reads a path; there is no Terraform in this repository to read.
@@ -16,7 +16,7 @@ reads a path; there is no Terraform in this repository to read.
 
 from __future__ import annotations
 
-from network_assessment.review.model import Finding, Severity
+from readiness_review.model import Finding, Severity
 
 #: Subject prefixes of the two records. They name the deployment layer, not a repository: this repository does
 #: not depend on, call or mirror to any repository that deploys its images.

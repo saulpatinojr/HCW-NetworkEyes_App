@@ -32,7 +32,7 @@ These records are consumed by the consolidation step (spec task 14.1).
 
 from __future__ import annotations
 
-from network_assessment.review.model import Finding, Severity
+from readiness_review.model import Finding, Severity
 
 _AREA = "cicd"
 
@@ -201,7 +201,7 @@ def cicd_verify_findings() -> list[Finding]:
     """Return the Requirement 5.1 CI/CD verification records (spec task 9.5).
 
     Kept separate from the 9.1 audit findings (:func:`cicd_findings`) and the
-    9.3 SHA-pin/escalation records (:mod:`network_assessment.review.areas.cicd_shapin`) so the
+    9.3 SHA-pin/escalation records (:mod:`readiness_review.areas.cicd_shapin`) so the
     ``actionlint`` + YAML-parse verification is attributable to this task and
     does not double-count. Two records:
 

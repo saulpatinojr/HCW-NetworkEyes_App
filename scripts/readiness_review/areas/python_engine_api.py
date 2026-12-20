@@ -35,7 +35,7 @@ These records are consumed by the consolidation step (spec task 14.1).
 
 from __future__ import annotations
 
-from network_assessment.review.model import Finding, Severity
+from readiness_review.model import Finding, Severity
 
 _AREA = "python-engine-api"
 

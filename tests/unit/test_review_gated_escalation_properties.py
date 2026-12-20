@@ -18,7 +18,7 @@ from __future__ import annotations
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from network_assessment.review import (
+from readiness_review import (
     AREAS,
     Blocker,
     BlockerStatus,

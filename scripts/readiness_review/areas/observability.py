@@ -71,7 +71,7 @@ scope gate (spec task 2.1 / 14.3).
 
 from __future__ import annotations
 
-from network_assessment.review.model import Finding, Severity
+from readiness_review.model import Finding, Severity
 
 _AREA = "observability"
 

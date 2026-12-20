@@ -6,7 +6,7 @@ that belongs to a named owner outside the engineering task itself.
 
 Anything an engineer can solve without external input belongs in [`TODO.md`](TODO.md), not here.
 
-**Last reviewed:** 2026-10-25
+**Last reviewed:** 2026-12-20 (the owner's decisions of that day on R-012, R-017, R-018, R-026 step 3, R-028, R-031 and R-032)
 
 | ID | Blocker | Owner | Status |
 |---|---|---|---|
@@ -21,25 +21,25 @@ Anything an engineer can solve without external input belongs in [`TODO.md`](TOD
 | [R-009](#r-009--github-wiki-write-access-for-documentation-migration) | GitHub Wiki write access to publish prepared pages | Repository owner | Superseded 2026-10-27 — the wiki is deleted and long-form documentation goes in `docs/` (R-031); nothing is left to publish |
 | [R-010](#r-010--the-dev-environment-has-no-protection-against-out-of-band-deletion) | Dev environment deleted out of band; no protection against a repeat | Azure subscription owner | Not tracked here — left this repository on 2026-09-15 (`TODO.md` T-507) |
 | [R-011](#r-011--security-review-of-the-bring-your-own-ai-key-path-and-provider-egress) | Security review: bring-your-own AI key handling + firewall egress (outbound traffic) to Anthropic/OpenAI | Security | Half done 2026-12-18 — the application half is reviewed and its findings fixed; the firewall (egress) half is open and cannot be reviewed from this repository |
-| [R-012](#r-012--token-for-a-shared-project-board) | Token type for a shared project board (PAT vs GitHub App / organization) | Repository owner | Open — not blocking |
+| [R-012](#r-012--token-for-a-shared-project-board) | Token type for a shared project board (PAT vs GitHub App / organization) | Repository owner | Withdrawn 2026-12-20 (owner decision) — no project-board token and no move to an organisation; `TODO.md` T-505 is withdrawn with it |
 | [R-013](#r-013--bring-this-repository-live-the-docker-hub-repository-its-oidc-connection-and-the-first-publish) | Bring this repository live: the Docker Hub repository, its OIDC connection, the variables and the first publish | Repository owner | Decided 2026-12-18 — done: every step is complete, images are published and release `v0.9.0` is out (T-728) |
 | [R-014](#r-014--move-the-wiki-and-delete-the-original-repository) | Move the Wiki, then delete the original repository | Repository owner | Superseded 2026-10-11 — this repository (the renamed original) is the product and is not deleted; the Wiki was to move here (R-023, itself superseded 2026-10-27 by R-031) |
 | [R-015](#r-015--decide-the-customer-facing-appliance-repository-names) | Decide the customer-facing appliance repository names | Repository owner | Withdrawn 2026-10-25 — not this repository's decision |
 | [R-016](#r-016--retire-appsnetwork-assessment-worker-and-its-image-and-service) | Retire `apps/network-assessment-worker` — placeholder that runs as an always-on service in a deployment | Repository owner | Decided 2026-10-27 — retire; implemented in this repository (dropping the service from a deployment is the deployer's step, `TODO.md` T-738) |
-| [R-017](#r-017--stop-publishing-the-cli-image-on-every-push) | Stop building/publishing the CLI image `sha-<7>` (nothing in this repository pulls it except the release) | Repository owner | Open — not blocking |
-| [R-018](#r-018--remove-network_assessmentreview-from-the-shipped-package) | Move `network_assessment/review/**` out of the shipped package and API image | Repository owner | Open — not blocking |
+| [R-017](#r-017--stop-publishing-the-cli-image-on-every-push) | Stop building/publishing the CLI image `sha-<7>` (nothing in this repository pulls it except the release) | Repository owner | Decided 2026-12-20 (owner decision) — keep publishing it, with a fenced build context; implemented (the last stage copies `network_assessment/` only) |
+| [R-018](#r-018--remove-network_assessmentreview-from-the-shipped-package) | Move `network_assessment/review/**` out of the shipped package and API image | Repository owner | Decided 2026-12-20 (owner decision) — moved to `scripts/readiness_review/`; implemented |
 | [R-019](#r-019--diagram-editor-sends-network-topology-to-embeddiagramsnet) | Diagram editor posts network topology XML to public `embed.diagrams.net`; no offline path | Product owner / Security | Decided 2026-10-25 — self-host; implemented (ticket #248) |
 | [R-020](#r-020--aeonik-font-licence-and-oci-licence-label) | Aeonik typeface licence coverage; OCI label `Proprietary` vs Apache-2.0 `LICENSE` | Legal / brand | Resolved 2026-10-25 — licence label decided (Apache-2.0, done); font: resolved by owner statement that no separate licence is required, no licence file claimed |
 | [R-021](#r-021--byo-api-mode-scope-for-10) | Ship 1.0 `saas`-only or complete R-011 first | Product owner / Security | Open — the application review is done and fixed (2026-12-18); the egress review (R-011) is what remains before `byo-api` ships in 1.0 |
 | [R-022](#r-022--version-100-release-identity) | Version 1.0.0 identity: withdrawn `[1.0.0]` heading, version strings, first tag | Repository owner | Decided 2026-12-18 — the release to tag now is `v0.9.0`; `1.0.0` waits for the Critical and High findings. Version strings and heading done; `v0.9.0` was released on 2026-12-18 (`TODO.md` T-728) |
 | [R-025](#r-025--the-drawio-mcp-route-is-internal-only) | Is `/api/drawio-mcp` public or internal only? | Repository owner | Decided 2026-10-24 — internal only; implemented (ticket #245) |
-| [R-026](#r-026--owner-steps-after-the-governance-and-ci-hygiene-change) | Add three new checks to the `Protect main` ruleset; confirm private vulnerability reporting; the `370` token | Repository owner | Step 1 done; steps 2 and 3 open (tickets #247, #252, #253) |
+| [R-026](#r-026--owner-steps-after-the-governance-and-ci-hygiene-change) | Add three new checks to the `Protect main` ruleset; confirm private vulnerability reporting; the `370` token | Repository owner | Step 1 done; step 3 decided 2026-12-20 (owner decision: keep the `370` token); step 2 open (tickets #247, #252, #253) |
 | [R-027](#r-027--remove-the-orphaned-cloud-trust-entries-of-the-earlier-repository-name) | Remove the cloud trust entries (Azure federated credentials, AWS role trust) that name this repository by its earlier name | Repository owner / cloud account owners | Open — not blocking |
-| [R-028](#r-028--should-the-default-model-ids-of-the-bring-your-own-engines-follow-the-vendors-current-models) | Should the default model ids of the bring-your-own engines follow the vendors' current models? | Product owner | Open — not blocking |
+| [R-028](#r-028--should-the-default-model-ids-of-the-bring-your-own-engines-follow-the-vendors-current-models) | Should the default model ids of the bring-your-own engines follow the vendors' current models? | Product owner | Decided 2026-12-20 (owner decision) — keep the defaults until a vendor announces a retirement date |
 | [R-029](#r-029--the-appliance-and-core-repositories-are-out-of-board-scope) | The two appliance repositories and the earlier core repository (the other owner's, named on ticket #249): their state, and whether they belong on the HCW Field Applications board | Repository owner | Decided 2026-10-25 — out of board scope; nothing is written there |
 | [R-030](#r-030--name-the-copyright-holder) | Name the copyright holder of the code in this repository | Repository owner | Decided 2026-10-26 — Hybrid Cloud Works (owner's statement); the name NetworkEyes was added to `NOTICE` on 2026-10-27 (owner's answer `names yes`), and the owner confirmed the logo exclusion (answer `logo ok`); nothing is open (see R-030) |
-| [R-031](#r-031--where-long-form-documentation-lives-now) | Decide where long-form documentation lives now that the GitHub Wiki is deleted | Repository owner | Decided 2026-10-27 — a `docs/` folder (owner's answer `docs-folder`), implemented; nothing further is open here (which old pages come back is R-032) |
-| [R-032](#r-032--which-of-the-old-wiki-pages-come-back-into-docs) | Choose which of the deleted wiki's pages are restored into `docs/` | Repository owner | Open — not blocking |
+| [R-031](#r-031--where-long-form-documentation-lives-now) | Decide where long-form documentation lives now that the GitHub Wiki is deleted | Repository owner | Decision changed 2026-12-20 (owner decision) — long-form documentation is written on the HCW documentation site (docs.hybridcloudworks.com), not in this repository; implemented. (The `docs/` folder chosen on 2026-10-27 holds no documents any more.) |
+| [R-032](#r-032--which-of-the-old-wiki-pages-come-back-into-docs) | Choose which of the deleted wiki's pages are restored into `docs/` | Repository owner | Superseded 2026-12-20 (owner decision) — nothing is restored; a page is written on the HCW documentation site when it is needed (R-031) |
 
 ---
 
@@ -597,6 +597,11 @@ repository.
 
 ## R-012 — Token for a shared project board
 
+> **Withdrawn 2026-12-20 (owner decision).** The owner chose neither option: no personal access token for a project
+> board is created, and the repositories are not moved under an organisation. `TODO.md` T-505 (the `add-to-project`
+> workflow) is withdrawn with it. Work stays visible per repository, which is what the "impact" line below already
+> said would happen. The rest of this entry is kept as history.
+
 **Problem**
 `TODO.md` → T-505 wants one GitHub Project (v2) holding this repository's issues and pull requests, populated
 automatically by an `add-to-project` workflow. User-owned Projects v2 are **not** reachable with a GitHub App
@@ -771,6 +776,27 @@ Extra build time and scan noise on every push; repository-internal documents in 
 **References**
 - v1.0 review findings IMG-006, IMG-007, ARCH-102, PROD-004
 
+**Decision (owner, 2026-12-20):** keep publishing the CLI image, and fence its build context. Tags and names do not
+change (image contract item 1 in `CLAUDE.md`), so a release still gives the CLI image its plain `<version>` tag.
+
+**What was done:** the last stage of the root `Dockerfile` copied the whole build context (`COPY . .`). It now copies
+only `network_assessment/` into `/app`, the same folder the API image copies. The CLI itself runs from the package
+installed under `/usr/local`; the folder stays in `/app` because `ModuleRunner` reads the module manifests from the
+relative path `network_assessment/modules/*/module.yaml`. The installed package did not carry its data files; that
+was fixed in the same pull request (`TODO.md` T-748). The licence texts are in the installed package's metadata. Checked against the tree on
+2026-12-20: the old copy did not ship `TODO.md`, `REVIEW.md`, `CHANGELOG.md`, `REFACTOR_APP.md`, `tests/` or
+`.github/` any more (`.dockerignore` already left out root Markdown other than `README.md`, `tests/` and `.github/`),
+but it did ship `README.md`, `scripts/` (with the review tooling of R-018), `docs/`, `apps/` (the web and API source),
+`packages/` (a second copy of the engine source), `docker-compose.yml`, `uv.lock` and the repository settings files.
+None of those is in the image now. `tests/security/test_lab_boundary.py` fails if a whole-context copy comes back,
+and `tests/security/test_image_build_trigger_covers_copies.py` no longer needs its one exception, so it now checks
+every input of every image (which also removes limit 1 of `TODO.md` T-739). Not checked here: a Docker build, because no
+Docker engine runs where this was written. On the pull request only the CI job `Docker Build Smoke Test` builds the
+CLI stage, and it runs the command's `--help`, so it proves the image builds and starts, not that a report or diagram
+run works inside it (`Image Scan (Trivy)` builds the web images and `Lab Boundary Image` builds the lab target).
+
+**Status:** Decided 2026-12-20 (owner decision); implemented.
+
 ## R-018 — Remove `network_assessment/review/**` from the shipped package
 
 **Problem**
@@ -790,6 +816,19 @@ Larger images and slower CI; no user impact.
 
 **References**
 - v1.0 review findings ARCH-104, PY-014
+
+**Decision (owner, 2026-12-20):** move it out of the shipped package.
+
+**What was done:** the review engine now lives in `scripts/readiness_review/` and is imported as `readiness_review`
+(`pythonpath = ["scripts"]` in the pytest settings of `pyproject.toml`). Its 27 test files stay in `tests/unit/` with
+the new import. Nothing in `apps/` or `network_assessment/` imported it (checked with `grep` on 2026-12-20), so no
+product code changed. The `network_assessment` wheel no longer contains it (the package list is
+`network_assessment*` under `[tool.setuptools.packages.find]`, and the folder is no longer under `network_assessment/`),
+so neither the API image nor the CLI image installs it, and with R-017 neither copies `scripts/` either. It still runs
+in CI with the other unit tests, so the CI time it costs is unchanged; making it a separate, optional job would be a
+change of its own.
+
+**Status:** Decided 2026-12-20 (owner decision); implemented.
 
 ## R-019 — Diagram editor sends network topology to `embed.diagrams.net`
 
@@ -1034,9 +1073,9 @@ A user cannot tell what "1.0" they run; a new `[1.0.0]` heading would collide.
 - **What changed:** the pull request for tickets #247, #252 and #253 added `.github/SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `PULL_REQUEST_TEMPLATE.md`, three issue forms, and three jobs in `300-test-codebase.yml`. It did not change a repository setting, the ruleset, a secret or a variable.
 - **Step 1 — make the new checks required (ruleset). Done:** a read-back of the live ruleset on 2026-10-25 (<https://github.com/saulpatinojr/HCW-NetworkEyes_App/rules/25778319>) lists `Dockerfile Lint (hadolint)`, `Workflow Lint (actionlint)`, `Dependency Review` and `Image Scan (Trivy)` among its required checks. The original instruction follows for the record. Open <https://github.com/saulpatinojr/HCW-NetworkEyes_App/settings/rules>, choose `Protect main`, find `Require status checks to pass`, and add these three, exactly as written, keeping the seven that are already there: `Dockerfile Lint (hadolint)`, `Workflow Lint (actionlint)`, `Dependency Review`. Add them only after the pull request has merged and each has run once, otherwise GitHub offers no name to pick. `Dependency Review` is skipped on a push or a manual run and counts as passed there.
 - **Step 2 — confirm private vulnerability reporting.** A read-only check on 2026-10-25 returned `enabled: true`. Open <https://github.com/saulpatinojr/HCW-NetworkEyes_App/security> and confirm that `Report a vulnerability` is shown; `.github/SECURITY.md` sends reporters there.
-- **Step 3 — the `370` registry token (ticket #252, unchanged).** `370-registry-cleanup.yml` still uses the personal access token `DOCKERHUB_PERSONAL_TOKEN`; Docker Hub's OIDC connection does not replace it for deleting tags. The decision to keep it or to change how tags are removed is still open.
+- **Step 3 — the `370` registry token (ticket #252). Decided 2026-12-20 (owner decision): keep it.** `370-registry-cleanup.yml` keeps using the personal access token `DOCKERHUB_PERSONAL_TOKEN` (with the repository variable `DOCKERHUB_PERSONAL_USERNAME`); Docker Hub's OIDC connection does not replace it for deleting tags, because the Hub API refuses organisation tokens for tag management (the header of `370` records the three refusals). Nothing changes in the workflow. The token's row in the website repository's credential register, which gives it a renewal reminder, is checked separately from this change.
 - **Raised:** 2026-10-25.
-- **Status:** Open
+- **Status:** Step 1 done; step 3 decided 2026-12-20 (keep the token); step 2 (confirm private vulnerability reporting) is still the owner's to confirm.
 
 ## R-027 — Remove the orphaned cloud trust entries of the earlier repository name
 
@@ -1054,8 +1093,9 @@ A user cannot tell what "1.0" they run; a new `[1.0.0]` heading would collide.
 - **Recommendation:** keep the defaults until Anthropic or OpenAI announces a retirement date for them, because users who set no override would otherwise see answers change on the day of an upgrade.
 - **How to answer:** reply "keep" or "move to current" on the issue or pull request that links this entry. If "move", an engineer changes the constants in both files together (they are pinned by one shared vector table, see `CLAUDE.md`, "AI engine rules") and updates `.env.example`.
 - **Impact if unresolved:** none today; a retirement notice from either vendor would turn it into an urgent change.
-- **Raised:** 2026-10-25.
-- **Status:** Open — not blocking
+- **Decision (owner, 2026-12-20):** keep the defaults until Anthropic or OpenAI announces a retirement date for them (the recommendation above). Nothing changes in the code. When a vendor announces a retirement date, the change is an engineering task: the constants in both files move together, with `.env.example`.
+- **Raised:** 2026-10-25. **Decided:** 2026-12-20.
+- **Status:** Decided 2026-12-20 (owner decision) — keep the defaults.
 
 ## R-029 — The appliance and core repositories are out of board scope
 
@@ -1085,10 +1125,17 @@ A user cannot tell what "1.0" they run; a new `[1.0.0]` heading would collide.
 - **What was closed with the decision:** the items that still described publishing to the wiki. R-009 and R-023 are superseded, R-014 (whose surviving part was the wiki move) is superseded again, `TODO.md` T-103, T-601 and T-602 are withdrawn, and the review area `network_assessment/review/areas/documentation.py` no longer records a wiki-publication escalation (it was owned by R-009) or an open task for T-103; its other findings were reworded to the new model.
 - **What follows:** which of the old wiki pages come back into `docs/` is a separate choice of the owner, recorded as R-032. Nothing was imported.
 - **Options considered.** (1) A `docs/` folder in the repository, with the validator changed to allow it: **chosen** (the documents are versioned with the code and reviewed in pull requests, and the validator already lists what is allowed). (2) Keep only the root documents and fold the few facts that are still needed into them (the settings reference is already `.env.example`). (3) Another wiki or a documentation site.
-- **Raised:** 2026-10-27. **Decided:** 2026-10-27.
-- **Status:** Decided 2026-10-27; nothing further is open here.
+- **Decision changed (owner, 2026-12-20).** In the owner's words: "the wiki does not exist anymore and /docs should not [hold] documentation; update https://docs.hybridcloudworks.com/". So long-form documentation is no longer written in this repository at all. It goes on the HCW documentation site, <https://docs.hybridcloudworks.com/>, which is built from the `docs/` folder of the website repository `saulpatinojr/HCW-HybridCloudWorks`. This is option 3 of the list above. The 2026-10-27 text above is kept as history.
+- **What now applies (since 2026-12-20):** `scripts/validate_documentation_model.py` refuses a document file in `docs/` like one anywhere else, and its failure message names the documentation site. The rules for the root documents and for `.github/` are unchanged. `docs/README.md`, the folder's index, was removed, because it was itself a document and the folder holds no pages. `docs/roles/network-assessment-bgp-reader.json` stays where it is: it is a role definition, not documentation, the validator never looked at files that are not documents, and the help screen, `.env.example`, the module manifest and `tests/unit/test_role_docs.py` name that path. The *Documentation map* of `README.md`, the `CLAUDE.md` and `.github/CONTRIBUTING.md` bullets, `tests/unit/test_guardrail_scripts.py` and `tests/unit/test_documentation_model_statement.py` were changed with it. R-032 is superseded.
+- **Raised:** 2026-10-27. **Decided:** 2026-10-27. **Decision changed:** 2026-12-20.
+- **Status:** Decision changed 2026-12-20 (owner decision): long-form documentation is written on the HCW documentation site; implemented. Nothing further is open here.
 
 ## R-032 — Which of the old wiki pages come back into `docs/`
+
+> **Superseded 2026-12-20 (owner decision, R-031).** `docs/` holds no documents any more, so there is nothing to
+> restore into it, and nothing from the old wiki copy is restored anywhere. When a page is needed, it is written on the
+> HCW documentation site (<https://docs.hybridcloudworks.com/>). `TODO.md` T-304 and T-401 keep their text, as the
+> `none` answer below described. The rest of this entry is kept as history.
 
 - **Problem:** the wiki was deleted on 2026-10-27 and `docs/` now exists to hold long-form documentation (R-031), but it holds no page. The old wiki had architecture pages, the Secrets Reference, the Deployment Guide, the Workflows Guide, the ADRs and the runbooks. The owner holds a downloaded copy and a mirror of the wiki's history, both made before the deletion; nothing from them is in this repository.
 - **Why it needs an owner:** only the owner has the copy to read and knows which pages are still wanted. An engineer cannot choose from page names: some pages describe deploying an environment, which is not this repository's job any more (`CLAUDE.md`), and a restored page that is out of date is worse than a missing one.
@@ -1098,4 +1145,4 @@ A user cannot tell what "1.0" they run; a new `[1.0.0]` heading would collide.
 - **After the answer:** for `all` or `subset`, an engineer adds the pages under `docs/`, and may then replace the inline runbook text in `TODO.md` T-304 and T-401 (today the only copy of it in the repository) with a link to the page that carries it. For `none`, `TODO.md` T-304 and T-401 keep their text.
 - **Impact if unresolved:** none today. `docs/` stays without pages, and the facts stay where they are.
 - **Raised:** 2026-10-27.
-- **Status:** Open — not blocking.
+- **Status:** Superseded 2026-12-20 (owner decision) — nothing is restored; pages are written on the documentation site when needed.

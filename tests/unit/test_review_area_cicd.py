@@ -12,9 +12,9 @@ with the deployment layer (TODO.md T-504) and are reviewed in the appliances.
 
 from pathlib import Path
 
-from network_assessment.review import AREAS, Severity, consolidate
-from network_assessment.review.areas import cicd_findings, cicd_verify_findings
-from network_assessment.review.areas.cicd import (
+from readiness_review import AREAS, Severity, consolidate
+from readiness_review.areas import cicd_findings, cicd_verify_findings
+from readiness_review.areas.cicd import (
     GITHUB_HOSTED_RUNNER,
     GITHUB_HOSTED_WORKFLOWS,
     SELF_HOSTED_ONLY_WORKFLOWS,

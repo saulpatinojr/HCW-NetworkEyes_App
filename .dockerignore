@@ -1,4 +1,8 @@
 # .dockerignore — keep image lean and prevent secrets leaking into build context
+#
+# Since 2026-12-20 (REVIEW.md R-017) no Dockerfile copies the whole build context: every COPY names its paths. This
+# file stays as a second fence, so a stray file in a developer tree (a .env, a cache, node_modules) never reaches the
+# build context of a local build.
 
 # Python artifacts
 __pycache__/
@@ -9,7 +13,7 @@ htmlcov/
 .coverage
 coverage.xml
 
-# setuptools build output — would otherwise be shipped by the root Dockerfile's `COPY . .`
+# setuptools build output — the root Dockerfile shipped it while its last stage was `COPY . .` (until 2026-12-20)
 build/
 dist/
 
@@ -61,7 +65,7 @@ tests/
 local/
 
 # Node — the web tier's installed dependencies and build output, present in a developer tree after `npm ci` and
-# `next build`. The root Dockerfile's `COPY . .` shipped the whole tree into a local CLI image on 2026-11-04 (Windows
+# `next build`. The root Dockerfile's old `COPY . .` shipped the whole tree into a local CLI image on 2026-11-04 (Windows
 # binaries included, and Go module packages that Docker Scout flagged as fixable HIGHs; TODO.md T-741). CI builds from
 # a clean checkout, so the published images never carried them; this keeps a local build honest too.
 **/node_modules/

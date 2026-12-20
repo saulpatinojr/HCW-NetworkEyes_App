@@ -11,7 +11,7 @@ It is the companion to spec task 5.1, which recorded the general app-area
 type-safety / error-handling findings (F-APP-001 – F-APP-003, now recorded in
 ``CHANGELOG.md`` → Unreleased → Fixed).
 Task 5.2 is scoped specifically to the AWS-view alignment gap, so those entries
-live here as structured :class:`~network_assessment.review.model.Finding` records the task-14
+live here as structured :class:`~readiness_review.model.Finding` records the task-14
 consolidation engine can ingest alongside every other area.
 
 Every entry here is a **fixable app-area entry, not an escalation** (design
@@ -77,7 +77,7 @@ view.
 
 from __future__ import annotations
 
-from network_assessment.review.model import Finding, Severity
+from readiness_review.model import Finding, Severity
 
 _AREA = "app-typescript"
 

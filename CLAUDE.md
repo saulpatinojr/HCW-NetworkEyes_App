@@ -27,7 +27,7 @@ History: this repository was the original Cloud Network Assessment repository. O
 separate core repository, and on 2026-10-10 the owner merged that lineage back here, so this repository is again the
 implementation target of `REFACTOR_APP.md` (the HCW App-to-AddOn plan; its lab build is
 `saulpatinojr/HCW-NetworkEyes_AddOn`). **The earlier core repository is reference only: nothing for this repository is
-written there (owner, 2026-10-11)**; its wiki pages were to move here (`REVIEW.md` → R-023, superseded: this repository's wiki was deleted on 2026-10-27 and long-form documentation now goes in `docs/`, see R-031). Issue and pull-request numbers in
+written there (owner, 2026-10-11)**; its wiki pages were to move here (`REVIEW.md` → R-023, superseded: this repository's wiki was deleted on 2026-10-27, and since 2026-12-20 long-form documentation goes on the HCW documentation site, see R-031). Issue and pull-request numbers in
 the documents older than that date name threads of the original or the earlier core repository.
 
 Deployment is not this repository's job. There is no Terraform and no deploy workflow in this repository; it keeps
@@ -53,7 +53,7 @@ change under `Changed` in `CHANGELOG.md` (and in the release notes) where a cons
    `img-ne-appliance-app:latest`. A release (`310`) adds a version tag to each of the four images of the released
    build: `img-ne-appliance-app:<version>` on the CLI image and `{api,web,migrator}-<version>` on the others.
    **The `worker` image was retired on 2026-10-27** (`REVIEW.md` R-016, owner decision, recorded under `Changed` in `CHANGELOG.md` and in the release notes):
-   nothing builds, tags or releases it, its old `worker-*` tags stay on Docker Hub, and `370` keeps its `worker-sha-<7>` pattern only so those age out.
+   nothing builds, tags or releases it, and since the owner's decision of 2026-12-20 `370` keeps none of its old `worker-*` tags (sha, latest and version tags alike), so its next run deletes them (`TODO.md` T-738).
    The `200` rehearsal (a manual dry run of the Docker Hub connection) leaves one throwaway tag, `rehearsal-<run id>`,
    on Docker Hub; it matches no `370` pattern, so nothing prunes it, and it is removed by hand.
 2. **The record of a build is the digest table in the step summary of `200-build-images.yml`'s
@@ -143,9 +143,11 @@ change under `Changed` in `CHANGELOG.md` (and in the release notes) where a cons
 
 - **Documents:** the model is set out in full once, in `README.md` (Documentation map), and
   `scripts/validate_documentation_model.py` enforces it in CI. Do not restate it elsewhere and do not add a document file
-  where the map does not allow one. Long-form documentation (guides, architecture, runbooks, decision records) goes in
-  `docs/`, reviewed in a pull request like code (`docs/README.md` says how). Do not restore pages from the deleted GitHub
-  Wiki on your own: which pages come back is the owner's choice (`REVIEW.md` R-032).
+  where the map does not allow one. Long-form documentation (guides, architecture, runbooks, decision records) is not
+  written in this repository, not even in `docs/`: it goes on the HCW documentation site, https://docs.hybridcloudworks.com/,
+  built from the `docs/` folder of `saulpatinojr/HCW-HybridCloudWorks` (owner decision 2026-12-20, `REVIEW.md` R-031).
+  `docs/` here keeps only non-document files (`docs/roles/`, the role definition JSON). Nothing is restored from the
+  deleted GitHub Wiki (`REVIEW.md` R-032, superseded); a page is written on the documentation site when it is needed.
 - **Never hardcode a value at a call site.** Declare it (`DiscoveryOptions`
   field, module-level constant, setting) and resolve at runtime.
 - **Python dependencies are locked.** `uv.lock` is the resolution every Python

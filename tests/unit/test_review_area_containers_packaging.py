@@ -11,8 +11,8 @@ import dataclasses
 
 import pytest
 
-from network_assessment.review import AREAS, Severity, consolidate
-from network_assessment.review.areas import (
+from readiness_review import AREAS, Severity, consolidate
+from readiness_review.areas import (
     RootUserFindingError,
     containers_packaging_findings,
     containers_packaging_verify_findings,
@@ -20,7 +20,7 @@ from network_assessment.review.areas import (
     is_root_user,
     record_root_user_finding,
 )
-from network_assessment.review.areas.containers_packaging import _OBSERVED
+from readiness_review.areas.containers_packaging import _OBSERVED
 
 
 def test_findings_are_well_formed_and_in_area():

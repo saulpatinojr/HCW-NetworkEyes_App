@@ -808,7 +808,10 @@ class TestReleaseListsTheFourDigests:
         flat = " ".join(body.split())
         assert "There is no `worker` image any more." in flat
         assert "remove that service. Nothing else in your deployment changes." in flat
-        assert "`worker-` tags of earlier builds and releases stay on Docker Hub" in flat
+        assert (
+            "`worker-` tags of earlier builds and releases are deleted from Docker Hub by the weekly registry cleanup"
+            in flat
+        )
         assert "digest_worker" not in body and "`worker-${{" not in body
         assert "cosign verify " in body and "cosign verify-attestation" in body
         assert ".predicate.builder.id" in body, (
@@ -939,8 +942,8 @@ SHA_PREFIXES = {
     "web": "web-sha-",
     "migrator": "migrator-sha-",
 }
-#: Images 200 no longer builds, whose old ``<prefix><7 hex>`` tags are still on Docker Hub. 370 keeps their
-#: retention pattern on purpose (REVIEW.md R-016, owner decision 2026-10-27; the header of 370 says why).
+#: Images 200 no longer builds (REVIEW.md R-016, owner decision 2026-10-27). 370 deletes every old tag of theirs
+#: (owner decision 2026-12-20, TODO.md T-738; the header of 370 says how).
 RETIRED_SHA_PREFIXES = {"worker": "worker-sha-"}
 
 
@@ -967,18 +970,21 @@ class TestShaTagPrefixes:
         for key, prefix in SHA_PREFIXES.items():
             assert f'["{key}"]="^{prefix}[0-9a-f]+$"' in text, key
 
-    def test_the_retired_worker_family_is_still_aged_out_and_its_latest_tag_still_protected(self):
-        # Dropping the pattern would make every remaining worker-sha tag a permanent tag outside the SHA patterns:
-        # nothing would ever age them out, and one with no digest listed would stop the prune of ALL images (the
-        # "fail closed" check). Keeping it deletes nothing that 370 would not already have deleted.
+    def test_the_retired_worker_family_keeps_no_tag(self):
+        # Owner decision 2026-12-20 (TODO.md T-738): the old worker tags are deleted. The pattern matches every
+        # `worker-` tag (sha, latest and version alike), so none of them sits outside the patterns, where one with no
+        # digest listed would stop the prune of ALL images (the "fail closed" check); the retention for it is 0, and
+        # `worker-latest` is no longer protected.
         text = CLEANUP.read_text(encoding="utf-8")
-        for key, prefix in RETIRED_SHA_PREFIXES.items():
-            assert f'["{key}"]="^{prefix}[0-9a-f]+$"' in text, key
-        assert 'PROTECTED_RAW="latest api-latest worker-latest web-latest migrator-latest"' in text
+        assert '["worker"]="^worker-.+$"' in text
+        assert 'declare -A RETIRED_KEEP=(\n            ["worker"]=0\n          )' in text
+        assert 'keep="${RETIRED_KEEP[$component]:-$KEEP}"' in text
+        assert '[ "$i" -le "$keep" ]' in text
+        assert 'PROTECTED_RAW="latest api-latest web-latest migrator-latest"' in text
         comment_lines = text.split("\non:\n", 1)[0].splitlines()
         header = " ".join(" ".join(line.lstrip("#").split()) for line in comment_lines)
         assert "The retired worker image" in header and "R-016" in header
-        assert "deletes nothing that this workflow would not already have deleted" in header
+        assert "keep none" in header and "2026-12-20" in header
 
     def test_200_builds_no_image_with_a_retired_prefix(self):
         doc = _load(BUILD)

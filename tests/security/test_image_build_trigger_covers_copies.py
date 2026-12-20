@@ -56,18 +56,10 @@ EVENTS = ("push", "pull_request", "pull_request_target")
 #: (Dockerfile, COPY source as written) -> why the path filter does not have to cover it. Keep this tiny. Each
 #: entry must name a COPY that exists today, so the list cannot go stale (a test below).
 ALLOWED: dict[tuple[str, str], str] = {
-    ("Dockerfile", "."): (
-        "The CLI image's last stage copies the whole build context (`COPY . .`, minus .dockerignore), so there is no "
-        "finite list of paths to check for it. The files it reaches that no other input names (README.md, LICENSE, "
-        "NOTICE, docker-compose.yml, docs/, the scripts no build step reads, repository settings files) do not change "
-        "what the image does, and covering them would start a build, and strand the *-latest tags, for every "
-        "documentation commit (tests/security/test_release_scripts_behaviour.py pins that README.md and CHANGELOG.md "
-        "must NOT trigger it). What this test DOES check: every explicit COPY and ADD source of every Dockerfile the "
-        "workflow builds, the Dockerfiles themselves and their .dockerignore. What it does NOT check: what the "
-        "whole-context copy brings in, so a NEW top-level directory of code that the filter does not name and no "
-        "explicit COPY names would not be found (TODO.md T-739 records the hardening). Narrowing the copy is "
-        "REVIEW.md R-017."
-    ),
+    # Empty since 2026-12-20. It held one entry, the CLI image's whole-context `COPY . .` in the root Dockerfile,
+    # which had no finite list of paths to check. The owner decided to fence that copy (REVIEW.md R-017): the last
+    # stage now copies network_assessment/ only, which the filter names, so every input of every image is checked
+    # and nothing needs excusing. A new entry needs a written reason of more than 200 characters (a test below).
 }
 
 

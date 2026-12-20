@@ -33,6 +33,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The CLI image now holds only the `network_assessment` package, not the whole repository (image content
+  changes; owner decision 2026-12-20, `REVIEW.md` R-017).** The last stage of the root `Dockerfile` used to copy the
+  whole build folder (`COPY . .`), filtered only by `.dockerignore`. It now copies `network_assessment/` and nothing
+  else from the repository, beside the files it already copied on purpose (the installed packages and the draw.io
+  helper script). So the next CLI image no longer carries the `scripts/`, `packages/`, `apps/`, `docs/` and other
+  folders it never used at run time. Image names, tags, signing and the runtime settings are unchanged; only what is
+  inside the CLI image changes. `.dockerignore` had already kept the root documents, `tests/` and `.github/` out, so
+  those were never in the image. A new test in `tests/security/test_lab_boundary.py` fails if a whole-folder copy
+  comes back, and the build-trigger guard no longer needs its one exception. Not checked: no Docker build could run
+  in the session that made the change; hadolint passes.
+- **The readiness-review tooling left the shipped package (owner decision 2026-12-20, `REVIEW.md` R-018).**
+  `network_assessment/review/` moved to `scripts/readiness_review/`, with its imports and tests updated. It was
+  repository tooling that the application never imported, so the wheel and the images no longer carry it. Nothing in
+  `apps/` or `network_assessment/` imported it (checked by search). `network_assessment/cli/review.py`, the product's
+  own review gate, is a different file and stays.
+- **The weekly registry cleanup now deletes every `worker-*` tag (owner decision 2026-12-20, `TODO.md` T-738).** The
+  `worker` image was retired on 2026-10-27, and its old tags were being kept. `370-registry-cleanup.yml` now keeps
+  none of them, `worker-latest` included, on its next real run. Its other safety rules still apply: a `worker-*` tag whose image is also listed under a tag
+  outside the cleanup patterns (such as `latest` or another image's version tag) is kept, and so is one for which Docker
+  Hub lists no digest; and a tag outside the patterns with no digest stops the whole run before anything is deleted. A
+  manual run of `370` is now a dry run unless `dry_run` is set to `false` (the input's default was `"false"`, so a
+  manual run used to delete); the weekly scheduled run still deletes. Tests in `tests/security/` cover the new rule.
+- **The `network_assessment` package now ships its data files (`TODO.md` T-748).** `pyproject.toml` declares them
+  under `[tool.setuptools.package-data]` (the shape catalogue, the module manifests and prompts, the report templates
+  and assets), so the installed package under `/usr/local` in the images finds them. New
+  `tests/packaging/test_package_data.py` builds the wheel and fails if a tracked data file is missing from it.
+- **Long-form documentation now lives on the HCW documentation site, not in this repository's `docs/` folder
+  (owner decision 2026-12-20, `REVIEW.md` R-031 amended, R-032 superseded).** The site is
+  <https://docs.hybridcloudworks.com/>, built from the `docs/` folder of `saulpatinojr/HCW-HybridCloudWorks`.
+  `docs/README.md` is removed, the documentation model in `README.md`, `CLAUDE.md` and `.github/CONTRIBUTING.md`
+  says so, and `scripts/validate_documentation_model.py` now refuses a Markdown document under `docs/`. The IAM role
+  file `docs/roles/network-assessment-bgp-reader.json` stays, because it is data, not a document.
+- **Publishing the engine to PyPI is withdrawn (owner decision 2026-12-20, `TODO.md` T-721 and T-728).** The engine
+  is released on GitHub only. The `publish-pypi` job in `320-release-engine.yml` is left in place but does not run,
+  because the repository variable `PYPI_PUBLISH_ENABLED` stays unset. Images stay amd64 only.
+- **Other owner decisions of 2026-12-20, recorded in `REVIEW.md` and `TODO.md` (documents only).** R-012 and T-505
+  (a project-board token, an organization move) are withdrawn. R-026 step 3: the Docker Hub personal token that the
+  registry cleanup uses is kept. R-028: the AI model defaults stay until a vendor announces a retirement date. T-722
+  to T-724 are accepted with their review marks. T-746 (engine provenance follow-ups) waits for the next real engine
+  change. T-404 and T-739 are closed as won't do. T-732's browser check of the pivot grid was done with made-up data
+  on a local database. New ticket T-748: the `network_assessment` wheel is built without its 32 data files (no
+  package data is declared), found while checking R-017. It predates this change; which images it reaches is not yet
+  checked (see the ticket).
 - **The documents now record release `v0.9.0` as made, and describe the Docker Hub rulesets as they are** (documents
   only; no code, workflow or image changed). The owner pushed the tag on 2026-12-18; the release is at
   <https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0>, and the version tags `0.9.0`, `api-0.9.0`,

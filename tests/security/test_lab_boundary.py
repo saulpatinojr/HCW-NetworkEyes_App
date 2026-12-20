@@ -126,6 +126,25 @@ class TestDockerfile:
             in body
         )
 
+    def test_the_appliance_stage_copies_the_package_not_the_whole_context(
+        self, stages: dict[str, str]
+    ):
+        # Owner decision 2026-12-20 (REVIEW.md R-017): the CLI image keeps being published, but its last stage no
+        # longer copies the whole build context, which shipped repository-internal files to users. It copies the
+        # package source only (ModuleRunner reads network_assessment/modules/*/module.yaml under /app).
+        body = stages["final-appliance"]
+        sources = [
+            line.split()
+            for line in body.splitlines()
+            if line.startswith("COPY ") and "--from=" not in line
+        ]
+        assert not any(words[-2:] == [".", "."] for words in sources), "whole-context COPY is back"
+        assert (
+            "COPY --chown=network-assessment:network-assessment network_assessment/ network_assessment/"
+            in body
+        )
+        assert "COPY --chmod=755 scripts/drawio-headless.sh /usr/local/bin/drawio" in body
+
     def test_every_base_image_is_digest_pinned(self, dockerfile: str):
         froms = re.findall(r"^FROM\s+(\S+)", dockerfile, flags=re.MULTILINE)
         for ref in froms:

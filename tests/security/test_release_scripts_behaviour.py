@@ -1317,29 +1317,49 @@ class TestPruneStep:
         assert "api-sha-ddddddd" in deleted
         assert "api-1.0.0" not in deleted
 
-    def test_the_retired_worker_family_still_ages_out_and_its_release_tags_stay(self, tmp_path):
-        # 200 no longer builds a worker image (REVIEW.md R-016, owner decision 2026-10-27), but its old tags are still
-        # on Docker Hub. The worker pattern stays in 370, so they follow the rule they always had: beyond the newest
-        # KEEP_COUNT, and unless one shares an image with a tag outside the SHA patterns, a worker-sha tag is deleted.
-        # worker-latest and every worker-<version> tag are never candidates. Nothing new is deleted by the retirement.
+    def test_every_tag_of_the_retired_worker_image_is_deleted(self, tmp_path):
+        # 200 no longer builds a worker image (REVIEW.md R-016, owner decision 2026-10-27), and on 2026-12-20 the
+        # owner decided its old tags go (TODO.md T-738). Every `worker-` tag is deleted on the next run, whatever its
+        # age and whether it is a sha, latest or version tag; the worker tags do not shield each other. The rules
+        # that protect the other images still hold: a worker tag sharing an image with a tag of another component
+        # outside the patterns, or with no digest listed, is kept and named.
         tags = [
             *self._tags(),
             _hub_tag("worker-sha-aaaaaaa", 0, "sha256:" + "a1" * 32),
             _hub_tag("worker-sha-bbbbbbb", 1, "sha256:" + "b2" * 32),
-            _hub_tag(
-                "worker-sha-ccccccc", 2, "sha256:" + "c3" * 32
-            ),  # beyond KEEP_COUNT, own: pruned
+            _hub_tag("worker-sha-ccccccc", 2, "sha256:" + "c3" * 32),
             _hub_tag(
                 "worker-sha-ddddddd", 3, "sha256:" + "d4" * 32, images=["sha256:" + "d5" * 32]
-            ),  # released: kept
+            ),  # shares an image with worker-1.0.0 only: deleted all the same
             _hub_tag("worker-latest", 0, "sha256:" + "a1" * 32),
             _hub_tag("worker-1.0.0", 9, "sha256:" + "d4" * 32, images=["sha256:" + "d5" * 32]),
+            _hub_tag("worker-sha-eeeeeee", 4, None),  # Hub lists no digest: kept, said so
+            _hub_tag(
+                "worker-sha-fffffff", 5, "sha256:" + "f6" * 32, images=[self.D[8]]
+            ),  # shares an image with the CLI release tag 1.0.0: kept, said so
         ]
         result, deleted = self._run(tmp_path, tags=tags)
         assert result.returncode == 0, result.stderr + result.stdout
-        assert sorted(deleted) == ["sha-c3", "sha-e5", "worker-sha-ccccccc"]
-        assert "keeping: worker-sha-ddddddd (shared:" in result.stdout
-        assert not {"worker-latest", "worker-1.0.0"} & set(deleted)
+        assert sorted(deleted) == [
+            "sha-c3",
+            "sha-e5",
+            "worker-1.0.0",
+            "worker-latest",
+            "worker-sha-aaaaaaa",
+            "worker-sha-bbbbbbb",
+            "worker-sha-ccccccc",
+            "worker-sha-ddddddd",
+        ]
+        assert "keeping: worker-sha-eeeeeee (unknown:" in result.stdout
+        assert "keeping: worker-sha-fffffff (shared:" in result.stdout
+        assert "1.0.0" not in deleted and "latest" not in deleted
+
+    def test_a_dry_run_lists_the_worker_tags_and_deletes_nothing(self, tmp_path):
+        tags = [*self._tags(), _hub_tag("worker-latest", 0, "sha256:" + "a1" * 32)]
+        result, deleted = self._run(tmp_path, dry_run="true", tags=tags)
+        assert result.returncode == 0, result.stderr + result.stdout
+        assert deleted == []
+        assert "would delete: worker-latest" in result.stdout
 
     def test_thousands_of_tags_do_not_hit_the_argument_limit(self, tmp_path):
         # cosign's referrer tags (sha256-<hex>) are never pruned and pile up; the permanent set also grows with every

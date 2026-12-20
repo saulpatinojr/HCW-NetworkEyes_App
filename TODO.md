@@ -7,7 +7,8 @@ can pick up work without rediscovering the findings.
 Items requiring external input — an approval, an account, a credential, an access grant — belong
 in [`REVIEW.md`](REVIEW.md), not here. Completed work is recorded in [`CHANGELOG.md`](CHANGELOG.md).
 
-**Last reviewed:** 2026-12-20 (a pass over the Phase 7 rows and T-402: T-402, T-705, T-711, T-713, T-717, T-721, T-728,
+**Last reviewed:** 2026-12-20 (the owner's decisions of that day close or settle T-404, T-505, T-721, T-722, T-723,
+T-724, T-728, T-738 (1), T-739 and T-746, and add T-748; and, earlier that day, a pass over the Phase 7 rows and T-402: T-402, T-705, T-711, T-713, T-717, T-721, T-728,
 T-735, T-737, T-740 and T-747 were re-read against the code, the AddOn and the GitHub runs each one names). The last full pass
 of every row was 2026-09-23. Rows checked between those dates: T-728 and T-730 on 2026-10-24; T-721, T-722, T-724, T-726 (bounds
 only), T-728 and T-729 on 2026-10-25, where each `[VERIFY]` marker was resolved against vendor documentation or given a
@@ -21,7 +22,7 @@ recorded reason to stay.
 | [Phase 4](#phase-4--technical-debt) | Technical debt | T-401 – T-419 |
 | [Phase 5](#phase-5--feature-enhancements) | Feature enhancements + appliance migration | T-501 – T-509 |
 | [Phase 6](#phase-6--documentation-improvements) | Documentation improvements | T-601 – T-608 |
-| [Phase 7](#phase-7--version-10-follow-ups) | Version 1.0 follow-ups — open rows of the v1.0 findings register | T-701 – T-747 |
+| [Phase 7](#phase-7--version-10-follow-ups) | Version 1.0 follow-ups — open rows of the v1.0 findings register | T-701 – T-748 |
 
 ---
 
@@ -618,8 +619,9 @@ order; do not reorder it.
 - **Recommended action:** Bring the AWS discovery module's session construction, retry decoration,
   and exception mapping in line with the Azure module's conventions. No hardcoded region or
   account values in either path.
-- **Status:** Partly done — the "no hardcoded region or account values" half is closed; the
-  exception-mapping half was **deliberately not done** (see below).
+- **Status:** Closed as won't do (owner decision 2026-12-20) for what remains. The "no hardcoded region or account
+  values" half was done; the exception-mapping half was **deliberately not done** (see below), and the owner decided
+  on 2026-12-20 not to pursue it. The history follows.
   `aws_discovery.py` called `session.client("ec2", region_name="us-east-1")` in
   `_get_enabled_regions()`. `describe_regions()` must reach some enabled region before the region
   list is known, but the literal is wrong in the `aws-us-gov` and `aws-cn` partitions, where
@@ -1561,9 +1563,11 @@ order; do not reorder it.
 - **Recommended action:** Create the project, then add a SHA-pinned `actions/add-to-project`
   workflow here triggered on `issues: opened` and `pull_request: opened`, with
   the token from R-012.
-- **Status:** Blocked on R-012
+- **Status:** Withdrawn (owner decision 2026-12-20), with `REVIEW.md` R-012: no project-board token is created and
+  the repositories are not moved under an organisation, so no `add-to-project` workflow is added. Work stays visible
+  per repository.
 - **Notes for future engineers:** User-owned Projects v2 are not reachable with a GitHub App
-  installation token; that is the whole reason R-012 exists.
+  installation token; that is the whole reason R-012 existed.
 
 ### T-506 — Relay the parked appliance bootstrap branches and delete them
 
@@ -2116,14 +2120,20 @@ moved it into `packages/network-assessment-azure-engine` (T-721). Left open, in 
 - Plan change sets C–K are still not folded into this backlog (see T-719).
 
 ### T-721 — Engine package follow-ups (change set C)
+- **Status:** PyPI publishing withdrawn (owner decision 2026-12-20). The engine is not published to PyPI; it is
+  distributed as the wheel, sdist and provenance file attached to each `engine-v*` GitHub Release, which is how the
+  AddOn already pins it (by URL and sha256). `PYPI_PUBLISH_ENABLED` stays unset, so the `publish-pypi` job of
+  `320-release-engine.yml` is always skipped (left in place, dormant; its header says so). The other bullets below are
+  notes that stay true, not open work.
+
 `packages/network-assessment-azure-engine` is the Azure engine and the monorepo consumes it as a uv workspace
 member (`CHANGELOG.md` `[Unreleased]`). Open:
 - Licence and copyright holder of the package (plan section 22, item 1): decided. The owner chose Apache-2.0
   (2026-10-25) and Hybrid Cloud Works as the copyright holder (2026-10-26); the package's `pyproject.toml` says
-  `license = "Apache-2.0"`. The wheel stays unpublished until the PyPI step below.
-- `[REVIEW REQUIRED]` The PyPI name `network-assessment-azure-engine` and trusted publishing (plan section 22,
-  item 2; change set J's `320-release-engine.yml`). Until then the monorepo consumes the workspace member
-  and CI installs it from the tree before `network-assessment`.
+  `license = "Apache-2.0"`. The wheel is not published to PyPI (see the status above).
+- Withdrawn 2026-12-20 (owner decision): the PyPI name `network-assessment-azure-engine` and trusted publishing (plan
+  section 22, item 2; change set J's `320-release-engine.yml`). The monorepo consumes the workspace member and CI
+  installs it from the tree before `network-assessment`.
 - Model version: the plan declared `TOPOLOGY_MODEL_VERSION = "1.3.0"`; the engine ships `1.4.0` because
   the lab build's normalizer fills fields 1.3.0 lacks (firewall and WAF policies, flow logs,
   `ip_configuration_count`, export provenance). The lab build's `core-update` PR replaces `lab-1.0.0`
@@ -2148,6 +2158,9 @@ member (`CHANGELOG.md` `[Unreleased]`). Open:
   `require_azure_extra()` is the guard today.
 
 ### T-722 — Least-privilege roles: verify the actions, assign them in the deployment (change set F)
+- **Status:** Accepted (owner decision 2026-12-20). The owner accepts the role set below as it is, with its
+  `[REVIEW REQUIRED]` mark recorded as accepted. What remains is deployment work outside this repository (creating and
+  assigning the roles in a tenant), which this repository does not track.
 `docs/roles/network-assessment-bgp-reader.json`, `network_assessment/modules/network/module.yaml`, `.env.example` and the help
 modal now carry the roles table of `REFACTOR_APP.md` section 13 (`CHANGELOG.md` `[Unreleased]`). Open:
 - Checked 2026-10-25: every action string in the custom role and in `module.yaml` is listed in the Microsoft Learn
@@ -2158,8 +2171,8 @@ modal now carry the roles table of `REFACTOR_APP.md` section 13 (`CHANGELOG.md` 
   `az provider operation show --namespace Microsoft.Network -o json | ConvertFrom-Json` (PowerShell) and
   look for each of the six names; then `az role definition create --role-definition
   '@docs/roles/network-assessment-bgp-reader.json'` from a checkout of `main` that carries the file.
-- `[REVIEW REQUIRED]` The role set itself (Reader + the optional reader roles + the custom role) is an
-  owner decision on what the appliance identity may read; Cost Management Reader and Log Analytics
+- `[REVIEW REQUIRED]`, accepted by the owner on 2026-12-20: the role set itself (Reader + the optional reader roles +
+  the custom role) is an owner decision on what the appliance identity may read; Cost Management Reader and Log Analytics
   Reader are only needed for the live cost and Traffic Analytics rules.
 - Deployment note (outside this repository): an Azure deployment of the images needs an `azurerm_role_definition` from
   the JSON (`assignable_scopes = var.assessment_scope_ids`) and `azurerm_role_assignment` for Reader on
@@ -2169,6 +2182,9 @@ modal now carry the roles table of `REFACTOR_APP.md` section 13 (`CHANGELOG.md` 
 - The modal still describes a service principal; change set G turned it into managed-identity guidance.
 
 ### T-723 — Managed identity in the deployment; retire the client-secret contract (change set G)
+- **Status:** Accepted (owner decision 2026-12-20). The owner accepts the credential chain below as it is, with its
+  `[REVIEW REQUIRED]` mark recorded as accepted. The remaining bullets are deployment notes for whoever deploys the
+  images, outside this repository.
 `network_assessment.core.auth.build_azure_credential` is the one Azure credential; the service-principal secret path,
 Prisma's `spClientId`/`spSecretEnc` and `AZURE_CLIENT_SECRET` are gone (`CHANGELOG.md` `[Unreleased]`;
 `tests/security/test_no_client_secret.py`, `tests/security/test_forbidden_env.py`). Open:
@@ -2182,7 +2198,7 @@ Prisma's `spClientId`/`spSecretEnc` and `AZURE_CLIENT_SECRET` are gone (`CHANGEL
   job runs it on the deployment's next release. Engagements that stored a service principal need the
   identity assigned the T-722 roles on the same subscriptions before their next discovery; `POST
   /discovery/test-access` (the form's **Test access** button) shows which subscriptions are still missing.
-- `[REVIEW REQUIRED]` The credential chain keeps workload identity, managed identity, Azure CLI, Azure
+- `[REVIEW REQUIRED]`, accepted by the owner on 2026-12-20: the credential chain keeps workload identity, managed identity, Azure CLI, Azure
   PowerShell and Azure Developer CLI (owner instruction: `DefaultAzureCredential` with exclusions, not
   `ManagedIdentityCredential` alone, so `az login` works locally). Confirm that the developer paths are
   acceptable inside the appliance image, or exclude them there too behind `NETWORK_ASSESSMENT_APPLIANCE_CLOUD`.
@@ -2190,6 +2206,9 @@ Prisma's `spClientId`/`spSecretEnc` and `AZURE_CLIENT_SECRET` are gone (`CHANGEL
   without exclusions; align it with the factory's exclusions when the web tier is next touched.
 
 ### T-724 — Entra bearer on the internal routes: app registration, role and web identity in the deployment (change set H)
+- **Status:** Accepted (owner decision 2026-12-20). The owner accepts the shared token as a second accepted bearer and
+  the role name `Discovery.Run`, with the `[REVIEW REQUIRED]` mark recorded as accepted. The remaining bullets are
+  deployment notes for whoever deploys the images, outside this repository.
 `apps/network-assessment-api/entra.py` validates Entra tokens for `NETWORK_ASSESSMENT_ENTRA_AUDIENCE` and the `internal` router requires
 the `Discovery.Run` role; the shared token `NETWORK_ASSESSMENT_API_TOKEN` stays accepted so a deployment can move one
 container at a time (`CHANGELOG.md` `[Unreleased]`; `tests/unit/test_network_assessment_api_auth.py`,
@@ -2205,7 +2224,7 @@ container at a time (`CHANGELOG.md` `[Unreleased]`; `tests/unit/test_network_ass
   Microsoft identity platform", its example v1.0 token carries the trailing slash). The app registration's
   `requestedAccessTokenVersion` decides which one arrives, and accepting both is correct either way, so no real token
   is needed to settle this.
-- `[REVIEW REQUIRED]` Keeping the shared token as a second accepted bearer while Entra is configured, and
+- `[REVIEW REQUIRED]`, accepted by the owner on 2026-12-20: keeping the shared token as a second accepted bearer while Entra is configured, and
   the role name `Discovery.Run`; the plan's end state is Entra only.
 - The plan's public read routes (`/api/health`, `/api/rules`, `/api/assessments/current/*`, section 8) do
   not exist in the Core yet; when change set D adds them they are registered on `app` (or a `public`
@@ -2285,12 +2304,15 @@ old loop for one release (`CHANGELOG.md` `[Unreleased]`). Open:
   `main` and the first release through it are done (release `v0.9.0`, below). Docker Scout works under the OIDC login:
   in run 50422953801 of `200` (the push of `d89c288f` to `main`, 2026-12-19) every Docker Scout step of `build-images`
   (CLI and API) and `build-web` (web and migrator) is green with no extra credential. The AddOn has adopted the engine
-  wheel: its `pyproject.toml` pins `engine-v0.1.5` on the `# ENGINE_REF 0.1.5` line. Still open, both the owner's: the
-  PyPI trusted publisher (first bullet), and the decision that release images stay `linux/amd64` only.
+  wheel: its `pyproject.toml` pins `engine-v0.1.5` on the `# ENGINE_REF 0.1.5` line. The two items that were left are
+  decided (owner decision 2026-12-20): PyPI publishing is withdrawn (first bullet, and T-721), and release images stay
+  `linux/amd64` only (the `[DECISION]` bullet below). Nothing in this row is open; it is kept for the record of how
+  the connection is filled in.
 `320-release-engine.yml` publishes the engine wheel by trusted publishing on `engine-v*` tags; `200` and `310`
 log in to Docker Hub through its OIDC connection (`CHANGELOG.md` `[Unreleased]`; `tests/security/test_image_repository_name.py`).
 Nothing publishes until the owner flips the variables below. Open, in order:
-- `[REVIEW REQUIRED]` **PyPI trusted publisher.** In a browser, at
+- Withdrawn 2026-12-20 (owner decision; T-721): PyPI publishing. The steps below are not to be followed; they are kept
+  as history. **PyPI trusted publisher.** In a browser, at
   <https://pypi.org/manage/account/publishing/>, add a pending publisher with PyPI project name
   `network-assessment-azure-engine`, owner `saulpatinojr`, repository `HCW-NetworkEyes_App`, workflow
   `320-release-engine.yml`, environment left blank. Then, PowerShell:
@@ -2398,7 +2420,7 @@ Nothing publishes until the owner flips the variables below. Open, in order:
   then needs a Docker Hub personal access token (the action's `dockerhub-user` / `dockerhub-password`, from a
   secret), which must be created, stored and wired into `200` BEFORE `DOCKERHUB_ENABLED` is set, or every real
   build fails at its first Scout step.
-- `[DECISION]` **The release image is `linux/amd64` only.** `310` used to build and push `linux/amd64,linux/arm64`;
+- `[DECISION]`, confirmed by the owner on 2026-12-20: **The release image is `linux/amd64` only.** `310` used to build and push `linux/amd64,linux/arm64`;
   it now promotes the image `200` built, which has no `platforms:` setting and so is whatever the runner builds,
   amd64. If an arm64 release image matters, add `platforms: linux/amd64,linux/arm64` to the build steps of `200`
   (the Scout, signing and smoke steps then need to follow) and decide it deliberately; nothing else restores it.
@@ -2575,10 +2597,17 @@ newest TypeScript behaves in the meantime.
   grouping, so there was no such behaviour to carry over; the new `components/pivot/pivot-grid.test.tsx` (jsdom, 9 cases)
   renders the real component and pins headers, row order, totals, cost formatting, the dimension pickers, filters,
   new records and the empty state. The same 9 cases also pass against the old component on 8.21.3. The Dependabot
-  major ignore is removed. Done except one item: nobody has looked at the grid in a real browser yet (it needs the
-  signed-in app and a database), so the owner should open an engagement's traffic page and check the layout.
-- **Original description** (the browser check named at its end is the one item left for the owner, see the status
-  above): `components/pivot/pivot-grid.tsx` uses the TanStack Table 8 API. Under version 9 (Dependabot #226) the type check
+  major ignore is removed. Browser check done 2026-12-20 (owner decision 2026-12-20: a session does it). The web
+  tier ran locally (`next dev`) against a throwaway local PostgreSQL holding only made-up data (one
+  `hcw-sample-engagement`, 60 sample findings, a test sign-in session; no real tenant, no secrets, not the owner's
+  live app), and a headless browser opened the engagement's Traffic Matrix page. On a desktop window (1440 by 900)
+  the pivot grid is right: headers Category, the five severities and Total, four rows, a totals row of 12 per
+  severity and 60 overall, no sideways scrolling and no browser console errors. On a phone-sized window (390 by 844)
+  the grid itself scrolls inside its own box, but the whole page is wider than the screen (526 pixels against 390),
+  because the engagement's side navigation stays beside the content instead of folding away, which squeezes every
+  section, the grid included, into a narrow column. That is a page layout point, not a pivot grid one, and no ticket
+  exists for it yet. The grid has no sorting or grouping to try.
+- **Original description** (the browser check named at its end was done on 2026-12-20, see the status above): `components/pivot/pivot-grid.tsx` uses the TanStack Table 8 API. Under version 9 (Dependabot #226) the type check
 reports nine errors: `getCoreRowModel` and `useReactTable` are no longer exported and a generic now needs two type
 arguments. `.github/dependabot.yml` ignores the major until then. Open: migrate the component,
 remove the ignore, and check the grid in the browser (sorting, grouping, scrolling) because the type check does not
@@ -2629,9 +2658,12 @@ Scout gate's `only-fixed`) and move with the pinned `node:24-trixie-slim` digest
 
 ### T-738 — Note for deployers: the worker image is retired
 Since the owner's decision of 2026-10-27 (`REVIEW.md` R-016, answer `retire`) this repository no longer builds or publishes the `worker` image: `apps/network-assessment-worker` is deleted, a build publishes four images (`cli`, `api`, `web`, `migrator`) and a release gives four version tags. **If your deployment runs a service from the `worker` image (`img-ne-appliance-app:worker-latest`, `worker-sha-<7>` or `worker-<version>`), remove that service; nothing else changes.** The old `worker-` tags stay on Docker Hub, `worker-latest` no longer moves, and the next release's notes say the same (the template is in `310-release-version.yml`). This repository cannot check other people's deployments and notifies no one; the note is in `CHANGELOG.md` for them.
-Open, for the owner: (1) when the old `worker-` tags are not wanted any more, delete them by hand on Docker Hub (repository, Tags), then remove the `worker` pattern and `worker-latest` from `370-registry-cleanup.yml` (it keeps them on purpose so the old sha tags still age out; its header says why) and the matching pins in `tests/security/test_publish_workflow_safety.py` and `tests/security/test_release_scripts_behaviour.py`. (2) The release-notes paragraph about the worker (the bold "There is no `worker` image any more." in the `Create GitHub Release` body of `310-release-version.yml`) is text that goes into every release from now on, and its pins are in `tests/security/test_publish_workflow_safety.py`. Removal trigger: remove the paragraph and its pins after the first release that ships without a worker image has been out for one release cycle. (3) In `apps/network-assessment-web` the two comments that named the worker (`lib/image-update-rules.ts`, the diagram page) were reworded on 2026-10-27, comments only; the one place left is a `worker-latest` row in `lib/image-update-rules.test.ts`, which only tests how a tag is read and stays true.
+(1) **Done in the workflow, owner decision 2026-12-20: the old `worker-` tags are deleted.** Rather than an owner's hand-deletion on Docker Hub, `370-registry-cleanup.yml` now treats the retired `worker` image as "keep none": its pattern matches every tag whose name starts with `worker-` (sha, `worker-latest` and version tags alike), `RETIRED_KEEP` gives it a retention of 0, and `worker-latest` is no longer protected, so its next real run (weekly, Monday 06:00 UTC, or a manual run with `dry_run` false) deletes them. Its safety rules still hold: a worker tag that shares an image with a tag of another component outside the patterns, or for which Docker Hub lists no digest, is kept and named in the log. A manual run is a dry run unless `dry_run` is set to `false` (its default changed from `"false"` to `"true"` on 2026-12-20), so it lists what would go first. `tests/security/test_publish_workflow_safety.py` and `tests/security/test_release_scripts_behaviour.py` pin the new rule (the second runs the step against a stub Docker Hub). Left for later: once a run reports no worker tags, the `worker` entries can be removed from `370` and the pins with them. Not checked: a real run against Docker Hub; that happens after the merge. (2) The release-notes paragraph about the worker (the bold "There is no `worker` image any more." in the `Create GitHub Release` body of `310-release-version.yml`; since 2026-12-20 its last sentence says the old tags are deleted by the weekly cleanup) is text that goes into every release from now on, and its pins are in `tests/security/test_publish_workflow_safety.py`. Removal trigger: remove the paragraph and its pins after the first release that ships without a worker image has been out for one release cycle. (3) In `apps/network-assessment-web` the two comments that named the worker (`lib/image-update-rules.ts`, the diagram page) were reworded on 2026-10-27, comments only; the one place left is a `worker-latest` row in `lib/image-update-rules.test.ts`, which only tests how a tag is read and stays true.
 
 ### T-739 — Harden the build-trigger guard (follow-up to T-738)
+- **Status:** Closed as won't do (owner decision 2026-12-20). Limit 1 below is gone anyway: with `REVIEW.md` R-017 the
+  CLI image no longer copies the whole build context, so the guard has no exception left and checks every input of
+  every image. Limit 2 (a bind mount or a `docker build` in a `run:` step) is accepted as it is.
 `tests/security/test_image_build_trigger_covers_copies.py` (added with the `packages/**` build trigger on 2026-10-27) is deliberately narrower than it could be. Known limits: (1) the CLI image's `COPY . .` (last stage of the root `Dockerfile`) is on the guard's allow-list, so a NEW top-level directory of code that the path filter of `200-build-images.yml` does not name, and that no explicit `COPY` names, would start no build and would not be found; (2) the guard recognises only `docker/build-push-action` steps in the workflow and `COPY`/`ADD` in a Dockerfile, so a `RUN --mount=type=bind,source=...` in a Dockerfile, or a `run: docker buildx build ...` step in the workflow, would escape it. Suggested hardening: every tracked top-level path must be covered by the filter, excluded by `.dockerignore`, or listed in a small written "does not change the image" list (README.md, LICENSE, NOTICE, docker-compose.yml, docs/ and so on, each with its reason); and the test refuses `--mount=type=bind` in the Dockerfiles and a `docker build` or `docker buildx build` command in a `run:` step. Not built now on purpose: it would fail on every new top-level file until its author classifies it, which is noisy, and the narrower guard already closes the gap that was found (a `COPY` the filter lacks). Narrowing the whole-context copy (`REVIEW.md` R-017) would remove limit 1.
 
 ### T-740 — Two follow-ups left open by the 2026-11-04 security clean-up
@@ -2975,7 +3007,9 @@ and API), `build-web` and `tag-images` all successful. `320` runs only on an `en
   failed on the session's proxy certificate); the pull request's job runs it.
 
 ### T-746 — The engine wheel ships with build provenance (owner decision 2026-11-23)
-- **Status:** Workflow change done 2026-11-24; **open until the first `engine-v*` release after it proves it.**
+- **Status:** Deferred (owner decision 2026-12-20). The workflow change was done on 2026-11-24. Its proof, the steps
+  under "Open, at the next engine release" below, waits for the next real engine change: no `engine-v*` release is cut
+  only to prove it. Until then nothing here is open work.
 - **Why.** Provenance is a signed statement of where a file was built. The images are signed in the registry by
   `200-build-images.yml`, but the engine wheel had none, and `HCW-NetworkEyes_AddOn` installs that wheel from the
   release page. It is also what the OpenSSF Scorecard check "Signed-Releases" looks for: a file whose name ends
@@ -3041,3 +3075,28 @@ and API), `build-web` and `tag-images` all successful. `320` runs only on an `en
      `index.js` names at that commit (`const version = "v..."`). The row for v1.30.0 is already there.
   3. When upstream passes a token to its own download (issue 116 closed and released), remove the step, the script,
      the pins file and the test in one pull request.
+
+### T-748 — The `network_assessment` wheel does not carry its data files
+- **Status:** Done 2026-12-20. Found that day while fencing the CLI image's build context (`REVIEW.md` R-017) and fixed
+  in the same pull request: `pyproject.toml` declares the data under `[tool.setuptools.package-data]`, and the new
+  `tests/packaging/test_package_data.py` builds the wheel and fails if any tracked non-Python file under
+  `network_assessment/` is missing from it (33 files on 2026-12-20). Whether the CLI image still needs
+  `/app/network_assessment` (only `ModuleRunner`'s relative default path reads it) is left as it is; it stays.
+  Not checked: a report or diagram run inside a built image. The description below is the finding as it was.
+- **What is wrong.** `pyproject.toml` lists the package (`[tool.setuptools.packages.find]`) but no package data, and
+  there is no `MANIFEST.in`, so a built wheel holds only the `.py` files. Checked on 2026-12-20 with
+  `uv build --wheel --package network-assessment`: the wheel has 122 entries and none of the 32 tracked data files under
+  `network_assessment/` (the shape catalogue `diagram_engine/data/*.json`, the report templates and assets under
+  `report_engine/templates/`, the module manifests `modules/*/module.yaml` and the prompts `modules/*/prompts/*.txt`).
+  Installed from that wheel into a clean virtual environment, `import network_assessment.diagram_engine.shape_catalog`
+  logs "shape catalog missing" for both JSON files. The images install the package the same way (`uv pip install .`
+  in the builder stage), so the copy under `/usr/local` lacks them too. Code that finds them through `__file__`
+  (the report renderers and the shape catalogue) then looks in the installed copy. The CLI image keeps a copy of the
+  source in `/app/network_assessment`, which `ModuleRunner` reads through a relative path, but the `network-assessment`
+  command does not import from `/app`. The API image is likely unaffected if it starts through `python -m`, which puts
+  `/app` first on the import path; that was not checked.
+- **Not checked:** a report or diagram run inside a built image (no Docker engine where this was found).
+- **Recommended action:** declare the data in `pyproject.toml` (`[tool.setuptools.package-data]`, as the engine package
+  already does in `packages/network-assessment-azure-engine/pyproject.toml`), add a packaging test that builds the wheel
+  and asserts the files are in it (like `tests/packaging/test_engine_wheel.py`), and then decide whether the CLI image
+  still needs `/app/network_assessment` (only `ModuleRunner`'s relative default path reads it).

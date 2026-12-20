@@ -18,6 +18,7 @@
 #      the images 200-build-images.yml publishes (and 310 promotes) are built without it
 #   6. HEALTHCHECK added (required for ECS/AKS task definitions)
 #   7. .dockerignore referenced — see .dockerignore in repo root
+#   8. The final stage copies network_assessment/ only, not the whole build context (REVIEW.md R-017)
 
 # python:3.15.3-slim-trixie digest pinned 2026-12-16 (Python 3.15.3 on Debian 13 "trixie"; the index digest the HCW
 # website's lab image and the three Python add-ons use). Moved from 3.15.2 when the HCW Python floor rose to 3.15.3
@@ -192,7 +193,16 @@ RUN groupadd --gid 1001 network-assessment \
 
 WORKDIR /app
 COPY --from=builder --chown=network-assessment:network-assessment /install /usr/local
-COPY --chown=network-assessment:network-assessment . .
+# Only the package source is copied into /app, never the whole build context (owner decision 2026-12-20,
+# REVIEW.md R-017). It used to be `COPY . .`, which put repository-internal files (scripts/, docs/,
+# docker-compose.yml, the web and API source, the review tooling) into an image that users pull. The CLI runs from
+# the package installed under /usr/local; this copy stays because ModuleRunner reads the module manifests from the
+# relative path network_assessment/modules/*/module.yaml under the working directory /app, and the installed package
+# does not carry its data files (TODO.md T-748). The API image copies the same folder the same way. The licence texts
+# ship in the installed package's dist-info (setuptools adds LICENSE and NOTICE there by default). Anything added
+# here must also be named in the path filter of 200-build-images.yml
+# (tests/security/test_image_build_trigger_covers_copies.py).
+COPY --chown=network-assessment:network-assessment network_assessment/ network_assessment/
 
 # Engagement data written here — must be writable by non-root user
 RUN mkdir -p /app/engagements /app/output && chown -R network-assessment:network-assessment /app/engagements /app/output

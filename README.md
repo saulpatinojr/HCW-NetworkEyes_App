@@ -35,14 +35,17 @@ managed edge, backed by PostgreSQL and authenticated via Microsoft Entra ID.
 
 This repository keeps four required documents at the root plus `CLAUDE.md`, and one *optional* temporary
 working document that is removed when its work ships (`REFACTOR_APP.md`, the refactoring plan). That makes six
-root documents at most. Long-form documentation (guides, architecture, runbooks, decision records) lives in the
-[`docs/`](docs) folder, at any depth below it; nothing in it is required, and it is reviewed in pull requests like
-code (the GitHub Wiki that used to hold it was deleted on 2026-10-27; `REVIEW.md`, R-031). The community files GitHub
-reads (`SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, the pull request template and the issue forms) live in
-[`.github/`](.github), not at the root and not in `docs/`. Nothing else is allowed:
-`scripts/validate_documentation_model.py` fails the build on any other document file (a file ending in `.md`,
-`.rst`, `.adoc` and the like), for example in `doc/`, `documentation/`, `Docs/` or a `docs` folder anywhere other
-than the top level of the repository (a `docs` folder inside `docs/` itself is only a subfolder and is fine). This
+root documents at most. Long-form documentation (guides, architecture, runbooks, decision records) is not kept in
+this repository: it is written on the HCW documentation site, <https://docs.hybridcloudworks.com/>, which is built
+from the `docs/` folder of the website repository
+[`saulpatinojr/HCW-HybridCloudWorks`](https://github.com/saulpatinojr/HCW-HybridCloudWorks) (owner decision
+2026-12-20, `REVIEW.md` R-031). The GitHub Wiki that used to hold it was deleted on 2026-10-27, and this repository's
+own `docs/` folder held it from then until 2026-12-20. The community files GitHub reads (`SECURITY.md`,
+`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, the pull request template and the issue forms) live in
+[`.github/`](.github), not at the root. Nothing else is allowed: `scripts/validate_documentation_model.py` fails the
+build on any other document file (a file ending in `.md`, `.rst`, `.adoc` and the like), wherever it sits, `docs/`
+included. Files that are not documents are not affected: [`docs/roles/`](docs/roles) keeps the custom Azure role
+definition as a JSON data file, at the path the help screen, `.env.example` and the module manifest name. This
 section is the model's one full statement: the other documents point here, and a test keeps its count and its list in
 step with the validator.
 
@@ -54,7 +57,7 @@ step with the validator.
 | [`TODO.md`](TODO.md) | The engineering work queue — every actionable item, phased |
 | [`REFACTOR_APP.md`](REFACTOR_APP.md) | *Optional, temporary* — the owner-approved refactoring plan this repository executes (HCW App-to-AddOn initiative, 2026-10): change sets A–K, acceptance criteria, validation commands |
 | [`CLAUDE.md`](CLAUDE.md) | Rules for AI coding agents: what this repository is, the image contract, and the conventions agents get wrong |
-| [`docs/`](docs) | Long-form documentation. There are no pages yet; [`docs/README.md`](docs/README.md) says what belongs there and how pages are named and reviewed |
+| [HCW documentation site](https://docs.hybridcloudworks.com/) | Long-form documentation (guides, architecture, runbooks, decision records), written in the website repository's `docs/` folder, outside this repository |
 
 If you are picking up work on this repository, start with `TODO.md`. If you are waiting on
 someone, check `REVIEW.md`.
@@ -80,8 +83,8 @@ network_assessment/   Python package, installed as the `network-assessment` CLI 
 scripts/              Repository guards (documentation model, module graph, shape catalog)
                       and the headless draw.io wrapper the images use
 tests/                unit/ and integration/
-docs/                 Long-form documentation (no pages yet; see the Documentation map) and
-                      roles/, the custom Azure role definition as a JSON file
+docs/                 roles/, the custom Azure role definition as a JSON file (no documents: long-form
+                      documentation is on the HCW documentation site, see the Documentation map)
 .github/workflows/    200 build images · 300 test · 310 release · 320 engine release · 370 registry cleanup · 380 draw.io pin check · 390 repository admin
 local/agent-config/   Vendored agent configuration — gitignored, not project source
 ```
@@ -99,7 +102,7 @@ repository and notifies no one. Whoever runs the images (a person or a separate 
   `sha-<7>` for the CLI image, floating `*-latest` (moved only while the built commit is still current: the tip of the default branch, or an
   ancestor of it with nothing between them that `200` builds from; otherwise only the sha tags are attached), and for a release the version tags `X.Y.Z` on the CLI image and `api-X.Y.Z`,
   `web-X.Y.Z` and `migrator-X.Y.Z` on the others. There is no `worker` image any more (retired on 2026-10-27, `REVIEW.md` R-016):
-  its old `worker-*` tags stay on Docker Hub and are no longer updated, and a deployment that still runs a worker service can drop it.
+  its old `worker-*` tags are deleted by the weekly registry cleanup (`370`, owner decision 2026-12-20), and a deployment that still runs a worker service drops it.
 - **How an image is published.** `200-build-images.yml` pushes each image by digest, has Docker Scout scan it, signs it
   with cosign (keyless, under the workflow's own GitHub identity) and attaches the build provenance; only when all four
   images pass does it attach the tags. It logs in to Docker Hub through Docker's OIDC connection (the repository
@@ -283,7 +286,7 @@ Configuration comes from three places, in this order of authority:
    in the repository): `DOCKERHUB_NAMESPACE`, `DOCKERHUB_CONNECTION` (the Docker Hub OIDC connection id) and
    `DOCKERHUB_ENABLED` (the publishing switch) for `200` and `310`; `DOCKERHUB_PERSONAL_USERNAME` (variable) and
    `DOCKERHUB_PERSONAL_TOKEN` (secret) for the registry cleanup `370`; `PYPI_PUBLISH_ENABLED` for the engine release
-   `320`; and, for the owner-approved `390` only, the credentials of the `admin-ops` environment (`APP_CLIENT_ID`,
+   `320`, left unset because the owner withdrew PyPI publishing on 2026-12-20 (`TODO.md` T-721); and, for the owner-approved `390` only, the credentials of the `admin-ops` environment (`APP_CLIENT_ID`,
    `APP_PRIVATE_KEY`, `PROJECT_TOKEN`). The build, release and registry-cleanup workflows use no GitHub App and notify
    no other repository; the App credentials in `admin-ops` belong to the separate `390-repository-admin.yml` only. `TODO.md` T-728 and `REVIEW.md` R-026 have the steps. Deployment secrets and
    variables belong to whoever deploys the images.
@@ -313,7 +316,8 @@ licence file for it and has not verified the statement (`REVIEW.md`, R-020). The
 ## Repository conventions
 
 - **Documents go where the Documentation map says.** The model is set out in full once, in the Documentation map
-  above; `scripts/validate_documentation_model.py` enforces it in CI. Long-form documentation goes in `docs/`.
+  above; `scripts/validate_documentation_model.py` enforces it in CI. Long-form documentation is written on the
+  HCW documentation site (<https://docs.hybridcloudworks.com/>, from the website repository), not in `docs/`.
   Do not add a document file anywhere else.
 - **Image contract changes are recorded, never implied.** Any change to the image tag scheme, the
   signed-digest record, or the runtime environment contract

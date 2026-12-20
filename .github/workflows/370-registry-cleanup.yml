@@ -1,17 +1,18 @@
 name: "370 · Docker Hub Registry Cleanup"
 # Prunes stale SHA-tagged images pushed by 200-build-images.yml. That workflow
 # fires on almost every commit to main (including dependency-bump PRs), so
-# SHA tags (sha-*, api-sha-*, worker-sha-*, web-sha-*, migrator-sha-*)
+# SHA tags (sha-*, api-sha-*, web-sha-*, migrator-sha-*)
 # accumulate unbounded with nothing ever deleting them.
 #
 # Retention: for each component, keep the newest KEEP_COUNT SHA tags, plus
 # the *-latest tags (never touched). Everything else older than that is deleted.
+# The one exception is the retired worker image, which keeps none (see "The retired worker image" below).
 # Nothing is read from the repository: the newest build is always among the newest KEEP_COUNT tags of its
 # component, so a rollback source needs no extra protection.
 #
 # Release tags. 310 gives each of the four images of a released build a version tag: `X.Y.Z` (the CLI image) and
-# `api-X.Y.Z`, `web-X.Y.Z`, `migrator-X.Y.Z` (a release made before the worker image was retired also has
-# `worker-X.Y.Z`, and that tag stays). They match none of the SHA patterns below, so they are
+# `api-X.Y.Z`, `web-X.Y.Z`, `migrator-X.Y.Z` (a release made before the worker image was retired also has a
+# worker version tag, which the worker rule below deletes). They match none of the SHA patterns below, so they are
 # never listed for deletion, and a `<component>-sha-<7>` tag is also KEPT when an image of it is shared with any
 # tag outside the SHA patterns (the version tags, the `*-latest` tags). The comparison uses the digests Docker Hub
 # lists for each tag (the tag's own `digest` and every `images[].digest`); a SHA tag that lists no digest at all is
@@ -27,16 +28,15 @@ name: "370 · Docker Hub Registry Cleanup"
 # an unreleased build should copy it to its own registry at the time it adopts it, or raise KEEP_COUNT here (the cost
 # is Docker Hub storage). A release made before 310 tagged every image covers only its CLI image.
 #
-# The retired worker image (REVIEW.md R-016, owner decision 2026-10-27). 200 no longer builds it, so no new
-# `worker-sha-<7>` tag appears, and the `worker` pattern below STAYS on purpose so the old tags keep following the
-# rule they always followed: beyond the newest KEEP_COUNT, and unless one shares an image with `worker-latest` or a
-# `worker-X.Y.Z` tag, a `worker-sha-<7>` tag is deleted. Nothing new arrives to push the newest KEEP_COUNT out, so
-# those stay, and `worker-latest` and every `worker-X.Y.Z` tag are never touched. This change deletes nothing that
-# this workflow would not already have deleted. The alternative, dropping the pattern, would turn every remaining
-# `worker-sha-<7>` tag into a permanent tag outside the SHA patterns: nothing would ever age them out, and one such
-# tag for which Docker Hub lists no digest would make the "fail closed" check below stop the prune of ALL images.
-# Remove the `worker` pattern and `worker-latest` from this file only after the old `worker-` tags are gone from
-# Docker Hub (by hand, by the owner).
+# The retired worker image (REVIEW.md R-016, owner decision 2026-10-27): keep none. 200 has not built it since
+# 2026-10-27, and on 2026-12-20 the owner decided that its old tags are to be deleted (TODO.md T-738). So the
+# `worker` pattern below matches EVERY tag whose name starts with `worker-` (its sha tags, `worker-latest` and its
+# version tags alike), and RETIRED_KEEP gives it a retention of 0: the next run deletes them all, and later runs
+# find none. They are taken out of the "outside the SHA patterns" set as a group, so they cannot shield each other,
+# and the safety rules still apply to them: a worker tag that shares an image with a tag of another component
+# outside the patterns, or for which Docker Hub lists no digest, is kept and named in the log, not deleted. Deleting
+# them removes nothing the other four images use: each worker tag points at a worker image. Once a run reports no
+# worker tags, the `worker` entries here may be removed.
 #
 # Not verified: Docker Hub's semantics of `DELETE .../tags/<tag>/` when another tag points at the same manifest. The
 # current Hub API reference (https://docs.docker.com/reference/api/hub/latest/, OpenAPI file
@@ -48,9 +48,9 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "List what would be deleted without deleting"
+        description: "List what would be deleted without deleting (set to false to delete)"
         required: false
-        default: "false"
+        default: "true"
         type: string
   schedule:
     - cron: '0 6 * * 1'  # weekly, Monday 06:00 UTC
@@ -111,8 +111,9 @@ jobs:
 
           KEEP="${KEEP_COUNT}"
 
-          # Tags that must never be deleted regardless of age (`worker-latest` belongs to the retired worker image).
-          PROTECTED_RAW="latest api-latest worker-latest web-latest migrator-latest"
+          # Tags that must never be deleted regardless of age. `worker-latest` is not here: the retired worker image
+          # keeps no tag (see the header).
+          PROTECTED_RAW="latest api-latest web-latest migrator-latest"
 
           echo "Protected: $PROTECTED_RAW"
 
@@ -163,10 +164,14 @@ jobs:
           declare -A COMPONENT_PATTERNS=(
             ["cli"]="^sha-[0-9a-f]+$"
             ["api"]="^api-sha-[0-9a-f]+$"
-            # Retired image: no new tag appears, the old ones still age out (see the header).
-            ["worker"]="^worker-sha-[0-9a-f]+$"
+            # Retired image: every `worker-` tag, sha, latest and version alike, is deleted (see the header).
+            ["worker"]="^worker-.+$"
             ["web"]="^web-sha-[0-9a-f]+$"
             ["migrator"]="^migrator-sha-[0-9a-f]+$"
+          )
+          # Retention per retired component, in place of KEEP_COUNT: 0 keeps none (owner decision 2026-12-20).
+          declare -A RETIRED_KEEP=(
+            ["worker"]=0
           )
 
           # Fetch the full tag list once (paginated), newest first.
@@ -226,6 +231,7 @@ jobs:
 
           for component in "${!COMPONENT_PATTERNS[@]}"; do
             pattern="${COMPONENT_PATTERNS[$component]}"
+            keep="${RETIRED_KEEP[$component]:-$KEEP}"
             # Newest-first rows "<tag><TAB><own|shared|unknown>" for this component's SHA pattern: `shared` when one
             # of the tag's digests is also a digest of a tag outside the patterns, `unknown` when Hub lists none.
             mapfile -t rows < <(jq -r --arg pat "$pattern" --slurpfile perm "$PERMANENT_FILE" \
@@ -234,7 +240,7 @@ jobs:
                | @tsv' \
               "$ALL_TAGS_JSON")
 
-            echo "--- $component: ${#rows[@]} SHA-tagged images ---"
+            echo "--- $component: ${#rows[@]} tags matching its cleanup pattern ---"
             i=0
             for row in "${rows[@]}"; do
               i=$((i + 1))
@@ -245,13 +251,13 @@ jobs:
                 [ "$tag" = "$p" ] && protected=true && break
               done
 
-              if [ "$protected" = true ] || [ "$i" -le "$KEEP" ]; then
+              if [ "$protected" = true ] || [ "$i" -le "$keep" ]; then
                 KEPT=$((KEPT + 1))
                 continue
               fi
 
               if [ "$sharing" != "own" ]; then
-                echo "keeping: $tag (${sharing}: a tag outside the SHA patterns lists the same image, or Docker Hub lists no digest for it)"
+                echo "keeping: $tag (${sharing}: a tag outside the cleanup patterns lists the same image, or Docker Hub lists no digest for it)"
                 KEPT=$((KEPT + 1))
                 KEPT_SHARED=$((KEPT_SHARED + 1))
                 continue
@@ -277,7 +283,7 @@ jobs:
           done
 
           echo ""
-          echo "Summary: kept $KEPT ($KEPT_SHARED of them because a release or other non-SHA tag shares their image), $([ "$DRY_RUN" = "true" ] && echo "would delete" || echo "deleted") $DELETED (retention: last $KEEP per component + *-latest)."
+          echo "Summary: kept $KEPT ($KEPT_SHARED of them because a release or other non-SHA tag shares their image), $([ "$DRY_RUN" = "true" ] && echo "would delete" || echo "deleted") $DELETED (retention: last $KEEP per component + *-latest; none for the retired worker image)."
           if [ "$FAILED" -gt 0 ]; then
             echo "::error::$FAILED tag(s) could not be deleted; the summary above counts only confirmed deletions."
             exit 1

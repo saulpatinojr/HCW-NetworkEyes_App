@@ -19,7 +19,7 @@ Two behaviours are load-bearing:
 
   * **Scope gate (Requirements 10.1–10.4).** A finding whose subject is owned by
     a blocker that is *not closed* is forced to an ``Escalation_Record``
-    (:class:`~network_assessment.review.model.PlanEntry` with ``is_escalation=True`` and a
+    (:class:`~readiness_review.model.PlanEntry` with ``is_escalation=True`` and a
     required ``blocker_id``); a finding whose owning blocker is *closed*, or
     that has no owning blocker, stays fixable and must not carry a
     ``blocker_id``. The gate depends only on blocker status, so re-running it
@@ -38,7 +38,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from network_assessment.review.model import Finding, PlanEntry, Severity
+from readiness_review.model import Finding, PlanEntry, Severity
 
 __all__ = [
     "BlockerStatus",
@@ -185,7 +185,7 @@ def parse_blockers(text: str) -> list[Blocker]:
 
 def _default_review_path() -> Path:
     """Locate the repository ``REVIEW.md`` relative to this package."""
-    # network_assessment/review/blockers.py -> repo root is three parents up.
+    # scripts/readiness_review/blockers.py -> repo root is three parents up.
     return Path(__file__).resolve().parents[2] / "REVIEW.md"
 
 
@@ -211,7 +211,7 @@ def gate_finding(
     The classification is a pure function of the finding's blocker ownership and
     that blocker's status:
 
-      * **No owning blocker** → a fixable :class:`~network_assessment.review.model.PlanEntry`
+      * **No owning blocker** → a fixable :class:`~readiness_review.model.PlanEntry`
         (``is_escalation=False``, no ``blocker_id``).
       * **Owning blocker is not closed** (open, or resolved-but-not-closed like
         R-007) → an ``Escalation_Record`` carrying the owning ``blocker_id``
@@ -225,7 +225,7 @@ def gate_finding(
     :param finding: the raw finding to classify.
     :param blockers: the ``R-0NN`` → :class:`Blocker` mapping (from
         :func:`load_blockers`).
-    :returns: a :class:`~network_assessment.review.model.PlanEntry` for this finding.
+    :returns: a :class:`~readiness_review.model.PlanEntry` for this finding.
     :raises KeyError: if the finding names a ``blocker_id`` absent from
         ``blockers`` — an escalation must reference a real ``REVIEW.md`` blocker.
     """
