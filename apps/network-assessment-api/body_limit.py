@@ -12,10 +12,15 @@ what sits in front of it.
 - the request declares a ``Content-Length`` above the limit: it is refused before
   a single byte of the body is read;
 - the request sends its body without a length (chunked) or sends more than it
-  declared: the body is read up to the limit, and refused as soon as it passes it.
+  declared: the bytes are counted as the application reads them, and the read
+  that passes the limit raises ``RequestBodyTooLarge``.
 
-A body within the limit is read once (at most ``max_bytes`` held in memory) and
-handed to the application unchanged. No route of this API takes an upload; the
+Nothing is buffered here: each piece of the body goes straight to the application
+as it arrives, so the memory a request holds does not depend on this middleware,
+and a route that never reads its body (``/health``, ``/ready``) never waits for
+one. ``RequestBodyTooLarge`` is an ``HTTPException`` (413), so FastAPI re-raises it
+from its own body parsing and answers ``{"detail": "..."}``; an application that
+lets it escape is answered here, as long as it has not started a response. No route of this API takes an upload; the
 largest legitimate body is a chat history, which the handler cuts to the last
 ``MAX_MESSAGES`` messages of ``MAX_MESSAGE_CHARS`` characters each (about 120,000
 characters), far below the limit.
@@ -27,7 +32,7 @@ import json
 from collections.abc import Awaitable, Callable, MutableMapping
 from typing import Any
 
-from starlette.requests import ClientDisconnect
+from starlette.exceptions import HTTPException
 
 from network_assessment.api_status import Outcome, status_for
 
@@ -46,6 +51,15 @@ def too_large_detail(max_bytes: int) -> str:
     return (
         f"The request is too large: this API accepts a request body of at most {max_bytes} bytes."
     )
+
+
+class RequestBodyTooLarge(HTTPException):
+    """Raised by the counting ``receive`` when the body passes the limit."""
+
+    def __init__(self, max_bytes: int) -> None:
+        super().__init__(
+            status_code=status_for(Outcome.PAYLOAD_TOO_LARGE), detail=too_large_detail(max_bytes)
+        )
 
 
 class RequestBodyLimitMiddleware:
@@ -67,37 +81,32 @@ class RequestBodyLimitMiddleware:
             await self._refuse(send)
             return
 
-        chunks: list[bytes] = []
         received = 0
-        while True:
+        response_started = False
+
+        async def counted_receive() -> Message:
+            # One running total per request, whatever the size of each piece:
+            # nothing is kept here, each piece goes straight to the application.
+            nonlocal received
             message = await receive()
-            if message["type"] == "http.disconnect":
-                # The caller went away before the body was complete: there is
-                # nobody to answer and nothing for the application to do. Raise
-                # what Starlette raises when a request read meets a disconnect, so
-                # an outer BaseHTTPMiddleware sees a disconnect, not a missing
-                # response (which it would log and answer with a 500).
-                raise ClientDisconnect()
-            body = message.get("body", b"")
-            received += len(body)
-            if received > self.max_bytes:
-                await self._refuse(send)
-                return
-            chunks.append(body)
-            if not message.get("more_body", False):
-                break
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > self.max_bytes:
+                    raise RequestBodyTooLarge(self.max_bytes)
+            return message
 
-        replayed = False
+        async def tracked_send(message: Message) -> None:
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
 
-        async def replay() -> Message:
-            nonlocal replayed
-            if not replayed:
-                replayed = True
-                return {"type": "http.request", "body": b"".join(chunks), "more_body": False}
-            # After the body, the only thing left to wait for is the disconnect.
-            return await receive()
-
-        await self.app(scope, replay, send)
+        try:
+            await self.app(scope, counted_receive, tracked_send)
+        except RequestBodyTooLarge:
+            if response_started:
+                raise
+            await self._refuse(send)
 
     async def _refuse(self, send: Send) -> None:
         payload = json.dumps({"detail": too_large_detail(self.max_bytes)}).encode("utf-8")

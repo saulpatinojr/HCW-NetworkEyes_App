@@ -73,7 +73,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The API refuses a request body over 1 MiB** (`TODO.md` T-717). It used to read and parse whatever arrived, however
   large; only the network in front of it set a limit. A request that declares a larger size is refused at once with
   `413` and the usual `{"detail": ...}` body, before any of it is read; a body sent without a declared size is counted
-  and refused as soon as it passes the limit. The limit is `MAX_REQUEST_BODY_BYTES` in the new
+  as the route reads it, without being held in memory first, and refused as soon as it passes the limit (a route that
+  never reads its body, such as `/health`, is answered without waiting for one). The limit is `MAX_REQUEST_BODY_BYTES` in the new
   `apps/network-assessment-api/body_limit.py`. A caller without a valid token is still refused with `401` first. No
   route takes an upload, and the largest body the chat handler uses is far below the limit; the web tier's chat
   route now forwards only what that handler reads, the last 30 messages of at most 4,000 characters each

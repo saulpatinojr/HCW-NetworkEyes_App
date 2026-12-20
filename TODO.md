@@ -2051,7 +2051,7 @@ api/migrator images in `200`'s smoke test, and run `TestRealDrawioExport` inside
 ### T-717 — Bound request bodies in network-assessment-api
 - **Status:** Done 2026-12-20 — `apps/network-assessment-api/body_limit.py` adds `RequestBodyLimitMiddleware`, which answers
   `413 {"detail": ...}` above `MAX_REQUEST_BODY_BYTES` (1 MiB): at once when `Content-Length` declares more, and by counting
-  when a body is sent without a length or longer than declared. It sits inside the bearer check, so an unauthenticated
+  the bytes as the route reads them (nothing buffered) when a body is sent without a length or longer than declared. It sits inside the bearer check, so an unauthenticated
   caller gets 401 before any body is read. No route takes an upload; the largest body the handlers use (30 chat messages
   of 4,000 characters) is far below the limit. Tests: `tests/unit/test_network_assessment_api_body_limit.py`. The web
   tier's chat route forwards only the last 30 messages of at most 4,000 characters (`apps/network-assessment-web/lib/chat-history.ts`,

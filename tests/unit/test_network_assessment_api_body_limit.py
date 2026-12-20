@@ -129,7 +129,7 @@ def test_chunked_body_over_the_limit_is_refused_while_counting(body_limit):
     sent, read = _run(mw, _scope(), chunks)
     assert _status(sent) == 413
     assert read == 2  # stopped at the chunk that passed the limit, not at the end
-    assert inner.called is False
+    assert [m["type"] for m in sent].count("http.response.start") == 1  # only the 413
 
 
 def test_body_longer_than_its_declared_length_is_still_counted(body_limit):
@@ -141,7 +141,7 @@ def test_body_longer_than_its_declared_length_is_still_counted(body_limit):
         [{"type": "http.request", "body": b"x" * 11, "more_body": False}],
     )
     assert _status(sent) == 413
-    assert inner.called is False
+    assert [m["type"] for m in sent].count("http.response.start") == 1
 
 
 def test_body_at_the_limit_reaches_the_app_unchanged(body_limit):
@@ -159,14 +159,63 @@ def test_body_at_the_limit_reaches_the_app_unchanged(body_limit):
     assert _body(sent) == b"0123456789"
 
 
-def test_disconnect_before_the_body_ends_calls_nothing(body_limit):
-    inner = _EchoApp()
-    mw = body_limit.RequestBodyLimitMiddleware(inner, max_bytes=10)
-    from starlette.requests import ClientDisconnect
+def test_pieces_reach_the_app_as_they_arrive_without_being_buffered(body_limit):
+    """Each piece is handed on as it comes; nothing is collected first (review of #479)."""
+    seen: list[bytes] = []
 
-    with pytest.raises(ClientDisconnect):
-        _run(mw, _scope(), [{"type": "http.request", "body": b"ab", "more_body": True}])
-    assert inner.called is False
+    async def app(scope, receive, send) -> None:
+        while True:
+            message = await receive()
+            seen.append(message.get("body", b""))
+            if not message.get("more_body", False):
+                break
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    mw = body_limit.RequestBodyLimitMiddleware(app, max_bytes=10)
+    pieces = [
+        {"type": "http.request", "body": bytes([48 + i]), "more_body": i < 9} for i in range(10)
+    ]
+    sent, _ = _run(mw, _scope(), pieces)
+    assert _status(sent) == 200
+    assert seen == [bytes([48 + i]) for i in range(10)]
+
+
+def test_a_route_that_never_reads_its_body_is_answered_without_waiting_for_it(body_limit):
+    """/health and /ready skip the bearer check; an unfinished body must not hold them."""
+
+    async def health(scope, receive, send) -> None:
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok"})
+
+    mw = body_limit.RequestBodyLimitMiddleware(health, max_bytes=10)
+    sent, read = _run(mw, _scope(), [{"type": "http.request", "body": b"x" * 9, "more_body": True}])
+    assert _status(sent) == 200
+    assert read == 0
+
+
+def test_a_disconnect_is_handed_to_the_app_unchanged(body_limit):
+    """Starlette raises its own ClientDisconnect when a body read meets one."""
+    got: list[dict] = []
+
+    async def app(scope, receive, send) -> None:
+        got.append(await receive())
+        got.append(await receive())
+
+    mw = body_limit.RequestBodyLimitMiddleware(app, max_bytes=10)
+    _run(mw, _scope(), [{"type": "http.request", "body": b"ab", "more_body": True}])
+    assert got[1] == {"type": "http.disconnect"}
+
+
+def test_an_overflow_after_the_app_started_its_answer_is_not_answered_twice(body_limit):
+    async def app(scope, receive, send) -> None:
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        while (await receive()).get("more_body", False):
+            pass
+
+    mw = body_limit.RequestBodyLimitMiddleware(app, max_bytes=10)
+    with pytest.raises(body_limit.RequestBodyTooLarge):
+        _run(mw, _scope(), [{"type": "http.request", "body": b"x" * 6, "more_body": True}] * 2)
 
 
 def test_non_http_scopes_pass_straight_through(body_limit):
@@ -195,6 +244,32 @@ def test_real_app_still_serves_a_body_under_the_limit(client):
     # /intake is an honest 501; reaching it proves the body passed the cap intact.
     resp = client.post("/intake", json={"anything": "x" * 100_000})
     assert resp.status_code == 501
+
+
+def test_real_app_with_a_token_checks_the_token_before_the_body_limit(monkeypatch, api_main):
+    """The bearer check is the outer layer (review of #479): no or a wrong token is 401
+    even for an oversized body; the right token reaches the 413."""
+    import importlib.util
+
+    from fastapi.testclient import TestClient
+
+    shared = "test-shared-token-not-a-secret"
+    monkeypatch.setenv("NETWORK_ASSESSMENT_API_TOKEN", shared)
+    spec = importlib.util.spec_from_file_location(
+        "network_assessment_api_main_with_token", api_main.__file__
+    )
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, "network_assessment_api_main_with_token", module)
+    spec.loader.exec_module(module)
+    client = TestClient(module.app, raise_server_exceptions=False)
+    big = b"x" * (1024 * 1024 + 1)
+    headers = {"Content-Type": "application/json"}
+
+    assert client.post("/intake", content=big, headers=headers).status_code == 401
+    wrong = {**headers, "Authorization": "Bearer wrong"}
+    assert client.post("/intake", content=big, headers=wrong).status_code == 401
+    right = {**headers, "Authorization": f"Bearer {shared}"}
+    assert client.post("/intake", content=big, headers=right).status_code == 413
 
 
 def test_largest_chat_history_the_handler_uses_fits_under_the_limit(body_limit, api_main):
@@ -329,3 +404,17 @@ def test_web_tier_trims_chat_history_to_what_the_api_reads(api_main):
     ).read_text(encoding="utf-8")
     assert re.search(rf"CHAT_MAX_MESSAGES = {chat.MAX_MESSAGES};", ts)
     assert re.search(rf"CHAT_MAX_MESSAGE_CHARS = {chat.MAX_MESSAGE_CHARS};", ts)
+
+
+def test_real_app_answers_413_for_a_body_sent_without_a_length(client, body_limit):
+    """Chunked: FastAPI re-raises the 413 from its own body parsing (an HTTPException)."""
+
+    def pieces():
+        for _ in range(17):
+            yield b"x" * 65536
+
+    resp = client.post(
+        "/chat/eng-1", content=pieces(), headers={"Content-Type": "application/json"}
+    )
+    assert resp.status_code == 413
+    assert resp.json() == {"detail": body_limit.too_large_detail(body_limit.MAX_REQUEST_BODY_BYTES)}
