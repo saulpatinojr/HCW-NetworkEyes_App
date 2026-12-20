@@ -782,17 +782,18 @@ change (image contract item 1 in `CLAUDE.md`), so a release still gives the CLI 
 **What was done:** the last stage of the root `Dockerfile` copied the whole build context (`COPY . .`). It now copies
 only `network_assessment/` into `/app`, the same folder the API image copies. The CLI itself runs from the package
 installed under `/usr/local`; the folder stays in `/app` because `ModuleRunner` reads the module manifests from the
-relative path `network_assessment/modules/*/module.yaml`, and because the installed package does not carry its data
-files (`TODO.md` T-748). The licence texts are in the installed package's metadata. Checked against the tree on
+relative path `network_assessment/modules/*/module.yaml`. The installed package did not carry its data files; that
+was fixed in the same pull request (`TODO.md` T-748). The licence texts are in the installed package's metadata. Checked against the tree on
 2026-12-20: the old copy did not ship `TODO.md`, `REVIEW.md`, `CHANGELOG.md`, `REFACTOR_APP.md`, `tests/` or
 `.github/` any more (`.dockerignore` already left out root Markdown other than `README.md`, `tests/` and `.github/`),
 but it did ship `README.md`, `scripts/` (with the review tooling of R-018), `docs/`, `apps/` (the web and API source),
 `packages/` (a second copy of the engine source), `docker-compose.yml`, `uv.lock` and the repository settings files.
 None of those is in the image now. `tests/security/test_lab_boundary.py` fails if a whole-context copy comes back,
 and `tests/security/test_image_build_trigger_covers_copies.py` no longer needs its one exception, so it now checks
-every input of every image (which also removes limit 1 of `TODO.md` T-739). Not checked: a Docker build, because no
-Docker engine runs where this was written; the CI jobs `Docker Build Smoke Test` and `Image Scan (Trivy)` build the
-image on the pull request.
+every input of every image (which also removes limit 1 of `TODO.md` T-739). Not checked here: a Docker build, because no
+Docker engine runs where this was written. On the pull request only the CI job `Docker Build Smoke Test` builds the
+CLI stage, and it runs the command's `--help`, so it proves the image builds and starts, not that a report or diagram
+run works inside it (`Image Scan (Trivy)` builds the web images and `Lab Boundary Image` builds the lab target).
 
 **Status:** Decided 2026-12-20 (owner decision); implemented.
 

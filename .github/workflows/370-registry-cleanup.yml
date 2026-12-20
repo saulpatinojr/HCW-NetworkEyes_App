@@ -48,9 +48,9 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "List what would be deleted without deleting"
+        description: "List what would be deleted without deleting (set to false to delete)"
         required: false
-        default: "false"
+        default: "true"
         type: string
   schedule:
     - cron: '0 6 * * 1'  # weekly, Monday 06:00 UTC
@@ -240,7 +240,7 @@ jobs:
                | @tsv' \
               "$ALL_TAGS_JSON")
 
-            echo "--- $component: ${#rows[@]} SHA-tagged images ---"
+            echo "--- $component: ${#rows[@]} tags matching its cleanup pattern ---"
             i=0
             for row in "${rows[@]}"; do
               i=$((i + 1))
@@ -257,7 +257,7 @@ jobs:
               fi
 
               if [ "$sharing" != "own" ]; then
-                echo "keeping: $tag (${sharing}: a tag outside the SHA patterns lists the same image, or Docker Hub lists no digest for it)"
+                echo "keeping: $tag (${sharing}: a tag outside the cleanup patterns lists the same image, or Docker Hub lists no digest for it)"
                 KEPT=$((KEPT + 1))
                 KEPT_SHARED=$((KEPT_SHARED + 1))
                 continue

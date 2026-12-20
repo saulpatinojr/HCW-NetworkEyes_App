@@ -50,9 +50,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   own review gate, is a different file and stays.
 - **The weekly registry cleanup now deletes every `worker-*` tag (owner decision 2026-12-20, `TODO.md` T-738).** The
   `worker` image was retired on 2026-10-27, and its old tags were being kept. `370-registry-cleanup.yml` now keeps
-  none of them, `worker-latest` included, on its next run. Its other safety rules still apply: a tag whose image also
-  carries a release or other kept tag is kept, a dry run deletes nothing, and a tag it cannot read the image of stops
-  the run. Tests in `tests/security/` cover the new rule.
+  none of them, `worker-latest` included, on its next real run. Its other safety rules still apply: a `worker-*` tag whose image is also listed under a tag
+  outside the cleanup patterns (such as `latest` or another image's version tag) is kept, and so is one for which Docker
+  Hub lists no digest; and a tag outside the patterns with no digest stops the whole run before anything is deleted. A
+  manual run of `370` is now a dry run unless `dry_run` is set to `false` (the input's default was `"false"`, so a
+  manual run used to delete); the weekly scheduled run still deletes. Tests in `tests/security/` cover the new rule.
+- **The `network_assessment` package now ships its data files (`TODO.md` T-748).** `pyproject.toml` declares them
+  under `[tool.setuptools.package-data]` (the shape catalogue, the module manifests and prompts, the report templates
+  and assets), so the installed package under `/usr/local` in the images finds them. New
+  `tests/packaging/test_package_data.py` builds the wheel and fails if a tracked data file is missing from it.
 - **Long-form documentation now lives on the HCW documentation site, not in this repository's `docs/` folder
   (owner decision 2026-12-20, `REVIEW.md` R-031 amended, R-032 superseded).** The site is
   <https://docs.hybridcloudworks.com/>, built from the `docs/` folder of `saulpatinojr/HCW-HybridCloudWorks`.

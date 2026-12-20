@@ -255,6 +255,17 @@ exclude_lines = [
 [tool.setuptools.packages.find]
 include = ["network_assessment*"]
 
+# T-748: the package's own data files (report templates, fonts and logos, the shape catalogue, module
+# definitions and prompts). Without this the wheel held only .py files, so an installed CLI could not
+# find them. tests/packaging/test_package_data.py builds the wheel and checks every tracked data file is in it.
+[tool.setuptools.package-data]
+network_assessment = [
+    "diagram_engine/data/*",
+    "modules/**/*.yaml",
+    "modules/**/*.txt",
+    "report_engine/templates/**/*",
+]
+
 # The engine is developed in-tree and consumed as a workspace member, so nothing is
 # duplicated between network_assessment/ and packages/ (uv resolves it from the path; pip installs it
 # first in CI and in the images). Once published, replace the source with an exact version.
