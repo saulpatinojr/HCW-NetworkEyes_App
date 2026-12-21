@@ -243,6 +243,21 @@ class TestTheWeeklyPinCheck:
         assert "gh api repos/jgraph/drawio/releases/latest" in text
         assert "repos/jgraph/drawio/security-advisories" in text
 
+    def test_it_compares_with_the_newest_published_release_that_carries_a_draw_war(self):
+        # The image installs draw.war (see the drawio-webapp stage); a release without one cannot be installed, so the
+        # pin is compared with the newest published, non-prerelease release that has the asset.
+        run = yaml.safe_load(self._text())["jobs"]["check"]["steps"][-1]["run"]
+        assert "gh api 'repos/jgraph/drawio/releases?per_page=100'" in run
+        assert 'select(any(.assets[]; .name == "draw.war"))' in run
+        assert "select(.draft | not)" in run and "select(.prerelease | not)" in run
+        assert '"$pinned" "$installable"' in run, (
+            "behind must be decided against the installable release"
+        )
+        # A newer release without the war is not hidden: it is a warning on the run and a line in the issue.
+        assert "::warning::" in run and 'echo "$no_war_note"' in run
+        # No installable release at all is an error, never a silent "current".
+        assert 'test -n "$installable" || {' in run
+
     def test_every_reviewed_advisory_has_its_reason_in_review_md(self):
         # An advisory the check stops counting must be named in REVIEW.md R-019, so the list cannot hide one.
         steps = yaml.safe_load(self._text())["jobs"]["check"]["steps"]

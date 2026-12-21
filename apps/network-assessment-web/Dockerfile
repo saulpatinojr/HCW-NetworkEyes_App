@@ -2,8 +2,8 @@
 # and the sha256 of its draw.war. Declared here, before the first FROM, so that the runner can record the version in
 # an image label and the weekly check (.github/workflows/380-drawio-pin-check.yml) reads one line. Change both
 # together; tests/security/test_drawio_self_hosted.py checks their shape.
-ARG DRAWIO_WEBAPP_VERSION=32.8.8
-ARG DRAWIO_WEBAPP_SHA256=cc6328e611ed6c5ccb9d8573ddbe07c5c3f0b4f6a37dde02eb01ff81e121ef98
+ARG DRAWIO_WEBAPP_VERSION=33.0.2
+ARG DRAWIO_WEBAPP_SHA256=dc0f260e0b5552407a9f41713947e3c0a900b1b4af8c7a657b4e978c062a959c
 
 # Every stage is node:26-trixie-slim (Debian 13, glibc), the same Debian release as the Python images, digest pinned
 # by hand on 2026-12-18: Node 26.15.1, the same digest as node:26.15.1-trixie-slim on Docker Hub (read from its tag
@@ -222,9 +222,10 @@ WORKDIR /out
 
 # service-worker.js and workbox-*.js go too: at the top level of /drawio/ they would register a service worker if
 # the page were ever opened outside the sandbox. The trailing checks make the trim fail closed: the files the editor
-# needs must exist, and the server side and the service worker must not.
+# needs must exist, and the server side and the service worker must not. embed2.js (in the war since 33.0.1) only
+# loads the viewer bundle deleted here, so it goes with it.
 RUN rm -rf WEB-INF META-INF templates connect math4 \
- && rm -f js/viewer.min.js js/viewer-static.min.js js/integrate.min.js js/export.js js/embed.dev.js js/open.js js/clear.js \
+ && rm -f embed2.js js/viewer.min.js js/viewer-static.min.js js/integrate.min.js js/export.js js/embed.dev.js js/open.js js/clear.js \
           export3.html onedrive3.html open.html clear.html teams.html vsdxImporter.html monday-app-association.json \
           service-worker.js workbox-*.js \
  && find . -name '*.map' -delete \
