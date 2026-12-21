@@ -204,7 +204,8 @@ change under `Changed` in `CHANGELOG.md` (and in the release notes) where a cons
 - **`REFACTOR_APP.md`** at the root is the owner-approved refactoring plan this repository
   executes; the documentation model allows it as the one optional temporary root document, until its work has shipped.
 - **Tell the lab build what changed.** `saulpatinojr/HCW-NetworkEyes_AddOn` keeps a "what's new"
-  file, `docs/whats-new-upstream.md`, that its agents read before changing anything. When a change lands
+  file, `UPSTREAM.md` at its root (it was `docs/whats-new-upstream.md` until 2026-12-21), that its agents read
+  before changing anything. When a change lands
   here that reaches it (the engine package `packages/network-assessment-azure-engine`, the rules, an
   `engine-v*` release, or anything it ports or pins), add an entry to that file in the same change set,
   or say in the pull request why none is needed.

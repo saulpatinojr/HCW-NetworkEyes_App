@@ -2525,8 +2525,8 @@ Nothing publishes until the owner flips the variables below. Open, in order:
   `true` (first bullet), so `pip download network-assessment-azure-engine` does not work yet. **The AddOn has adopted
   it** (corrected 2026-12-20; this bullet said earlier that it had not): `HCW-NetworkEyes_AddOn`'s `pyproject.toml` pins
   the wheel of `engine-v0.1.5` by URL on its `# ENGINE_REF 0.1.5` line, its `core-update.yml` bumps it, and the ported
-  copy under `src/network_assessment` was deleted there on 2026-11-08 (its ADR-0006). Its `docs/whats-new-upstream.md`
-  records each adoption.
+  copy under `src/network_assessment` was deleted there on 2026-11-08 (its ADR-0006). Its `UPSTREAM.md` (until
+  2026-12-21 `docs/whats-new-upstream.md`) records each adoption.
 - Consumers: the digests are in the step summary of `tag-images` (`200-build-images.yml`) and in the `310` release
   notes (with each image's version tag); nothing is written to the repository. The `*-latest` tags move only while the built
   commit is the tip of the default branch or an ancestor of it with nothing between them that `200` builds from; a
@@ -3024,7 +3024,7 @@ and API), `build-web` and `tag-images` all successful. `320` runs only on an `en
   in [`CHANGELOG.md`](CHANGELOG.md); the consumer's command is in `README.md`, "Verifying the engine wheel".
 - **Consumers.** Each new engine release has a third file. The wheel and the sdist keep their names and addresses, so
   a pin by URL and sha256 is unaffected. The lab build may verify the wheel in its `core-update.yml` before it opens
-  the bump pull request; that is its own change, noted in its `docs/whats-new-upstream.md`.
+  the bump pull request; that is its own change, noted in its `UPSTREAM.md` (until 2026-12-21 `docs/whats-new-upstream.md`).
 - **Checked here (2026-11-24):** the subject check and both `gh attestation verify` forms were run against a real
   bundle and wheel of the sibling `HCW-CloudAssessor_App` (release `v0.3.2`, its stored attestation saved as JSON
   lines): exit code 0 for the real files, 1 for a changed file. Not run: the new job itself.
