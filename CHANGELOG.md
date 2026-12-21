@@ -11,6 +11,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The draw.io editor in the web image now comes from jgraph's tagged source, not from a release's `draw.war`**
+  (owner decision 2026-12-21, option B; `REVIEW.md` R-019). **Why:** jgraph stopped attaching `draw.war` to releases
+  after 33.0.2, so the image could not take any later version. Every release tag still holds the built static editor
+  in `src/main/webapp/`, which is what the war used to zip. **What the `drawio-webapp` stage of
+  `apps/network-assessment-web/Dockerfile` does now:** it installs `git` (in place of `curl` and `unzip`; the stage
+  still never ships), fetches only the pinned commit of `https://github.com/jgraph/drawio.git`, shallow and without
+  file contents, checks out `src/main/webapp` alone (about 35 MB), and fails unless the fetched commit is the pinned one
+  and the files match the pinned checksum. The pin is now three lines that change together: `ARG DRAWIO_WEBAPP_VERSION`
+  (still 33.0.2), `ARG DRAWIO_COMMIT` (`c601cf8157d5b2ae8d07b76b0df143921b3c9441`, the commit tag `v33.0.2` points to;
+  the tag is an annotated tag, read with `git ls-remote`) and `ARG DRAWIO_SOURCE_SHA256` (`2105fe1f…2bdb1a7`, replacing
+  `ARG DRAWIO_WEBAPP_SHA256`). The checksum is made by the new script `apps/network-assessment-web/scripts/drawio-webapp-sha256.sh`
+  over the folder's contents (each file's sha256 with its path, sorted, then hashed; a symbolic link makes it fail), so
+  it does not depend on how the files were downloaded; it gave the same value from two separate fetches and from a
+  Python version of the same rule. The trim is unchanged: the 33.0.2 tag's folder holds the same files as the 33.0.2 war
+  except the war's compiled Java (`WEB-INF/classes`, deleted with `WEB-INF`), and the trimmed result has the same file
+  list (66 MB of files). A second image label, `io.github.saulpatinojr.drawio-webapp.commit`, records the commit, and
+  the `source` label now links the folder at that commit. **Why 33.0.2 and not 33.0.6:** 33.0.2 is jgraph's stable
+  channel (ChangeLog, 33.0.3: "Moves the stable channel to 33.0.2"; no later release moves it), while 33.0.4 to 33.0.6
+  came out within one day. **The weekly check** (`.github/workflows/380-drawio-pin-check.yml`) no longer looks for a
+  `draw.war`: it checks that the pinned commit is the commit of the pinned version's tag, compares the version with
+  jgraph's stable channel (read from the newest release's ChangeLog; without one, the newest release, with a warning),
+  names a newer release without counting it as "behind", and, when the pin is behind, gives the three new `ARG` lines
+  in its issue, computing the checksum with the same fetch and script as the image build. `tests/security/test_drawio_self_hosted.py`
+  covers the pins, the fetch, the order of the checks, the script and the workflow; `tests/unit/test_migrator_image.py`
+  expects three `ARG` lines before the first stage. **Checked:** the stage's fetch, commit check, checksum and trim
+  commands run locally against GitHub (git 2.43); hadolint 2.15.1 on the Dockerfile and actionlint 1.7.12 with
+  shellcheck on the workflow are clean; the workflow's script ran against a stand-in for the GitHub API in three cases
+  (stable equals the pin, stable newer than the pin, no stable line); in headless Chromium the trimmed 33.0.2 folder,
+  served with the editor's CSP from `lib/drawio-embed.ts` in the app's sandboxed iframe, completed `init`, `load`,
+  `export` (with the sample shape) and, after the shape was deleted and Ctrl+S pressed, a `save` without it, with no
+  request leaving the local origin and no CSP error (33.0.6's folder passed the same check). **Not checked:** the image
+  was not built (no Docker daemon in the session), so the build itself (with Debian's git), Trivy and the image's
+  browser run are left to CI; the workflow has not run against the real GitHub API.
+
 - **The self-hosted draw.io editor moves from 32.8.8 to 33.0.2, and the weekly pin check now compares with the newest release that the image can install** (issue [#483](https://github.com/saulpatinojr/HCW-NetworkEyes_App/issues/483), raised by `380 · draw.io Editor Pin Check`; `REVIEW.md` R-019). **Why the check changed:** the web image installs the editor from the `draw.war` file attached to a jgraph/drawio release, and jgraph stopped attaching that file after 33.0.2 (their [ChangeLog](https://github.com/jgraph/drawio/blob/dev/ChangeLog), 33.0.3: "Releases no longer carry draw.war; self-hosting uses the Docker image jgraph/drawio"; 33.0.4 deleted the Java back end and the war build). The newest release, 33.0.6, has no `draw.war`, so the check could never be satisfied. It now compares the pin with the newest published release that carries a `draw.war`, and when the newest release has none it says so as a warning on the run, in the run summary and in the issue text, so the gap stays visible. **The advisory the issue listed,** [GHSA-3q4r-6pqr-4hwh](https://github.com/jgraph/drawio/security/advisories/GHSA-3q4r-6pqr-4hwh) (moderate, memory exhaustion through `/embed2.js` of the Java servlet `EmbedServlet2`, "<= 32.8.8", no patched version), does not reach this image: that servlet lives in `WEB-INF`, which the Dockerfile deletes before any file reaches the runner, and nothing here runs Java. It is added to the check's `REVIEWED_ADVISORIES` with its reason in R-019. **The bump:** `ARG DRAWIO_WEBAPP_VERSION` and `ARG DRAWIO_WEBAPP_SHA256` change together; the new checksum `dc0f260e…062a959c` was computed with `sha256sum` from the `draw.war` downloaded from the release (twice, same value). 33.0.0 is a new major version: its ChangeLog is mostly the "Fusion" dialogs in every theme, a self-hosted server that replaces the Java one, and fixes; it names no change to the embed `proto=json` messages the host page uses. The war's files differ from 32.8.8's only by a jQuery update (3.6.0 to 3.8.0) and a new top-level `embed2.js`, a loader for the viewer bundle the trim already deletes, so the trim now deletes `embed2.js` too. Checked locally, without Docker: the Dockerfile's unpack and trim commands on both wars (the fail-closed checks pass; 73 MB remain, 72 MB before), and in headless Chrome, with the editor's Content-Security-Policy from `lib/drawio-embed.ts` and the iframe sandboxed as `DrawioEmbed.tsx` does it, both versions completed `init`, `load`, `status`, `export`, an edit and Ctrl+S with a `save` event carrying the changed diagram, with no CSP error in the console. Not checked: the image was not built (no Docker daemon), so the image build, its checksum step, hadolint and Trivy are left to CI; the checksum was not compared with the digest GitHub shows beside the asset (the release page could not be opened from the session). **Later releases:** because no later release has a `draw.war`, 33.0.2 is the last version this image can take the way it is built today; moving on means a new way to get the editor's files, which R-019 records as open.
 
 - **Engine package 0.1.6: plain punctuation in the engine's texts, no long dashes.** The engine

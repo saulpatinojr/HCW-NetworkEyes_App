@@ -28,7 +28,7 @@ Anything an engineer can solve without external input belongs in [`TODO.md`](TOD
 | [R-016](#r-016--retire-appsnetwork-assessment-worker-and-its-image-and-service) | Retire `apps/network-assessment-worker` — placeholder that runs as an always-on service in a deployment | Repository owner | Decided 2026-10-27 — retire; implemented in this repository (dropping the service from a deployment is the deployer's step, `TODO.md` T-738) |
 | [R-017](#r-017--stop-publishing-the-cli-image-on-every-push) | Stop building/publishing the CLI image `sha-<7>` (nothing in this repository pulls it except the release) | Repository owner | Decided 2026-12-20 (owner decision) — keep publishing it, with a fenced build context; implemented (the last stage copies `network_assessment/` only) |
 | [R-018](#r-018--remove-network_assessmentreview-from-the-shipped-package) | Move `network_assessment/review/**` out of the shipped package and API image | Repository owner | Decided 2026-12-20 (owner decision) — moved to `scripts/readiness_review/`; implemented |
-| [R-019](#r-019--diagram-editor-sends-network-topology-to-embeddiagramsnet) | Diagram editor posts network topology XML to public `embed.diagrams.net`; no offline path | Product owner / Security | Decided 2026-10-25 — self-host; implemented (ticket #248) |
+| [R-019](#r-019--diagram-editor-sends-network-topology-to-embeddiagramsnet) | Diagram editor posts network topology XML to public `embed.diagrams.net`; no offline path | Product owner / Security | Decided 2026-10-25 — self-host; implemented (ticket #248). Source decided 2026-12-21: jgraph's tagged source (option B) |
 | [R-020](#r-020--aeonik-font-licence-and-oci-licence-label) | Aeonik typeface licence coverage; OCI label `Proprietary` vs Apache-2.0 `LICENSE` | Legal / brand | Resolved 2026-10-25 — licence label decided (Apache-2.0, done); font: resolved by owner statement that no separate licence is required, no licence file claimed |
 | [R-021](#r-021--byo-api-mode-scope-for-10) | Ship 1.0 `saas`-only or complete R-011 first | Product owner / Security | Open — the application review is done and fixed (2026-12-18); the egress review (R-011) is what remains before `byo-api` ships in 1.0 |
 | [R-022](#r-022--version-100-release-identity) | Version 1.0.0 identity: withdrawn `[1.0.0]` heading, version strings, first tag | Repository owner | Decided 2026-12-18 — the release to tag now is `v0.9.0`; `1.0.0` waits for the Critical and High findings. Version strings and heading done; `v0.9.0` was released on 2026-12-18 (`TODO.md` T-728) |
@@ -846,8 +846,10 @@ Choose: self-host draw.io (static bundle served by the web tier, or a container)
 dependency as a user opt-in with a data-handling statement.
 
 **Decision (2026-10-25, ticket #248, taken under the owner's instruction to close the open issues): `self-host`.**
-The editor is the draw.io web app (`draw.war` of the jgraph/drawio release, Apache-2.0, pinned by version and sha256 in
-the `drawio-webapp` stage of `apps/network-assessment-web/Dockerfile`), served by the web image under `/drawio/`. Not chosen: a user
+The editor is the draw.io web app (jgraph/drawio, Apache-2.0), served by the web image under `/drawio/`. Until
+2026-12-21 it came from the `draw.war` file of a release; since then it comes from the release's tagged source (see
+"Decision (2026-12-21)" below), pinned by version, tag commit and sha256 in the `drawio-webapp` stage of
+`apps/network-assessment-web/Dockerfile`. Not chosen: a user
 opt-in to the public service (a data-handling statement does not make a user's network layout leave the
 appliance) and disabling the Diagram page (the page is the product's editor).
 
@@ -869,8 +871,8 @@ appliance) and disabling the Diagram page (the page is the product's editor).
   a browser that applies Private Network Access lets any website read them from an appliance on a private address,
   which exposes nothing that is not public. Scoping the header to the fetched paths was left out: the set of paths
   depends on which editor features are used, and a miss breaks the editor.
-- The files in the image are read-only (mode 444/555) and carry the version in the image label
-  `io.github.saulpatinojr.drawio-webapp.version`.
+- The files in the image are read-only (mode 444/555) and carry the version and the commit in the image labels
+  `io.github.saulpatinojr.drawio-webapp.version` and `io.github.saulpatinojr.drawio-webapp.commit`.
 - The "Launch draw.io" link to the public site on the Diagram page is gone, and the MCP `create_diagram` result returns
   the same-origin path instead of the public viewer.
 - Guards: `apps/network-assessment-web/lib/drawio-embed.test.ts` (embed URL has no host; every CSP directive has exactly its expected
@@ -878,31 +880,63 @@ appliance) and disabling the Diagram page (the page is the product's editor).
   those headers on `/drawio/:path*`; the middleware matcher leaves the path out; no web source or test file names a public
   host), `apps/network-assessment-web/components/diagrams/DrawioEmbed.test.tsx` (the rendered iframe is sandboxed; messages from another
   window or another origin are ignored; replies go to the iframe's window only) and
-  `tests/security/test_drawio_self_hosted.py` (pin shape, checksum verified before the unzip in one `&&` chain, the trim
-  fails closed, read-only files, licence, label, the weekly workflow, no live file names a public host).
+  `tests/security/test_drawio_self_hosted.py` (the three pins and their shape, the fetch of the pinned commit, the
+  commit and the checksum verified before the files move in one `&&` chain, the checksum script against its own Python
+  version, the trim fails closed, read-only files, licence, labels, the weekly workflow, no live file names a public
+  host).
 - **Owner and cadence:** the repository owner owns the pin. Review it monthly (the first Monday of the month) and on
-  every security advisory: the workflow `380 · draw.io Editor Pin Check` runs weekly, compares `ARG DRAWIO_WEBAPP_VERSION`
-  with the newest jgraph/drawio release that carries a `draw.war` (the file the image installs; a newer release without
-  one is reported as a warning and a line in the issue, not counted as "behind") and the advisories published since the pinned release, and opens or updates one
-  issue titled "draw.io editor pin is out of date" (it closes it when the pin is current). An advisory a reviewed bump has answered goes in the workflow's `REVIEWED_ADVISORIES`, with its reason in this entry; the check then lists it as reviewed and does not count it (`tests/security/test_drawio_self_hosted.py` fails on an id this entry does not name). Advisories:
+  every security advisory: the workflow `380 · draw.io Editor Pin Check` runs weekly, checks that `ARG DRAWIO_COMMIT`
+  is the commit of the pinned version's tag, compares `ARG DRAWIO_WEBAPP_VERSION` with jgraph's stable channel (the
+  newest "Moves the stable channel to x.y.z" line of the newest release's ChangeLog; without one, the newest release,
+  with a warning; a release newer than the stable one is named in the issue, not counted as "behind") and lists the
+  advisories published since the pinned release, and opens or updates one issue titled "draw.io editor pin is out of
+  date" (it closes it when the pin is current). When the pin is behind, the issue gives the three new `ARG` lines: the
+  version, the commit of its tag and the checksum of its editor files, which the run computes the way the image build
+  does. An advisory a reviewed bump has answered goes in the workflow's `REVIEWED_ADVISORIES`, with its reason in this entry; the check then lists it as reviewed and does not count it (`tests/security/test_drawio_self_hosted.py` fails on an id this entry does not name). Advisories:
   https://github.com/jgraph/drawio/security/advisories. At 33.0.2 (bumped on 2026-12-21 from 32.8.8, issue #483: the last release with a `draw.war`, see the known limits below; 32.8.8 came on 2026-12-16 from 32.8.3, issue #465; 32.8.3 came on 2026-12-16 from 32.8.2, issue #453; 32.8.2 came on 2026-12-10 from 32.8.0, issue #443; 32.8.0 came on 2026-12-05 from 32.7.4, issue #429; 32.7.4 came on 2026-11-23 from 32.6.10, issue #414; 32.6.10
   came on 2026-11-16 from 32.6.9, issue #378, and 32.6.9 on 2026-11-04 from 32.6.1, issue #340) the published ones are outside the pin or do not reach this image: the newest, GHSA-3q4r-6pqr-4hwh (moderate, read 2026-12-21: an unauthenticated request to `/embed2.js` can exhaust the server's memory through chunked responses; affected "<= 32.8.8", no patched version), is in the Java servlet `EmbedServlet2` (`src/main/server/java/com/mxgraph/online/EmbedServlet2.java`), which ships in the war's `WEB-INF`; the Dockerfile deletes `WEB-INF` before any file reaches the runner (and its trim fails if it is still there), the image runs no Java, and Next.js serves only static files, so there is no servlet to reach. jgraph deleted the Java back end in 33.0.4, which is why no fixed release exists. It is named in the weekly check's `REVIEWED_ADVISORIES` for that reason, not because a release fixes it. The one before it, GHSA-4q7r-4c32-hxqp (high, any website could take a signed-in user's storage access token through embed mode), names draw.io 32.8.2, the reason for the bump to 32.8.3 (it concerns draw.io's own hosts; this copy runs offline in a sandbox with no origin of its own and holds no token; 32.8.3 fixes it, and it is named in the weekly check's `REVIEWED_ADVISORIES`; at 32.8.8 it is older than the pinned release and drops out of the check's window anyway, so the entry only matters if the pin ever goes back); the one before it, GHSA-55cm-f4p8-xq88
   (moderate, a crafted diagram can freeze the editor tab through a regular expression in an SVG image's
   `editableCssRules` style), lists "<= 32.6.8" as affected and says it is fixed in 32.6.9;
   the two before it, GHSA-v2pv-rjf8-9w9v and GHSA-ff67-v9r9-6877, fixed in 31.4.6, are query-parameter exfiltration
-  bugs of the kind that `connect-src 'self'` and the sandbox cap anyway). To bump: change both ARGs, run the web and security tests, rebuild, repeat the browser
-  check, add a `CHANGELOG.md` line.
-- Known limits: **33.0.2 is the last jgraph/drawio release with a `draw.war`.** From 33.0.3 on, releases carry no
-  assets and jgraph points self-hosting to its Docker image `jgraph/drawio` (ChangeLog, 33.0.3 and 33.0.4,
-  https://github.com/jgraph/drawio/blob/dev/ChangeLog). The weekly check keeps working (it compares with the newest
-  release that has a war and warns that newer ones exist), but security fixes after 33.0.2 cannot reach this image
-  until the `drawio-webapp` stage takes the editor's static files from another source (for example the
-  `jgraph/drawio` image by digest, or a build from the tagged source). That is an open choice for the owner, not
-  made here.
+  bugs of the kind that `connect-src 'self'` and the sandbox cap anyway). To bump: change the three ARGs (the weekly check's issue gives them), check that the trim still fits the new
+  `src/main/webapp` (no new server-side file or service worker), run the web and security tests, rebuild, repeat the
+  browser check, add a `CHANGELOG.md` line.
+- Known limits: the editor follows jgraph's stable channel, not its newest release. On 2026-12-21 the stable channel
+  is 33.0.2 (ChangeLog, 33.0.3: "Moves the stable channel to 33.0.2"; no later entry moves it), while the newest release
+  is 33.0.6; the weekly check names the newer release so the gap stays visible. A security fix that only a newer,
+  non-stable release carries reaches this image only by a deliberate bump past the stable channel (the issue's
+  advisories list is the cue to read). The Docker image `jgraph/drawio` was not chosen as the source: it is a whole
+  server, and taking its static files would pin an image digest whose contents are harder to review than one folder
+  of a tagged commit.
   The draw.io project calls its Docker image "a test version" and sells a supported production edition;
   the Apache-2.0 code is free to use as done here, but support and security fixes come from bumping the pin. Dependabot
-  cannot track a release asset (the reminder above stands in for it). The editor files add about 65 MB to the web
+  cannot track a tagged source folder (the reminder above stands in for it). The editor files add about 65 MB to the web
   image. Local development has no `/drawio/` until the files are copied in (comment on the Dockerfile stage).
+
+**Decision (2026-12-21, owner, option B): take the editor from jgraph's tagged source.** jgraph stopped attaching
+`draw.war` to releases after 33.0.2 (ChangeLog, 33.0.3: "Releases no longer carry draw.war"; 33.0.4 deleted the Java
+back end), which left the image unable to take any later release. Every tag still holds the built static web app in
+`src/main/webapp/` (the same files the war zipped, without the compiled Java), so the `drawio-webapp` stage now:
+- fetches the one pinned commit (`ARG DRAWIO_COMMIT`, the commit the release's tag points to) from
+  `https://github.com/jgraph/drawio.git`, shallow and without file contents, then checks out `src/main/webapp` only
+  (about 35 MB downloaded); git verifies every object it receives against its hash, and the build fails if the fetched
+  commit is not the pinned one;
+- checks the files a second, independent way: `ARG DRAWIO_SOURCE_SHA256` is the sha256 of the folder's contents made by
+  `apps/network-assessment-web/scripts/drawio-webapp-sha256.sh` (each file's sha256 and path, sorted, then hashed; a
+  symbolic link makes it fail). It does not depend on how the files were downloaded, so it can be recomputed from any
+  copy of the tag, and the weekly check computes it for a new version with the same script;
+- applies the same trim as before. The folder of the 33.0.2 tag holds exactly the files of the 33.0.2 war apart from
+  `WEB-INF/classes` (compiled Java, deleted with `WEB-INF` either way), so the trimmed result has the same file list;
+  three bundles differ in content (`js/app.min.js`, `js/viewer.min.js`, `js/viewer-static.min.js`: the tag holds the
+  builds jgraph committed, the war rebuilt them from the public sources), and the two viewer bundles are deleted by the
+  trim. Compared on 2026-12-21: 33.0.6's folder has the same layout plus one editor source file
+  (`js/diagramly/StorageBrowser.js`), so the trim also fits the newest release.
+The pin stays at 33.0.2 because it is jgraph's stable channel (see the known limits above). Checked on 2026-12-21: the
+trimmed folder of the 33.0.2 tag, served with the editor's own CSP and loaded in the app's sandboxed iframe in headless
+Chromium, answers `init`, loads a diagram sent with `load`, exports it with the sample shape in it, and after the shape
+is deleted and Ctrl+S pressed sends a `save` without it; no request left the local origin and no CSP violation was
+logged (the same check passed on 33.0.6's folder). Not checked here: the image build itself (no Docker daemon in the
+session; CI builds it).
 
 **Impact if unresolved**
 Resolved: no network topology leaves the deployment through the editor.

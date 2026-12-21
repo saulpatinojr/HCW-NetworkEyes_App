@@ -4,11 +4,15 @@
 (stage ``drawio-webapp`` of ``apps/network-assessment-web/Dockerfile``) and served under ``/drawio/`` with a Content-Security-Policy
 that lets it talk to nothing but this origin and runs it in a sandbox. These checks keep that from coming back:
 
-* ``TestTheEditorIsPinned`` — the release is pinned by version and sha256 at the top of the Dockerfile, the download
-  URL is built from the pinned version, the checksum is verified before the unzip in one ``&&`` chain, the trim fails
-  closed (the server side and the service worker are deleted and checked to be gone), the files are read-only, the
-  licence travels with them, and the runner records the version in an image label.
-* ``TestTheWeeklyPinCheck`` — the scheduled workflow that reminds the owner when the pin is behind.
+* ``TestTheEditorIsPinned`` — the editor is pinned by version, tag commit and sha256 at the top of the Dockerfile; the
+  files come from the pinned commit of jgraph/drawio's tagged source (``src/main/webapp`` only), the commit and the
+  checksum are both verified before the files move to ``/out``, in one ``&&`` chain; the trim fails closed (the server
+  side and the service worker are deleted and checked to be gone), the files are read-only, the licence travels with
+  them, and the runner records the version and commit in image labels.
+* ``TestTheChecksumScript`` — ``scripts/drawio-webapp-sha256.sh`` gives the same value as an independent Python
+  version, and refuses a symbolic link or an empty folder.
+* ``TestTheWeeklyPinCheck`` — the scheduled workflow that reminds the owner when the pin is behind jgraph's stable
+  channel, and hands over the three new values.
 * ``TestNoLiveFileNamesAPublicDrawioHost`` — no code, configuration, test or workflow file names a public draw.io,
   diagrams.net or drawio.com host. The only thing not read is the vendored editor itself (``public/drawio``), which
   is third-party code. The web tier has the same check in ``apps/network-assessment-web/lib/drawio-embed.test.ts``, next to the CSP,
@@ -22,8 +26,11 @@ headers and a browser run against the built image is the proof that the editor l
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -34,6 +41,9 @@ THIS_FILE = Path(__file__).resolve()
 DOCKERFILE = REPO_ROOT / "apps" / "network-assessment-web" / "Dockerfile"
 MIDDLEWARE = REPO_ROOT / "apps" / "network-assessment-web" / "middleware.ts"
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "380-drawio-pin-check.yml"
+CHECKSUM_SCRIPT = (
+    REPO_ROOT / "apps" / "network-assessment-web" / "scripts" / "drawio-webapp-sha256.sh"
+)
 
 #: A URL, or a well-known bare host such as ``embed.<domain>``, under draw.io's, diagrams.net's or drawio.com's
 #: domains. The product name written as prose ("the draw.io editor") is not a host and does not match.
@@ -58,6 +68,9 @@ MAX_BYTES = 2_000_000
 
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
+COMMIT = re.compile(r"^[0-9a-f]{40}$")
+#: The three pins at the top of the Dockerfile, with the shape each must have.
+PINS = {"DRAWIO_WEBAPP_VERSION": VERSION, "DRAWIO_COMMIT": COMMIT, "DRAWIO_SOURCE_SHA256": SHA256}
 
 
 def _dockerfile() -> str:
@@ -113,51 +126,69 @@ def _scanned_files() -> list[Path]:
 
 
 class TestTheEditorIsPinned:
-    def test_the_pin_is_a_version_and_a_sha256_declared_before_the_first_stage(self):
+    def test_the_pin_is_a_version_a_commit_and_a_sha256_declared_before_the_first_stage(self):
         text = _dockerfile()
         head = text[: re.search(r"^FROM\s", text, re.MULTILINE).start()]
-        version = re.search(r"^ARG DRAWIO_WEBAPP_VERSION=(\S+)\s*$", head, re.MULTILINE)
-        digest = re.search(r"^ARG DRAWIO_WEBAPP_SHA256=(\S+)\s*$", head, re.MULTILINE)
-        assert version and VERSION.fullmatch(version.group(1)), (
-            "DRAWIO_WEBAPP_VERSION must be an exact x.y.z"
-        )
-        assert digest and SHA256.fullmatch(digest.group(1)), (
-            "DRAWIO_WEBAPP_SHA256 must be 64 lowercase hex digits"
-        )
-        assert len(re.findall(r"^ARG DRAWIO_WEBAPP_VERSION=", text, re.MULTILINE)) == 1
-        assert len(re.findall(r"^ARG DRAWIO_WEBAPP_SHA256=", text, re.MULTILINE)) == 1
+        for name, shape in PINS.items():
+            value = re.search(rf"^ARG {name}=(\S+)\s*$", head, re.MULTILINE)
+            assert value and shape.fullmatch(value.group(1)), f"{name} is missing or malformed"
+            assert len(re.findall(rf"^ARG {name}=", text, re.MULTILINE)) == 1, name
+
+    def test_the_release_asset_pin_is_gone(self):
+        # Releases carry no draw.war after 33.0.2 (REVIEW.md R-019); the old pin must not linger next to the new ones.
+        text = _dockerfile()
+        assert "DRAWIO_WEBAPP_SHA256" not in text
+        assert "draw.war" not in "\n".join(_runs(_stage(text, "drawio-webapp")))
 
     def test_the_stage_and_the_runner_take_the_pin_from_the_top_without_redefining_it(self):
-        for name in ("drawio-webapp", "runner"):
-            stage = _stage(_dockerfile(), name)
-            assert re.search(r"^ARG DRAWIO_WEBAPP_VERSION\s*$", stage, re.MULTILINE), name
-        assert re.search(
-            r"^ARG DRAWIO_WEBAPP_SHA256\s*$", _stage(_dockerfile(), "drawio-webapp"), re.MULTILINE
-        )
-
-    def test_the_download_uses_the_pinned_version(self):
         stage = _stage(_dockerfile(), "drawio-webapp")
-        assert (
-            "https://github.com/jgraph/drawio/releases/download/v${DRAWIO_WEBAPP_VERSION}/draw.war"
-            in stage
-        )
+        for name in PINS:
+            assert re.search(rf"^ARG {name}\s*$", stage, re.MULTILINE), name
+        runner = _stage(_dockerfile(), "runner")
+        for name in ("DRAWIO_WEBAPP_VERSION", "DRAWIO_COMMIT"):
+            assert re.search(rf"^ARG {name}\s*$", runner, re.MULTILINE), name
 
-    def test_the_checksum_is_verified_before_the_unzip_in_one_and_chain(self):
-        run = _run_containing(_stage(_dockerfile(), "drawio-webapp"), "sha256sum -c -")
+    def test_the_source_is_the_pinned_commit_of_jgraphs_repository(self):
+        run = _run_containing(_stage(_dockerfile(), "drawio-webapp"), "git -C /src fetch")
         steps = [step.strip() for step in run.split("&&")]
+        fetch = next(s for s in steps if " fetch " in s)
+        assert "https://github.com/jgraph/drawio.git" in fetch
+        assert fetch.endswith('"${DRAWIO_COMMIT}"'), (
+            "the fetch must ask for the pinned commit, not a branch or tag"
+        )
+        assert "--depth 1" in fetch and "--filter=blob:none" in fetch
+        assert "git -C /src sparse-checkout set --no-cone /src/main/webapp/" in steps
+
+    def test_the_commit_and_the_checksum_are_verified_before_the_files_move_in_one_and_chain(self):
+        stage = _stage(_dockerfile(), "drawio-webapp")
+        assert "COPY scripts/drawio-webapp-sha256.sh /usr/local/bin/drawio-webapp-sha256" in stage
+        run = _run_containing(stage, "DRAWIO_SOURCE_SHA256")
+        steps = [step.strip() for step in run.split("&&")]
+
+        def at(predicate) -> int:
+            return next(i for i, s in enumerate(steps) if predicate(s))
+
         positions = {
-            "download": next(i for i, s in enumerate(steps) if s.startswith("curl ")),
-            "check": next(
-                i
-                for i, s in enumerate(steps)
-                if s == 'echo "${DRAWIO_WEBAPP_SHA256}  /tmp/draw.war" | sha256sum -c -'
+            "fetch": at(lambda s: " fetch " in s),
+            "commit": at(
+                lambda s: s == 'test "$(git -C /src rev-parse FETCH_HEAD)" = "${DRAWIO_COMMIT}"'
             ),
-            "unzip": next(i for i, s in enumerate(steps) if s.startswith("unzip ")),
+            "checkout": at(lambda s: " checkout " in s and "FETCH_HEAD" in s),
+            "checksum": at(
+                lambda s: (
+                    s
+                    == 'test "$(drawio-webapp-sha256 /src/src/main/webapp)" = "${DRAWIO_SOURCE_SHA256}"'
+                )
+            ),
+            "move": at(lambda s: s == "mv /src/src/main/webapp /out"),
         }
-        assert positions["download"] < positions["check"] < positions["unzip"], positions
-        # `;` or `||` would let the build carry on after a failed checksum.
-        assert ";" not in run, "no `;` in the download and verify step"
-        assert "||" not in run, "no `||` in the download and verify step"
+        order = ["fetch", "commit", "checkout", "checksum", "move"]
+        assert [positions[k] for k in order] == sorted(positions.values()), positions
+        # `;` or `||` would let the build carry on after a failed check.
+        assert ";" not in run, "no `;` in the fetch and verify step"
+        assert "||" not in run, "no `||` in the fetch and verify step"
+        # pipefail is on for the stage, so a failure inside the checksum's pipes fails the build.
+        assert 'SHELL ["/bin/bash", "-o", "pipefail", "-c"]' in stage
 
     def test_the_trim_fails_closed(self):
         run = _run_containing(_stage(_dockerfile(), "drawio-webapp"), "rm -rf WEB-INF")
@@ -200,6 +231,7 @@ class TestTheEditorIsPinned:
         assert "COPY --from=drawio-webapp /out ./app/public/drawio" in runner
         assert not re.search(r"COPY --from=drawio-webapp[^\n]*--chown", runner)
         assert 'io.github.saulpatinojr.drawio-webapp.version="${DRAWIO_WEBAPP_VERSION}"' in runner
+        assert 'io.github.saulpatinojr.drawio-webapp.commit="${DRAWIO_COMMIT}"' in runner
 
     def test_the_downloaded_files_are_not_committed(self):
         ignored = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
@@ -210,6 +242,80 @@ class TestTheEditorIsPinned:
             .splitlines()
         )
         assert "public/drawio" in dockerignore
+
+
+def _python_tree_sha256(root: Path) -> str:
+    """The checksum the script makes, written again in Python: sha256 of each file, listed as `<hex>  ./<path>`,
+    sorted by path bytes, then the sha256 of that list."""
+    rows = sorted(
+        (
+            ("./" + path.relative_to(root).as_posix()).encode(),
+            hashlib.sha256(path.read_bytes()).hexdigest(),
+        )
+        for path in root.rglob("*")
+        if path.is_file()
+    )
+    listing = b"".join(digest.encode() + b"  " + name + b"\n" for name, digest in rows)
+    return hashlib.sha256(listing).hexdigest()
+
+
+def _script(folder: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", str(CHECKSUM_SCRIPT), str(folder)],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+    )
+
+
+@pytest.mark.skipif(
+    not all(shutil.which(tool) for tool in ("bash", "sha256sum", "find", "sort", "xargs")),
+    reason="needs bash and GNU coreutils",
+)
+class TestTheChecksumScript:
+    def _tree(self, tmp_path: Path) -> Path:
+        root = tmp_path / "webapp"
+        (root / "js" / "deep").mkdir(parents=True)
+        (root / "index.html").write_bytes(b"<!doctype html>\n")
+        (root / "js" / "app.min.js").write_bytes(b"var a=1;\n")
+        (root / "js" / "deep" / "b c.txt").write_bytes(b"space in the name")
+        (root / "Z-upper.txt").write_bytes(b"sorted by bytes, so before lower case")
+        (root / "empty-folder").mkdir()
+        return root
+
+    def test_it_matches_an_independent_python_version(self, tmp_path):
+        root = self._tree(tmp_path)
+        result = _script(root)
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == _python_tree_sha256(root)
+        assert SHA256.fullmatch(result.stdout.strip())
+
+    def test_a_changed_byte_or_name_changes_it(self, tmp_path):
+        root = self._tree(tmp_path)
+        before = _script(root).stdout
+        (root / "js" / "app.min.js").write_bytes(b"var a=2;\n")
+        changed = _script(root).stdout
+        (root / "js" / "app.min.js").rename(root / "js" / "app2.min.js")
+        renamed = _script(root).stdout
+        assert len({before, changed, renamed}) == 3
+
+    def test_it_refuses_a_symbolic_link(self, tmp_path):
+        root = self._tree(tmp_path)
+        (root / "link.js").symlink_to(tmp_path / "outside.js")
+        result = _script(root)
+        assert result.returncode != 0 and result.stdout == ""
+
+    def test_it_refuses_an_empty_or_missing_folder(self, tmp_path):
+        (tmp_path / "empty").mkdir()
+        assert _script(tmp_path / "empty").returncode != 0
+        assert _script(tmp_path / "missing").returncode != 0
+
+    def test_it_is_executable_and_strict(self):
+        text = CHECKSUM_SCRIPT.read_text(encoding="utf-8")
+        assert text.startswith("#!/usr/bin/env bash\n")
+        assert "set -euo pipefail" in text
+        assert os.access(CHECKSUM_SCRIPT, os.X_OK)
 
 
 class TestTheWeeklyPinCheck:
@@ -234,29 +340,66 @@ class TestTheWeeklyPinCheck:
         assert len(uses) == 1 and re.fullmatch(r"actions/checkout@[0-9a-f]{40}", uses[0]), uses
         assert "persist-credentials: false" in text
 
-    def test_it_compares_the_dockerfile_pin_with_the_latest_release_and_the_advisories(self):
-        text = self._text()
-        assert (
-            "ARG DRAWIO_WEBAPP_VERSION=" in text
-            and "apps/network-assessment-web/Dockerfile" in text
-        )
-        assert "gh api repos/jgraph/drawio/releases/latest" in text
-        assert "repos/jgraph/drawio/security-advisories" in text
+    def _run(self) -> str:
+        return yaml.safe_load(self._text())["jobs"]["check"]["steps"][-1]["run"]
 
-    def test_it_compares_with_the_newest_published_release_that_carries_a_draw_war(self):
-        # The image installs draw.war (see the drawio-webapp stage); a release without one cannot be installed, so the
-        # pin is compared with the newest published, non-prerelease release that has the asset.
-        run = yaml.safe_load(self._text())["jobs"]["check"]["steps"][-1]["run"]
+    def test_it_reads_all_three_pins_from_the_dockerfile(self):
+        run = self._run()
+        assert "dockerfile=apps/network-assessment-web/Dockerfile" in run
+        for name in PINS:
+            assert f"pin {name})" in run, name
+        assert "DRAWIO_WEBAPP_SHA256" not in self._text()
+        assert "draw.war" not in run, "the check must not depend on a release asset any more"
+
+    def test_it_checks_that_the_pinned_commit_is_the_commit_of_the_pinned_tag(self):
+        run = self._run()
+        assert 'pinned_tag_commit="$(tag_commit "v${pinned}")"' in run
+        assert 'test "$pinned_tag_commit" = "$pinned_commit" || {' in run
+        # An annotated tag is followed to its commit.
+        assert 'gh api "repos/jgraph/drawio/git/ref/tags/$1"' in run
+        assert 'gh api "repos/jgraph/drawio/git/tags/${sha}"' in run
+        assert "shopt -s inherit_errexit" in run, "a failed gh api inside $(...) must stop the run"
+
+    def test_it_compares_with_the_stable_channel_of_the_newest_published_release(self):
+        run = self._run()
         assert "gh api 'repos/jgraph/drawio/releases?per_page=100'" in run
-        assert 'select(any(.assets[]; .name == "draw.war"))' in run
         assert "select(.draft | not)" in run and "select(.prerelease | not)" in run
-        assert '"$pinned" "$installable"' in run, (
-            "behind must be decided against the installable release"
-        )
-        # A newer release without the war is not hidden: it is a warning on the run and a line in the issue.
-        assert "::warning::" in run and 'echo "$no_war_note"' in run
-        # No installable release at all is an error, never a silent "current".
-        assert 'test -n "$installable" || {' in run
+        assert "contents/ChangeLog?ref=${latest_tag}" in run
+        assert "(Moves|Updates) (the )?stable channel to" in run
+        assert '"$pinned" "$target"' in run, "behind must be decided against the target release"
+        # No stable line (or no tag for it) falls back to the newest release, with a warning, never a silent "current".
+        assert 'target="$latest"' in run and "::warning::no stable channel" in run
+        # A newer release than the stable one is named, not hidden.
+        assert 'echo "$newer_note"' in run
+
+    def test_it_hands_over_the_commit_and_checksum_of_the_new_version(self):
+        run = self._run()
+        assert 'target_commit="$(tag_commit "v${target}")"' in run
+        # The checksum is made the way the image build makes it: the pinned commit, src/main/webapp only, same script.
+        assert "fetch -q --depth 1 --filter=blob:none https://github.com/jgraph/drawio.git" in run
+        assert "sparse-checkout set --no-cone /src/main/webapp/" in run
+        assert "bash apps/network-assessment-web/scripts/drawio-webapp-sha256.sh" in run
+        for line in (
+            'echo "ARG DRAWIO_WEBAPP_VERSION=${target}"',
+            'echo "ARG DRAWIO_COMMIT=${target_commit}"',
+            'echo "ARG DRAWIO_SOURCE_SHA256=${target_sha}"',
+        ):
+            assert line in run, line
+
+    def test_it_lists_the_advisories_since_the_pinned_release(self):
+        run = self._run()
+        assert "repos/jgraph/drawio/security-advisories" in run
+        assert 'gh api "repos/jgraph/drawio/releases/tags/v${pinned}" --jq .published_at' in run
+
+    def test_the_fetch_matches_the_dockerfile(self):
+        # The workflow computes the checksum the image build checks, so both must fetch the same way.
+        stage_run = _run_containing(_stage(_dockerfile(), "drawio-webapp"), "git -C /src fetch")
+        for fragment in (
+            "fetch -q --depth 1 --filter=blob:none https://github.com/jgraph/drawio.git",
+            "sparse-checkout set --no-cone /src/main/webapp/",
+            "-c advice.detachedHead=false checkout -q FETCH_HEAD",
+        ):
+            assert fragment in stage_run and fragment in self._run(), fragment
 
     def test_every_reviewed_advisory_has_its_reason_in_review_md(self):
         # An advisory the check stops counting must be named in REVIEW.md R-019, so the list cannot hide one.
@@ -303,6 +446,7 @@ class TestNoLiveFileNamesAPublicDrawioHost:
             ("drawio-desktop release", False),
             ("/drawio/index.html?embed=1&proto=json", False),
             ("https://github.com/jgraph/drawio/releases/download/v1/draw.war", False),
+            ("https://github.com/jgraph/drawio.git", False),
         ],
     )
     def test_the_matcher(self, text, named):

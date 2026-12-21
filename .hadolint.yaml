@@ -26,7 +26,7 @@ ignored:
   #   * every FROM is pinned by sha256 digest (tests/unit/test_ci_hygiene.py checks this), and Dependabot opens
   #     a pull request for each new digest every Monday;
   #   * the packages installed on top are few and named in the Dockerfiles (graphviz and the cairo/pango
-  #     libraries, xvfb for draw.io, curl and unzip in the web image's build-only draw.io stage), and every
+  #     libraries, xvfb for draw.io, git in the web image's build-only draw.io stage), and every
   #     shipped final stage first applies Debian's security updates (`apt-get upgrade`, TODO.md T-741), because a security
   #     upload reaches the mirrors days before the official base image is rebuilt with it (CVE-2026-109518,
   #     2026-11-05: no python:3.14-slim digest existed without it, so the digest bump alone could not clear Scout);
