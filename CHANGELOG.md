@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The workflow uv pins follow the images to 0.14.0** (2026-12-21). Dependabot's [#489](https://github.com/saulpatinojr/HCW-NetworkEyes_App/pull/489) moved the uv stage (`FROM ghcr.io/astral-sh/uv:… AS uv`) of the root and API Dockerfiles from 0.13.15 to 0.14.0 but cannot move the `uv==` pins in `300-test-codebase.yml` and `320-release-engine.yml`, so `test_workflow_uv_pins_match_the_dockerfile_uv_stage` failed on that pull request. This change carries the same two Dockerfile lines and moves the five workflow pins and the comment that names the stage to 0.14.0. `uv lock --check` with uv 0.14.0 accepts the existing `uv.lock` unchanged. Nothing a consumer of the images relies on changes.
+
 - **The draw.io editor in the web image now comes from jgraph's tagged source, not from a release's `draw.war`**
   (owner decision 2026-12-21, option B; `REVIEW.md` R-019). **Why:** jgraph stopped attaching `draw.war` to releases
   after 33.0.2, so the image could not take any later version. Every release tag still holds the built static editor
