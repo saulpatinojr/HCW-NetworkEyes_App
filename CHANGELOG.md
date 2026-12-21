@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The README is rewritten as a visual front page, with a banner.** It opens with why NetworkEyes was built, then
+  says what the appliance assesses (the 45 Azure rules of rule set `2026.11.1` by area, 34 answerable from an export
+  and 11 that need live inputs, and the four topology patterns), shows the components and the release chain as Mermaid
+  diagrams, sums up the two AI engine modes in a table (the `byo-api` details are kept, in a collapsible block), and
+  states the current version (`0.9.0`) and what `1.0.0` waits for (`REVIEW.md` R-011, R-021, R-022). A new
+  hand-written SVG banner is at `.github/assets/banner.svg`. The Documentation map, the image and engine-wheel
+  verification commands and the repository conventions are unchanged. Three small corrections came with it: the CLI's
+  Python requirement in the Quick start now reads 3.15.2 or a later 3.15 release, as `pyproject.toml` requires (it
+  said 3.11); `.env.example` sets `NETWORK_ASSESSMENT_VERSION=0.9.0` to match the product version (it said `1.0.0`;
+  nothing reads it at run time, only the Dockerfile's build argument of the same name); and
+  `apps/network-assessment-web/prisma/migrate.sh` no longer names "workflow 210", which this repository does not have.
+
 - **The lab build's "what's new" file is now `UPSTREAM.md`.** `HCW-NetworkEyes_AddOn` moved its documentation to
   the HCW documentation site (https://docs.hybridcloudworks.com/addons/networkeyes/) on 2026-12-21 and kept its
   working log of upstream changes at its root as `UPSTREAM.md` (it was `docs/whats-new-upstream.md`). `CLAUDE.md`,
