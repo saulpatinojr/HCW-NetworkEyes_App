@@ -347,7 +347,7 @@ jobs:
       # GitHub Release with auto-generated changelog. The digests come from the verify job's outputs (they are
       # validated hex digests and only appear in this input, never in a shell script).
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60  # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5  # v3.0.6
         with:
           generate_release_notes: true
           body: |
