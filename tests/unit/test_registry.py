@@ -32,25 +32,27 @@ from network_assessment_azure_engine.rules import (
 )
 from network_assessment_azure_engine.rules.registry import RULES as _registry_dict
 
-# Re-pin when a rule is added, removed or re-versioned — and bump RULES_VERSION with it.
+# Re-pin when a rule is added, removed or re-versioned, and bump RULES_VERSION with it.
 # The table is the digest's input, so rules_digest() is checked without a hex literal
 # (the secrets scanner's entropy plugin would flag one).
-PINNED_RULES_VERSION = "2026.11.1"
+PINNED_RULES_VERSION = "2026.12.1"
 # The downstream lab edition (HCW-NetworkEyes_AddOn) pins the same table; both move together.
+# Every rule moved up one version in 2026.12.1: plain punctuation (no long dashes) in the
+# framework notes every rule carries, and in some titles, descriptions and facts.
 PINNED_VERSIONS = {
-    **{f"AZ-NET-{n:03d}": 1 for n in range(1, 34)},
-    **{f"AZ-BCDR-{n:03d}": 1 for n in range(1, 8)},
-    **{f"AZ-COST-{n:03d}": 1 for n in range(1, 6)},
-    "AZ-NET-002": 2,  # merged platform-subnet skip list
-    "AZ-NET-003": 2,  # threat intelligence read through the linked firewall policy
-    "AZ-NET-006": 2,  # flow logs read from flow-log rows when the topology is an export
-    "AZ-NET-007": 3,  # WAF state per gateway, listener and path rule (issue #352)
-    "AZ-NET-009": 2,  # framework note states what was observed (issue #364)
-    "AZ-NET-011": 2,  # subnet exhaustion derived from ipConfigurations
-    "AZ-NET-012": 2,  # hedge-free facts and title
-    "AZ-NET-014": 2,  # Traffic Analytics read from flow-log rows
-    "AZ-NET-019": 2,  # framework note states what was observed (issue #364)
-    "AZ-NET-025": 2,  # WAF mode per gateway, listener and path rule (issue #352)
+    **{f"AZ-NET-{n:03d}": 2 for n in range(1, 34)},
+    **{f"AZ-BCDR-{n:03d}": 2 for n in range(1, 8)},
+    **{f"AZ-COST-{n:03d}": 2 for n in range(1, 6)},
+    "AZ-NET-002": 3,  # merged platform-subnet skip list
+    "AZ-NET-003": 3,  # threat intelligence read through the linked firewall policy
+    "AZ-NET-006": 3,  # flow logs read from flow-log rows when the topology is an export
+    "AZ-NET-007": 4,  # WAF state per gateway, listener and path rule (issue #352)
+    "AZ-NET-009": 3,  # framework note states what was observed (issue #364)
+    "AZ-NET-011": 3,  # subnet exhaustion derived from ipConfigurations
+    "AZ-NET-012": 3,  # hedge-free facts and title
+    "AZ-NET-014": 3,  # Traffic Analytics read from flow-log rows
+    "AZ-NET-019": 3,  # framework note states what was observed (issue #364)
+    "AZ-NET-025": 3,  # WAF mode per gateway, listener and path rule (issue #352)
 }
 
 EXPECTED_IDS = sorted(PINNED_VERSIONS)
@@ -126,7 +128,8 @@ class TestEveryRuleMeta:
         assert callable(fn)
 
     def test_versions_match_the_lab_editions_table(self):
-        assert {rid for rid, v in PINNED_VERSIONS.items() if v > 1} == {
+        # Every rule is at version 2 or more since 2026.12.1; these moved further.
+        assert {rid for rid, v in PINNED_VERSIONS.items() if v > 2} == {
             "AZ-NET-002",
             "AZ-NET-003",
             "AZ-NET-006",

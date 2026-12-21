@@ -1,38 +1,38 @@
-"""Azure topology data contract — the engine's model (TOPOLOGY_MODEL_VERSION).
+"""Azure topology data contract: the engine's model (TOPOLOGY_MODEL_VERSION).
 
 Moved from the monorepo's ``network_assessment.core.topology.azure`` (itself the Azure half of the former
 ``network_assessment.core.topology_schema``); the monorepo re-exports it. Live discovery and a Resource Graph
 export both populate it: fields a collector fills stay, fields an export carries were added.
 
-Version 1.5.0 — WAF policies set on a single listener or path rule (issue #352).
+Version 1.5.0: WAF policies set on a single listener or path rule (issue #352).
   Added: AppGatewayWafScope (+ ApplicationGateway.waf_scopes, listener_count,
-         gateway_policy_unused) — a WAF policy linked to one
+         gateway_policy_unused): a WAF policy linked to one
          ``httpListeners[]`` entry or one ``urlPathMaps[].pathRules[]`` entry, which overrides the
          gateway-wide policy for that listener or path.
   All additions default, so 1.4.0 checkpoints remain valid.
 
-Version 1.4.0 — change set C of REFACTOR_APP.md.
+Version 1.4.0: change set C of REFACTOR_APP.md.
   Added: AzureFirewallPolicy (+ AzureFirewall.firewall_policy, effective_threat_intel_mode),
          AppGatewayWafPolicy (+ ApplicationGateway.waf_policy_id, waf_policy, sku_tier,
          effective_waf_enabled, effective_waf_mode),
          FlowLog (+ AzureSubscriptionTopology.flow_logs, AzureNSG.flow_log_ids),
          AzureSubnet.ip_configuration_count, AzureSubscriptionTopology.firewall_policies /
          waf_policies, AzureTopology.source / resource_counts / unmapped_types /
-         has_properties / warnings — the fields the downstream lab edition's normalizer
+         has_properties / warnings: the fields the downstream lab edition's normalizer
          fills from an export (its interim ``lab-1.0.0`` model).
   Relaxed: AzureTopology.engagement_id / tenant_id and AzureSubscriptionTopology.tenant_id are
          optional (an export carries neither); ApplicationGateway.subnet_id and
          AzurePrivateEndpoint.subnet_id are optional.
   All additions default, so 1.3.0 checkpoints remain valid.
 
-Version 1.3.0 — Phase E discovery gap-fill.
+Version 1.3.0: Phase E discovery gap-fill.
   Added Azure: AzureRouteServerBgpConnection, AzureRouteServer
   Expanded: AzureSubscriptionTopology (route_servers),
             ObservabilityData (metric_alert_count, activity_log_alert_count,
             appgw_with_diagnostics/appgw_total, lb_with_diagnostics/lb_total)
   All new fields are Optional with defaults so v1.2.x data remains valid.
 
-Version 1.2.0 — Comprehensive Azure network data expansion.
+Version 1.2.0: Comprehensive Azure network data expansion.
   Added Azure: NSGSecurityRule, AzureNSG, AzurePublicIP, AzureLBFrontendIP,
                AzureLBRule, AzureLoadBalancer, AzureGatewayConnection,
                AzureVirtualNetworkGateway, AzurePrivateEndpoint,
@@ -503,7 +503,7 @@ class AzurePrivateEndpoint(BaseModel):
     service_connections: list[AzurePrivateEndpointConnection] = Field(default_factory=list)
     dns_zone_group_names: list[str] = Field(default_factory=list)
     custom_dns_configs: list[str] = Field(default_factory=list)  # FQDNs with overrides
-    # Set by Network Watcher connectivity check — True if FQDN resolves to RFC 1918
+    # Set by Network Watcher connectivity check: True if FQDN resolves to RFC 1918
     dns_resolves_to_private_ip: bool | None = None
     tags: dict = Field(default_factory=dict)
 
@@ -562,7 +562,7 @@ class AzureRouteServerBgpConnection(BaseModel):
 
 
 class AzureRouteServer(BaseModel):
-    """Azure Route Server — a virtual hub with kind == 'RouteServer'."""
+    """Azure Route Server: a virtual hub with kind == 'RouteServer'."""
 
     id: str
     name: str
@@ -671,12 +671,12 @@ class AzureNIC(BaseModel):
 
 
 class AzureNVA(BaseModel):
-    """Network Virtual Appliance — marketplace NGFW or IP-forwarding VM.
+    """Network Virtual Appliance: marketplace NGFW or IP-forwarding VM.
 
     Identification methods:
-      marketplace     — plan.publisher matches a known NGFW vendor
-      image_reference — image publisher matches (BYOL, no explicit plan)
-      ip_forwarding   — NIC has ip_forwarding_enabled=True, vendor unknown
+      marketplace:     plan.publisher matches a known NGFW vendor
+      image_reference: image publisher matches (BYOL, no explicit plan)
+      ip_forwarding:   NIC has ip_forwarding_enabled=True, vendor unknown
     """
 
     id: str
@@ -750,12 +750,12 @@ class ObservabilityData(BaseModel):
     # Firewalls: how many Azure Firewalls have a Log Analytics diagnostic sink
     firewalls_with_diagnostics: int = 0
     firewalls_total: int = 0
-    # v1.3.0 — per-resource-type diagnostic coverage for AppGW and LB
+    # v1.3.0: per-resource-type diagnostic coverage for AppGW and LB
     appgw_with_diagnostics: int = 0
     appgw_total: int = 0
     lb_with_diagnostics: int = 0
     lb_total: int = 0
-    # v1.3.0 — Azure Monitor alert-rule coverage (subscription-wide counts)
+    # v1.3.0: Azure Monitor alert-rule coverage (subscription-wide counts)
     metric_alert_count: int = 0
     activity_log_alert_count: int = 0
 
@@ -824,8 +824,8 @@ class AppGatewayMetric(BaseModel):
     """Azure Monitor capacity and latency metrics for a single Application Gateway (24h window)."""
 
     appgw_name: str
-    capacity_units_avg: float | None = None  # CapacityUnits (avg) — consumed CUs
-    capacity_units_max: float | None = None  # CapacityUnits (max) — peak pressure
+    capacity_units_avg: float | None = None  # CapacityUnits (avg): consumed CUs
+    capacity_units_max: float | None = None  # CapacityUnits (max): peak pressure
     backend_latency_ms_avg: float | None = None  # BackendLastByteResponseTime (ms avg)
     failed_requests_24h: int | None = None  # FailedRequests (total)
     total_requests_24h: int | None = None  # TotalRequests (total)
@@ -902,7 +902,7 @@ class AzureSubscriptionTopology(BaseModel):
     waf_policies: list[AppGatewayWafPolicy] = Field(default_factory=list)
     private_dns_zones: list[PrivateDnsZone] = Field(default_factory=list)
     express_route_circuits: list[ExpressRouteCircuit] = Field(default_factory=list)
-    # v1.3.0 — extended assessment data
+    # v1.3.0: extended assessment data
     nvas: list[AzureNVA] = Field(default_factory=list)
     bgp_data: list[GatewayBgpData] = Field(default_factory=list)
     front_door_waf_policies: list[FrontDoorWAFPolicy] = Field(default_factory=list)
@@ -910,7 +910,7 @@ class AzureSubscriptionTopology(BaseModel):
     defender_assessments: list[DefenderAssessment] = Field(default_factory=list)
     observability: ObservabilityData | None = None
     network_metrics: NetworkMetrics | None = None
-    # kept for backward compat — no longer actively collected
+    # kept for backward compat, no longer actively collected
     workload_inventory: WorkloadSummary | None = None
     discovery_blocked: bool = False
     block_reason: str | None = None

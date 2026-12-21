@@ -1,4 +1,4 @@
-"""Live discovery (change set D of REFACTOR_APP.md) — needs the ``[azure]`` extra.
+"""Live discovery (change set D of REFACTOR_APP.md): needs the ``[azure]`` extra.
 
 The base distribution carries no Azure SDK by design; importing this package without the
 extra fails with the install hint instead of an opaque ``ModuleNotFoundError``. The

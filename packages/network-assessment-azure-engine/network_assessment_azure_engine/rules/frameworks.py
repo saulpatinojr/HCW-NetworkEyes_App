@@ -65,35 +65,35 @@ def asb(control: str) -> FrameworkMapping:
     )
 
 
-WAF_NS1 = waf("Security", "NS-1 — Establish network segmentation boundaries")
-WAF_NS2 = waf("Security", "NS-2 — Monitor network security")
-WAF_NS3 = waf("Security", "NS-3 — Deploy firewall at the edge of enterprise network")
-WAF_NS4 = waf("Security", "NS-4 — Protect applications from external network attacks")
-WAF_PA2 = waf("Security", "PA-2 — Avoid standing access for user accounts and permissions")
-WAF_RE2 = waf("Reliability", "RE-2 — Design for capacity")
-WAF_RE3 = waf("Reliability", "RE-3 — Use redundant connectivity")
-WAF_RE4_SCALE = waf("Reliability", "RE-4 — Design for scale out")
-WAF_RE4_CAPACITY = waf("Reliability", "RE-4 — Design for capacity")
-WAF_RE5 = waf("Reliability", "RE-5 — Design for redundancy")
-WAF_PE3 = waf("Performance Efficiency", "PE-3 — Monitor and optimize network performance")
-WAF_CO7 = waf("Cost Optimization", "CO-7 — Optimize component costs")
-FEDRAMP_SC5 = fedramp("System and Communications Protection", "SC-5 — Denial of Service Protection")
-FEDRAMP_SC7 = fedramp("System and Communications Protection", "SC-7 — Boundary Protection")
-FEDRAMP_CP8 = fedramp("Contingency Planning", "CP-8 — Telecommunications Services")
+WAF_NS1 = waf("Security", "NS-1: Establish network segmentation boundaries")
+WAF_NS2 = waf("Security", "NS-2: Monitor network security")
+WAF_NS3 = waf("Security", "NS-3: Deploy firewall at the edge of enterprise network")
+WAF_NS4 = waf("Security", "NS-4: Protect applications from external network attacks")
+WAF_PA2 = waf("Security", "PA-2: Avoid standing access for user accounts and permissions")
+WAF_RE2 = waf("Reliability", "RE-2: Design for capacity")
+WAF_RE3 = waf("Reliability", "RE-3: Use redundant connectivity")
+WAF_RE4_SCALE = waf("Reliability", "RE-4: Design for scale out")
+WAF_RE4_CAPACITY = waf("Reliability", "RE-4: Design for capacity")
+WAF_RE5 = waf("Reliability", "RE-5: Design for redundancy")
+WAF_PE3 = waf("Performance Efficiency", "PE-3: Monitor and optimize network performance")
+WAF_CO7 = waf("Cost Optimization", "CO-7: Optimize component costs")
+FEDRAMP_SC5 = fedramp("System and Communications Protection", "SC-5: Denial of Service Protection")
+FEDRAMP_SC7 = fedramp("System and Communications Protection", "SC-7: Boundary Protection")
+FEDRAMP_CP8 = fedramp("Contingency Planning", "CP-8: Telecommunications Services")
 FEDRAMP_CP8_REDUNDANCY = fedramp(
-    "Contingency Planning", "CP-8 — Telecommunications Services (redundancy)"
+    "Contingency Planning", "CP-8: Telecommunications Services (redundancy)"
 )
-FEDRAMP_AU2 = fedramp("Audit and Accountability", "AU-2 — Audit Events")
-PCI_1_2 = pci("Req 1.2 — Network security controls configured and maintained")
-PCI_1_3 = pci("Req 1.3 — Restrict inbound and outbound traffic")
-ISO_8_20 = iso("A.8.20 — Networks security")
-ISO_8_21 = iso("A.8.21 — Security of network services")
-ISO_8_22 = iso("A.8.22 — Segregation of networks")
-ISO_8_23 = iso("A.8.23 — Web filtering")
+FEDRAMP_AU2 = fedramp("Audit and Accountability", "AU-2: Audit Events")
+PCI_1_2 = pci("Req 1.2: Network security controls configured and maintained")
+PCI_1_3 = pci("Req 1.3: Restrict inbound and outbound traffic")
+ISO_8_20 = iso("A.8.20: Networks security")
+ISO_8_21 = iso("A.8.21: Security of network services")
+ISO_8_22 = iso("A.8.22: Segregation of networks")
+ISO_8_23 = iso("A.8.23: Web filtering")
 NIST_DE_CM_1 = nist(
-    "Detect", "DE.CM-1 — The network is monitored to detect potential cybersecurity events"
+    "Detect", "DE.CM-1: The network is monitored to detect potential cybersecurity events"
 )
-NIST_DE_CM_3 = nist("Detect", "DE.CM-3 — Personnel activity is monitored")
+NIST_DE_CM_3 = nist("Detect", "DE.CM-3: Personnel activity is monitored")
 NIST_PR_PT_4 = nist("Protect", "PR.PT-4")
 
 CISA_SEGMENTATION = "Network Segmentation"
@@ -109,7 +109,7 @@ FINOPS_FRAMEWORK: tuple[FrameworkMapping, ...] = (
     FrameworkMapping(
         framework="FinOps Framework",
         pillar="Optimize",
-        control="Workload optimization — rightsizing and waste elimination",
+        control="Workload optimization: rightsizing and waste elimination",
     ),
     WAF_CO7,
 )

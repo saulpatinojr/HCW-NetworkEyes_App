@@ -1,19 +1,19 @@
-"""Finding taxonomy — deterministic traffic-direction classification (Azure).
+"""Finding taxonomy: deterministic traffic-direction classification (Azure).
 
 Maps a finding to one of three traffic planes used by the report engine
 and the stat-master aggregations:
 
-  east_west   — lateral traffic between VNets/VPCs/subnets (peering, UDRs,
-                segmentation, private endpoints, internal load balancing)
-  north_south — traffic crossing the perimeter (public IPs, firewalls,
-                WAF/App Gateway, NAT, VPN/ExpressRoute, ingress/egress)
-  management  — control-plane and observability concerns (flow logs,
-                diagnostics, Bastion, Network Watcher, log retention)
+  east_west:   lateral traffic between VNets/VPCs/subnets (peering, UDRs,
+               segmentation, private endpoints, internal load balancing)
+  north_south: traffic crossing the perimeter (public IPs, firewalls,
+               WAF/App Gateway, NAT, VPN/ExpressRoute, ingress/egress)
+  management:  control-plane and observability concerns (flow logs,
+               diagnostics, Bastion, Network Watcher, log retention)
 
 Classification is rule_id-first (the stable identifiers of this registry's
 rules; the monorepo layers its AWS ids in front of these tables),
 falling back to category, then resource_type. Returns "" when the
-direction cannot be determined — callers must treat "" as "unclassified",
+direction cannot be determined: callers must treat "" as "unclassified",
 never guess.
 """
 
@@ -32,7 +32,7 @@ _EAST_WEST_RULES: frozenset[str] = frozenset(
         "AZ-NET-002",  # subnet without NSG
         "AZ-NET-005",  # peering allows gateway transit without gateway
         "AZ-NET-011",  # VNet IP exhaustion (intra-VNet capacity)
-        "AZ-NET-012",  # spoke UDR missing — hub firewall bypass
+        "AZ-NET-012",  # spoke UDR missing: hub firewall bypass
         "AZ-NET-021",  # NSG wildcard allow-all rule
         "AZ-NET-023",  # BGP route propagation disabled on a route table
         "AZ-NET-031",  # private endpoint connection pending
@@ -62,13 +62,13 @@ _NORTH_SOUTH_RULES: frozenset[str] = frozenset(
         "AZ-NET-029",  # VPN gateway Generation 1
         "AZ-NET-030",  # gateway connection not connected
         "AZ-NET-032",  # no Azure Firewall with VNets present
-        # FinOps — perimeter resources (public IPs, gateways, NAT, firewall)
+        # FinOps: perimeter resources (public IPs, gateways, NAT, firewall)
         "AZ-COST-001",
         "AZ-COST-002",
         "AZ-COST-003",
         "AZ-COST-004",
         "AZ-COST-005",
-        # BC/DR — perimeter and hybrid-connectivity SPOFs
+        # BC/DR: perimeter and hybrid-connectivity SPOFs
         "AZ-BCDR-001",
         "AZ-BCDR-002",
         "AZ-BCDR-003",

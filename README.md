@@ -42,7 +42,7 @@ through GitHub. There is no paid edition.
 
 ## What it assesses
 
-On Azure the engine reads the network into a typed model and runs **45 rules** (rule set `2026.11.1`, in
+On Azure the engine reads the network into a typed model and runs **45 rules** (rule set `2026.12.1`, in
 `packages/network-assessment-azure-engine/network_assessment_azure_engine/rules/`). Each rule has a stable id, a
 severity, a category, a version, a Microsoft Learn link and at least one framework mapping.
 

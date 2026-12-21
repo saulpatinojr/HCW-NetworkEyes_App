@@ -1,4 +1,4 @@
-"""Azure rule registry — one typed, versioned rule set for every Azure finding.
+"""Azure rule registry: one typed, versioned rule set for every Azure finding.
 
 Every rule has a stable id, a hedge-free title, a severity, a category, a version, a
 Microsoft Learn URL, at least one framework mapping, an ``applies_to`` of ``export`` or
@@ -58,7 +58,7 @@ logger = logging.getLogger("network_assessment_azure_engine.rules")
 
 # Calendar version of the registry. Bump it, and re-pin the id:version table in the tests,
 # whenever a rule id is added or a rule's ``version`` moves.
-RULES_VERSION = "2026.11.1"
+RULES_VERSION = "2026.12.1"
 
 # ``export``: evaluable from a Resource Graph export of the network resources.
 # ``live-only``: needs a live collector (Azure Monitor metrics, diagnostic settings, BGP
@@ -147,7 +147,7 @@ class DuplicateRuleError(ValueError):
 
 def rule(
     *,
-    id: str,  # noqa: A002 — the plan's field name; ``RuleMeta.id`` mirrors it
+    id: str,  # noqa: A002 (the plan's field name; ``RuleMeta.id`` mirrors it)
     title: str,
     severity: FindingSeverity,
     category: str,
@@ -216,7 +216,7 @@ def rule(
 
 
 def rules_digest() -> str:
-    """SHA-256 over the sorted ``id:version`` pairs — the thing ``RULES_VERSION`` tracks."""
+    """SHA-256 over the sorted ``id:version`` pairs: the thing ``RULES_VERSION`` tracks."""
     lines = "\n".join(f"{rule_id}:{meta.version}" for rule_id, (meta, _) in sorted(RULES.items()))
     return hashlib.sha256(lines.encode("utf-8")).hexdigest()
 

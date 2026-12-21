@@ -1,6 +1,6 @@
 """The typed Azure rule registry: importing this package registers every rule module."""
 
-from network_assessment_azure_engine.rules import (  # noqa: F401 — registration
+from network_assessment_azure_engine.rules import (  # noqa: F401 (registration)
     azure_bcdr,
     azure_cost,
     azure_net,

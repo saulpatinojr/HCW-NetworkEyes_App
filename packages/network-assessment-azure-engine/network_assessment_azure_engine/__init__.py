@@ -1,7 +1,7 @@
 """network-assessment-azure-engine: the Azure network assessment engine.
 
 One model (``AzureTopology``), one typed rule set (``RULES``, ``evaluate``), the topology
-classifier, the Resource Graph normalizer and the Markdown/JSON renderers — installable with
+classifier, the Resource Graph normalizer and the Markdown/JSON renderers, installable with
 pydantic alone. Live discovery lives behind the ``[azure]`` extra.
 """
 
@@ -37,7 +37,7 @@ from network_assessment_azure_engine.rules import (
     rules_table,
 )
 
-__version__ = "0.1.5"
+__version__ = "0.1.6"
 
 __all__ = [
     "FINDINGS_SCHEMA_VERSION",

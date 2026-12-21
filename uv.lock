@@ -1521,7 +1521,7 @@ build = [
 
 [[package]]
 name = "network-assessment-azure-engine"
-version = "0.1.5"
+version = "0.1.6"
 source = { editable = "packages/network-assessment-azure-engine" }
 dependencies = [
     { name = "pydantic" },

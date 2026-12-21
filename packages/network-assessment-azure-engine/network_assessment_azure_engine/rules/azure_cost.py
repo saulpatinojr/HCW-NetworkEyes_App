@@ -61,7 +61,7 @@ def next_smaller_vpn_sku(sku: str) -> str | None:
     title="Orphaned public IP incurs charges with no workload",
     severity=FindingSeverity.LOW,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_PIP,
     frameworks=FINOPS_FRAMEWORK,
     applies_to="export",
@@ -80,7 +80,7 @@ def orphaned_public_ips(sub: AzureSubscriptionTopology, topology: AzureTopology)
             region=pip.location,
             title=f"Orphaned public IP '{pip.name}' incurs charges with no workload",
             fact=f"Public IP {pip.name} ({pip.sku_name} SKU) in {pip.location} has "
-            f"associated_resource_type=None — it is not attached to any resource.",
+            f"associated_resource_type=None. It is not attached to any resource.",
             evidence_ref=evidence_ref_for(
                 topology, sub, f"public_ips[id={pip.id}].associated_resource_type"
             ),
@@ -92,7 +92,7 @@ def orphaned_public_ips(sub: AzureSubscriptionTopology, topology: AzureTopology)
     title="Gateway billed but moved zero traffic in 24 hours",
     severity=FindingSeverity.MEDIUM,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_VPN_GW_SKUS,
     frameworks=FINOPS_FRAMEWORK,
     applies_to="live-only",
@@ -132,7 +132,7 @@ def idle_gateways(sub: AzureSubscriptionTopology, topology: AzureTopology) -> Ro
     title="VPN gateway SKU is oversized for observed traffic",
     severity=FindingSeverity.LOW,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_VPN_GW_SKUS,
     frameworks=FINOPS_FRAMEWORK,
     applies_to="live-only",
@@ -171,7 +171,7 @@ def oversized_vpn_gateways(sub: AzureSubscriptionTopology, topology: AzureTopolo
             ),
             recommendation=f"Evaluate resizing from {gw.sku_name} to {smaller} after reviewing a "
             f"longer utilization window (30+ days) and planned growth. Gateway resize causes "
-            f"brief connectivity interruption — schedule a window.",
+            f"brief connectivity interruption. Schedule a window.",
         )
 
 
@@ -180,7 +180,7 @@ def oversized_vpn_gateways(sub: AzureSubscriptionTopology, topology: AzureTopolo
     title="NAT gateway has no associated subnets",
     severity=FindingSeverity.LOW,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_NAT,
     frameworks=FINOPS_FRAMEWORK,
     applies_to="export",
@@ -198,7 +198,7 @@ def idle_nat_gateways(sub: AzureSubscriptionTopology, topology: AzureTopology) -
             resource_type=T_NAT,
             region=nat.location,
             title=f"NAT gateway '{nat.name}' has no associated subnets",
-            fact=f"NAT gateway {nat.name} in {nat.location} has associated_subnet_ids=[] — no "
+            fact=f"NAT gateway {nat.name} in {nat.location} has associated_subnet_ids=[]. No "
             f"subnet routes outbound traffic through it.",
             evidence_ref=evidence_ref_for(
                 topology, sub, f"nat_gateways[id={nat.id}].associated_subnet_ids"
@@ -211,7 +211,7 @@ def idle_nat_gateways(sub: AzureSubscriptionTopology, topology: AzureTopology) -
     title="Azure Firewall billed while processing zero traffic",
     severity=FindingSeverity.MEDIUM,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_FIREWALL,
     frameworks=FINOPS_FRAMEWORK,
     applies_to="live-only",

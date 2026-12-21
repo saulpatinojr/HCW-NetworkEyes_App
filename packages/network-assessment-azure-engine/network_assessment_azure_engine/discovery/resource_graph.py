@@ -630,7 +630,7 @@ class ResourceGraphDiscovery:
         attach_nvas(topology, filter_to_scopes(self._query(NVA_QUERY, subs)[0], self.scopes))
         if truncated:
             topology.warnings.append(TRUNCATED_WARNING)
-            self._progress(f"WARNING — {TRUNCATED_WARNING}")
+            self._progress(f"WARNING: {TRUNCATED_WARNING}")
         return topology
 
 

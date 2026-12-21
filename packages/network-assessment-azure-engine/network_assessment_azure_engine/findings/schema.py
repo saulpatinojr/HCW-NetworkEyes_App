@@ -1,6 +1,6 @@
 """Findings contract of the engine (REFACTOR_APP.md section 9).
 
-DD-002: ``observed_state`` is required — only what was discovered, no assumptions — and now
+DD-002: ``observed_state`` is required (only what was discovered, no assumptions) and now
 says how it was established (``state``: observed, unknown, not-applicable). A ``Finding``
 carries its rule's ``rule_version``, ``remediation`` and ``learn_url``; a ``FindingsReport``
 carries the ``rules_version`` and ``model_version`` it was produced with and the rules it
@@ -68,7 +68,7 @@ class Finding(_Camel):
     resource_id: str | None = None
     resource_type: str | None = None
     account_id: str | None = Field(default=None, alias="subscriptionId")
-    observed_state: ObservedState  # DD-002: ONLY what was discovered — no assumptions
+    observed_state: ObservedState  # DD-002: ONLY what was discovered, no assumptions
 
     @field_validator("observed_state", mode="before")
     @classmethod
