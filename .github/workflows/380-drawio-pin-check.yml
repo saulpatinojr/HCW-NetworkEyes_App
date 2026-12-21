@@ -1,8 +1,13 @@
 name: "380 · draw.io Editor Pin Check"
 # The diagram editor is the draw.io web app, pinned by version and sha256 in apps/network-assessment-web/Dockerfile (REVIEW.md R-019).
 # Dependabot cannot track a release asset, so this workflow is the reminder: once a week it compares the pinned
-# DRAWIO_WEBAPP_VERSION with the newest jgraph/drawio release and lists the repository security advisories published
-# since the pinned release. When the pin is behind or an unreviewed advisory is newer than it, it opens ONE issue titled
+# DRAWIO_WEBAPP_VERSION with the newest jgraph/drawio release that this image can install, and lists the repository
+# security advisories published since the pinned release. "Can install" means the release carries a `draw.war` asset,
+# which is what the Dockerfile downloads: jgraph stopped attaching it after 33.0.2 (its ChangeLog, 33.0.3: "Releases
+# no longer carry draw.war; self-hosting uses the Docker image jgraph/drawio"), so a newer release without it is not
+# counted as "behind". When the newest release has no war, the run says so (a warning on the run, a line in the
+# issue), so the gap stays visible; REVIEW.md R-019 records what it means for the pin.
+# When the pin is behind or an unreviewed advisory is newer than it, it opens ONE issue titled
 # "draw.io editor pin is out of date" (or updates that issue if it is already open); when the pin is current it
 # closes that issue. It changes no file, builds nothing and uses no secret: the token is the run's own, with
 # contents: read and issues: write, and it reads public data of another repository.
@@ -47,8 +52,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           ISSUE_TITLE: draw.io editor pin is out of date
-          # GHSA-4q7r-4c32-hxqp: fixed in 32.8.3 (REVIEW.md R-019).
-          REVIEWED_ADVISORIES: GHSA-4q7r-4c32-hxqp
+          # GHSA-4q7r-4c32-hxqp: fixed in 32.8.3. GHSA-3q4r-6pqr-4hwh: in the Java servlet of WEB-INF, which the image
+          # deletes; no fixed release exists (REVIEW.md R-019).
+          REVIEWED_ADVISORIES: GHSA-4q7r-4c32-hxqp GHSA-3q4r-6pqr-4hwh
         run: |
           set -euo pipefail
           pinned="$(sed -n 's/^ARG DRAWIO_WEBAPP_VERSION=\([0-9][0-9.]*\)$/\1/p' apps/network-assessment-web/Dockerfile)"
@@ -57,6 +63,18 @@ jobs:
           latest_tag="$(gh api repos/jgraph/drawio/releases/latest --jq .tag_name)"
           latest="${latest_tag#v}"
           test -n "$latest" || { echo "::error::no latest release returned"; exit 1; }
+          # The newest published release that carries draw.war: the newest one this image can install.
+          war_tag="$(gh api 'repos/jgraph/drawio/releases?per_page=100' | jq -r \
+            '[.[] | select(.draft | not) | select(.prerelease | not) | select(any(.assets[]; .name == "draw.war"))]
+             | sort_by(.published_at) | last | .tag_name // empty')"
+          installable="${war_tag#v}"
+          test -n "$installable" || { echo "::error::none of the newest 100 jgraph/drawio releases carries a draw.war"; exit 1; }
+          no_war_note=""
+          if [ "$latest" != "$installable" ]; then
+            no_war_note="The newest jgraph/drawio release, ${latest}, carries no \`draw.war\`, so this image cannot install it as it is built today; the newest release with one is ${installable}. See REVIEW.md R-019."
+            echo "::warning::newest release ${latest} has no draw.war; comparing the pin with ${installable}, the newest release that has one"
+            { echo "## draw.io pin"; echo; echo "$no_war_note"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
           since="$(gh api "repos/jgraph/drawio/releases/tags/v${pinned}" --jq .published_at)"
           test -n "$since" || { echo "::error::pinned release v${pinned} not found"; exit 1; }
 
@@ -71,10 +89,10 @@ jobs:
           reviewed_count="$(jq length <<<"$reviewed")"
 
           behind=false
-          if [ "$pinned" != "$latest" ] && [ "$(printf '%s\n%s\n' "$pinned" "$latest" | sort -V | head -n 1)" = "$pinned" ]; then
+          if [ "$pinned" != "$installable" ] && [ "$(printf '%s\n%s\n' "$pinned" "$installable" | sort -V | head -n 1)" = "$pinned" ]; then
             behind=true
           fi
-          echo "pinned=${pinned} latest=${latest} behind=${behind} advisories_since_pin=${advisory_count} reviewed=${reviewed_count}"
+          echo "pinned=${pinned} latest=${latest} installable=${installable} behind=${behind} advisories_since_pin=${advisory_count} reviewed=${reviewed_count}"
 
           existing="$(gh issue list -R "$REPO" --state open --search "in:title \"${ISSUE_TITLE}\"" --json number,title \
             --jq "[.[] | select(.title == \"${ISSUE_TITLE}\")][0].number // empty")"
@@ -82,8 +100,12 @@ jobs:
           if [ "$behind" = true ] || [ "$advisory_count" -gt 0 ]; then
             body="$(mktemp)"
             {
-              echo "The draw.io editor that the web image serves (REVIEW.md R-019, stage \`drawio-webapp\` of \`apps/network-assessment-web/Dockerfile\`) is pinned to **${pinned}**; the newest jgraph/drawio release is **${latest}** ([release notes](https://github.com/jgraph/drawio/releases/tag/${latest_tag}))."
+              echo "The draw.io editor that the web image serves (REVIEW.md R-019, stage \`drawio-webapp\` of \`apps/network-assessment-web/Dockerfile\`) is pinned to **${pinned}**; the newest jgraph/drawio release with a \`draw.war\` (the file the image installs) is **${installable}** ([release notes](https://github.com/jgraph/drawio/releases/tag/${war_tag}))."
               echo
+              if [ -n "$no_war_note" ]; then
+                echo "$no_war_note"
+                echo
+              fi
               echo "Checked by [380 · draw.io Editor Pin Check](https://github.com/${REPO}/actions/workflows/380-drawio-pin-check.yml) on $(date -u +%F)."
               echo
               if [ "$advisory_count" -gt 0 ]; then
@@ -108,5 +130,5 @@ jobs:
             fi
           elif [ -n "$existing" ]; then
             gh issue close "$existing" -R "$REPO" --reason completed \
-              --comment "The pin (${pinned}) is the newest release and no unreviewed advisory is published after it. Closed by the weekly check."
+              --comment "The pin (${pinned}) is the newest release with a draw.war and no unreviewed advisory is published after it. Closed by the weekly check."
           fi
