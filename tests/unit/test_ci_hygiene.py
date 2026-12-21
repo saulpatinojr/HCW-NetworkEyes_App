@@ -839,7 +839,7 @@ class TestDockerfileHygiene:
 
     def test_every_apt_get_runs_with_retries_off(self, path: Path) -> None:
         # CVE-2026-109518 (apt below 3.0.4) needs a download retry to slip an unverified package in, and a stage
-        # that never ships can still hand files to one that does (drawio-webapp's unzip writes what the runner
+        # that never ships can still hand files to one that does (drawio-webapp's checkout writes what the runner
         # copies). So every apt-get in every stage runs with retries off, and every update refuses to carry on
         # past an index it could not fetch.
         for number, keyword, arguments in instructions(path):

@@ -118,7 +118,7 @@ def version_tuple(version: str) -> tuple[int, ...]:
 
 def test_the_web_dockerfile_has_the_expected_stage_graph() -> None:
     # `drawio-webapp` is the self-hosted diagram editor (REVIEW.md R-019, tests/security/test_drawio_self_hosted.py).
-    # The stage named "" holds what comes before the first FROM: the two ARGs that pin the editor.
+    # The stage named "" holds what comes before the first FROM: the three ARGs that pin the editor.
     graph = stages(DOCKERFILE)
     assert [name for name in graph if name] == [
         "deps",
@@ -128,7 +128,7 @@ def test_the_web_dockerfile_has_the_expected_stage_graph() -> None:
         "drawio-webapp",
         "runner",
     ]
-    assert [keyword for _, keyword, _ in graph[""]] == ["ARG", "ARG"]
+    assert [keyword for _, keyword, _ in graph[""]] == ["ARG", "ARG", "ARG"]
 
 
 def test_migrator_copies_nothing_from_the_builder() -> None:

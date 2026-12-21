@@ -1,9 +1,11 @@
-# The pin of the self-hosted diagram editor (stage drawio-webapp below, REVIEW.md R-019): a release of jgraph/drawio
-# and the sha256 of its draw.war. Declared here, before the first FROM, so that the runner can record the version in
-# an image label and the weekly check (.github/workflows/380-drawio-pin-check.yml) reads one line. Change both
-# together; tests/security/test_drawio_self_hosted.py checks their shape.
+# The pin of the self-hosted diagram editor (stage drawio-webapp below, REVIEW.md R-019): a release of jgraph/drawio,
+# the commit its tag points to, and the sha256 of the editor files at that commit. Declared here, before the first
+# FROM, so that the runner can record the version in image labels and the weekly check
+# (.github/workflows/380-drawio-pin-check.yml) reads one line each. Change all three together (the weekly check's issue
+# gives all three); tests/security/test_drawio_self_hosted.py checks their shape.
 ARG DRAWIO_WEBAPP_VERSION=33.0.2
-ARG DRAWIO_WEBAPP_SHA256=dc0f260e0b5552407a9f41713947e3c0a900b1b4af8c7a657b4e978c062a959c
+ARG DRAWIO_COMMIT=c601cf8157d5b2ae8d07b76b0df143921b3c9441
+ARG DRAWIO_SOURCE_SHA256=2105fe1faec2ea8e2152230617773b5c8a355fe832dbc86b7283bcf0c2bdb1a7
 
 # Every stage is node:26-trixie-slim (Debian 13, glibc), the same Debian release as the Python images, digest pinned
 # by hand on 2026-12-18: Node 26.15.1, the same digest as node:26.15.1-trixie-slim on Docker Hub (read from its tag
@@ -181,11 +183,18 @@ CMD ["./prisma/migrate.sh"]
 
 # ── Stage 4b: drawio-webapp ──────────────────────────────────────────────────
 # The diagram editor, served by this image under /drawio/ so that no network topology leaves the deployment for
-# the public draw.io embed service (REVIEW.md R-019). This is the draw.io web app, released by jgraph/drawio under
-# Apache-2.0 as `draw.war` (a zip of static files; no Java is run). It is pinned by version AND sha256: to move to a
-# newer release, change both ARGs together (the checksum is on the release page,
-# https://github.com/jgraph/drawio/releases) and run the web tests; tests/security/test_drawio_self_hosted.py fails
-# if either is missing or malformed. Dependabot cannot track a release asset, so a bump is a deliberate change.
+# the public draw.io embed service (REVIEW.md R-019). This is the draw.io web app of jgraph/drawio (Apache-2.0): the
+# built static files that every tagged release keeps in the folder src/main/webapp of its source (no Java is run, and
+# nothing is compiled here). Releases stopped carrying the draw.war file after 33.0.2, so the files come from the tag's
+# source (owner decision 2026-12-21, REVIEW.md R-019).
+#
+# Three pins, declared at the top of this file, change together: DRAWIO_WEBAPP_VERSION (the release, for the labels
+# and the weekly check), DRAWIO_COMMIT (the commit the release's tag points to; git checks every file it downloads
+# against it) and DRAWIO_SOURCE_SHA256 (a second, independent check of the files, made by
+# scripts/drawio-webapp-sha256.sh; the weekly check's issue gives the value for a new version). Only src/main/webapp
+# is downloaded (a sparse, shallow, blob-filtered fetch of that one commit), and the build fails if the fetched commit
+# or the checksum differs. Dependabot cannot track this source, so a bump is a deliberate change; run the web tests and
+# the browser check after one. tests/security/test_drawio_self_hosted.py fails if a pin is missing or malformed.
 #
 # Local development (`next dev`) has no /drawio/ unless you put the files there (the folder is git-ignored). From the
 # repository root, in bash or PowerShell:
@@ -194,35 +203,44 @@ CMD ["./prisma/migrate.sh"]
 #   docker cp network-assessment-drawio-webapp:/out/. apps/network-assessment-web/public/drawio
 #   docker rm network-assessment-drawio-webapp
 #
-# The build fails if the checksum differs. Everything the embedded editor does not use is deleted before the files
-# can reach the runner: the Java and OAuth server side (WEB-INF), the viewer and integration bundles, the template
+# Everything the embedded editor does not use is deleted before the files can reach the runner: the Java and OAuth
+# server side (WEB-INF, with its jars and empty client id files), the viewer and integration bundles, the template
 # gallery, the math renderer, source maps and every language file but English. What remains is about 65 MB.
 FROM node:26-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS drawio-webapp
 
-# bash with pipefail: the checksum step is a pipe (`echo | sha256sum -c -`) and a failure on its left must fail the
-# build (hadolint DL4006). Debian's default /bin/sh (dash) has no pipefail.
+# bash with pipefail: the checksum script and the check of its result run in pipes and substitutions, and a failure
+# on the left of a pipe must fail the build (hadolint DL4006). Debian's default /bin/sh (dash) has no pipefail.
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # The values are declared at the top of this file; redeclaring the names brings them into this stage.
 ARG DRAWIO_WEBAPP_VERSION
-ARG DRAWIO_WEBAPP_SHA256
+ARG DRAWIO_COMMIT
+ARG DRAWIO_SOURCE_SHA256
 
-# The slim base has neither a downloader nor unzip (Alpine's busybox had both): curl, its CA bundle and unzip are
-# installed here, in a stage that never ships (the runner copies only /out), and then used once.
+COPY scripts/drawio-webapp-sha256.sh /usr/local/bin/drawio-webapp-sha256
+
+# The slim base has no git: git and its CA bundle are installed here, in a stage that never ships (the runner copies
+# only /out). The fetch asks GitHub for the one pinned commit, without history (--depth 1) and without any file
+# content until the checkout needs it (--filter=blob:none); the sparse checkout then downloads src/main/webapp only.
+# git verifies every object it receives against its hash, and the commit check below makes sure the commit is the
+# pinned one. The checksum is a second check over the files themselves. Only then do the files move to /out.
 RUN apt-get -o Acquire::Retries=0 update --error-on=any \
- && apt-get -o Acquire::Retries=0 install -y --no-install-recommends ca-certificates curl unzip \
+ && apt-get -o Acquire::Retries=0 install -y --no-install-recommends ca-certificates git \
  && rm -rf /var/lib/apt/lists/* \
- && curl -fsSL -o /tmp/draw.war "https://github.com/jgraph/drawio/releases/download/v${DRAWIO_WEBAPP_VERSION}/draw.war" \
- && echo "${DRAWIO_WEBAPP_SHA256}  /tmp/draw.war" | sha256sum -c - \
- && mkdir /out \
- && unzip -q /tmp/draw.war -d /out \
- && rm -f /tmp/draw.war
+ && git init -q /src \
+ && git -C /src fetch -q --depth 1 --filter=blob:none https://github.com/jgraph/drawio.git "${DRAWIO_COMMIT}" \
+ && test "$(git -C /src rev-parse FETCH_HEAD)" = "${DRAWIO_COMMIT}" \
+ && git -C /src sparse-checkout set --no-cone /src/main/webapp/ \
+ && git -C /src -c advice.detachedHead=false checkout -q FETCH_HEAD \
+ && test "$(drawio-webapp-sha256 /src/src/main/webapp)" = "${DRAWIO_SOURCE_SHA256}" \
+ && mv /src/src/main/webapp /out \
+ && rm -rf /src
 
 WORKDIR /out
 
 # service-worker.js and workbox-*.js go too: at the top level of /drawio/ they would register a service worker if
 # the page were ever opened outside the sandbox. The trailing checks make the trim fail closed: the files the editor
-# needs must exist, and the server side and the service worker must not. embed2.js (in the war since 33.0.1) only
+# needs must exist, and the server side and the service worker must not. embed2.js (in the folder since 33.0.1) only
 # loads the viewer bundle deleted here, so it goes with it.
 RUN rm -rf WEB-INF META-INF templates connect math4 \
  && rm -f embed2.js js/viewer.min.js js/viewer-static.min.js js/integrate.min.js js/export.js js/embed.dev.js js/open.js js/clear.js \
@@ -233,7 +251,7 @@ RUN rm -rf WEB-INF META-INF templates connect math4 \
  && test -f index.html && test -f js/app.min.js && test -f resources/dia.txt && test -f mxgraph/css/common.css \
  && test ! -e WEB-INF && test ! -e META-INF && test ! -e service-worker.js && test -z "$(find . -name 'workbox-*' | head -n 1)"
 
-# Apache-2.0 asks that the licence travels with the files (the war carries none of its own at the top level).
+# Apache-2.0 asks that the licence travels with the files (src/main/webapp carries none of its own).
 COPY third-party/drawio/LICENSE /out/LICENSE
 
 # Read-only for everyone. The runner copies these files without --chown, so they stay owned by root: the app's user
@@ -291,10 +309,12 @@ COPY --from=builder /app/.next/static    ./app/.next/static
 # by root and read-only (chmod 444/555 in that stage), so the app's user cannot alter the editor it serves.
 COPY --from=drawio-webapp /out ./app/public/drawio
 
-# The version of the editor in this image, readable with `docker inspect` (the pin is declared at the top of this file).
+# The version and commit of the editor in this image, readable with `docker inspect` (the pin is declared at the top of this file).
 ARG DRAWIO_WEBAPP_VERSION
+ARG DRAWIO_COMMIT
 LABEL io.github.saulpatinojr.drawio-webapp.version="${DRAWIO_WEBAPP_VERSION}" \
-      io.github.saulpatinojr.drawio-webapp.source="https://github.com/jgraph/drawio/releases/tag/v${DRAWIO_WEBAPP_VERSION}"
+      io.github.saulpatinojr.drawio-webapp.commit="${DRAWIO_COMMIT}" \
+      io.github.saulpatinojr.drawio-webapp.source="https://github.com/jgraph/drawio/tree/${DRAWIO_COMMIT}/src/main/webapp"
 
 # Prisma runtime only — @prisma/client + generated query engine.
 # The Prisma CLI is intentionally excluded; migrations run from the
