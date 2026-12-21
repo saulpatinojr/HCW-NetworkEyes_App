@@ -110,11 +110,6 @@ The engine lives in `packages/network-assessment-azure-engine` and is released o
 installs that wheel unchanged and cannot construct an Azure credential, so the website can offer the same rules to
 anyone with an export file. Changes to the engine are made here and reach the lab build only through a release.
 
-**NetworkEyes stands alone.** This repository builds, scans, signs and publishes its own images and depends on
-nothing but itself and its own Docker Hub repository. It deploys nothing, calls no other repository and notifies no
-one; `tests/security/test_standalone_boundary.py` and the web tier's `lib/standalone-boundary.test.ts` fail if that
-changes.
-
 ---
 
 ## Publishing the images
