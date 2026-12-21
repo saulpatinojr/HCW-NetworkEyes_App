@@ -225,27 +225,33 @@ def assert_escalations_well_formed(
     """
     blockers = load_blockers(review_path)
 
+    # Explicit raises rather than ``assert``: ``python -O`` strips assert statements, and this
+    # is a verification step whose checks must hold however the interpreter is started.
     for entry in plan.entries:
         if entry.is_escalation:
-            assert entry.blocker_id, f"escalation entry {entry.dedup_key!r} carries no blocker_id"
-            assert _BLOCKER_ID_PATTERN.fullmatch(entry.blocker_id), (
-                f"escalation entry {entry.dedup_key!r} has a malformed "
-                f"blocker_id {entry.blocker_id!r}"
-            )
-            assert entry.blocker_id in blockers, (
-                f"escalation entry {entry.dedup_key!r} references "
-                f"{entry.blocker_id!r} which is absent from REVIEW.md"
-            )
-        else:
-            assert entry.blocker_id is None, (
+            if not entry.blocker_id:
+                raise AssertionError(f"escalation entry {entry.dedup_key!r} carries no blocker_id")
+            if not _BLOCKER_ID_PATTERN.fullmatch(entry.blocker_id):
+                raise AssertionError(
+                    f"escalation entry {entry.dedup_key!r} has a malformed "
+                    f"blocker_id {entry.blocker_id!r}"
+                )
+            if entry.blocker_id not in blockers:
+                raise AssertionError(
+                    f"escalation entry {entry.dedup_key!r} references "
+                    f"{entry.blocker_id!r} which is absent from REVIEW.md"
+                )
+        elif entry.blocker_id is not None:
+            raise AssertionError(
                 f"fixable entry {entry.dedup_key!r} carries a blocker_id {entry.blocker_id!r}"
             )
 
     summary = escalation_summary(plan)
     escalation_blockers = frozenset(summary)
-    assert escalation_blockers == expected_blockers, (
-        "escalation blocker set mismatch: "
-        f"missing {sorted(expected_blockers - escalation_blockers)}, "
-        f"unexpected {sorted(escalation_blockers - expected_blockers)}"
-    )
+    if escalation_blockers != expected_blockers:
+        raise AssertionError(
+            "escalation blocker set mismatch: "
+            f"missing {sorted(expected_blockers - escalation_blockers)}, "
+            f"unexpected {sorted(escalation_blockers - expected_blockers)}"
+        )
     return summary

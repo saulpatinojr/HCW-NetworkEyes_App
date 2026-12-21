@@ -124,6 +124,30 @@ describe("minimatch", () => {
   });
 });
 
+describe("preact", () => {
+  // @auth/core 0.41.3 (pulled in by next-auth and @auth/prisma-adapter) pins preact to exactly 10.24.3, from 2024; it
+  // renders the sign-in library's built-in pages on the server. A third-party scanner flagged that copy (low, an XSS
+  // class finding) on 2026-12-21. npm audit and GitHub's advisory list name no advisory for 10.24.3, but no @auth/core
+  // release moves the pin, so the override in package.json lifts it to the newest 10.x, which carries every fix made
+  // since; preact-render-to-string accepts any preact from 10. This fails if the lockfile resolves an older copy again.
+  it("resolves to 10.29.8 or later", () => {
+    const lock = JSON.parse(
+      readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"),
+    );
+    const versions = Object.entries<{ version: string }>(lock.packages)
+      .filter(([path]) => path.endsWith("node_modules/preact"))
+      .map(([, entry]) => entry.version);
+    expect(versions.length).toBeGreaterThan(0);
+    for (const version of versions) {
+      const [major, minor, patch] = version.split(".").map(Number);
+      const ok =
+        major > 10 ||
+        (major === 10 && (minor > 29 || (minor === 29 && patch >= 8)));
+      expect(ok, `preact ${version} is below 10.29.8`).toBe(true);
+    }
+  });
+});
+
 describe("package.json overrides", () => {
   it("finds a literal range in the object form too", () => {
     // The checker itself: "." under a directly used package overrides that package, nested keys override its dependencies.

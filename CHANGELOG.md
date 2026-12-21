@@ -187,6 +187,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **Findings from a third-party code scanner, worked on 2026-12-21.** The real ones are fixed here; the rest were
+  checked and are recorded as false positives below, with the reason.
+  - **Diagram PDF wrapper page escapes its title.** `DiagramExporter._png_to_pdf`
+    (`network_assessment/diagram_engine/export_pipeline.py`) wrote the diagram name (built from discovered ids such as
+    a subscription or transit gateway id) into the HTML page it hands to the PDF renderer without escaping it, so a
+    crafted id could add markup, including a link the renderer would fetch from the local disk. The title and the
+    image address are now HTML-escaped, and the temporary page is removed even when rendering fails. A new test in
+    `tests/unit/test_export_pipeline.py` proves both.
+  - **One debug log line no longer prints a raw exception.** The ARM token pre-check in
+    `network_assessment/modules/network/discovery/azure_discovery.py` logged the credential library's own error text;
+    it now logs only the error's type (the error shown to the user was already redacted).
+  - **Checks in the readiness review survive `python -O`.** `scripts/readiness_review/plan.py` and
+    `scripts/readiness_review/areas/containers_packaging.py` used `assert` statements, which Python drops when started
+    with `-O`; they are explicit `raise AssertionError(...)` now, so the existing tests and callers see the same error.
+  - **Dependencies moved to their newest patch releases.** Python (in `uv.lock`, through `uv lock --upgrade-package`,
+    with uv 0.14.0): `truststore` 0.10.4 to 0.10.5, `httpx2` and `httpcore2` 2.13.1 to 2.18.1, `websockets` 17.1 to
+    17.4, `urllib3` 2.8.0 to 2.8.1. Web (`apps/network-assessment-web`): `next` and `eslint-config-next` 16.5.1 to
+    16.5.3; `semver` 6.3.1 to 6.3.2 (lint toolchain only; `npm audit` flagged a moderate ReDoS); and a new `overrides`
+    entry lifts `preact`, which `@auth/core` 0.41.3 pins to exactly 10.24.3, to 10.29.8 (`lib/npm-overrides.test.ts`
+    fails if an older copy comes back). `npm audit` now reports 0 findings (was 1 moderate); `pip-audit` reported none
+    before or after. `undici` was already on its newest release, 8.14.1.
+  - **Checked and not changed (false positives).** The "NoSQL injection" report on
+    `apps/network-assessment-web/lib/ai-byo-credentials.ts`: the database is PostgreSQL through Prisma, every `where`
+    value is a string built by `byoSettingKey()` from a provider already checked against a fixed list
+    (`isByoProvider`) in the server action, behind the administrator check, so no request value can become a query
+    operator. The Jinja2 reports on the report renderers: every environment uses `select_autoescape(["html", "j2"])`
+    and every template ends in `.j2`, so output is escaped; the three `| safe` values are SVG the code draws itself
+    with escaped labels. The secret reports on `.secrets.baseline` (hashes, by design), on 40-character action commit
+    pins in `REFACTOR_APP.md` and on the labelled test-only key in `lib/crypto.test.ts`; the old hits in vendored
+    agent files are example values in third-party documents removed from the repository in September 2026.
+
 - **A resource name can no longer put live HTML into a diagram** (`TODO.md` T-713, SEC-006; security fix). Diagram
   labels are drawn by draw.io as HTML, and the generator escaped them only once, which the file's own XML reading
   undoes: a resource name, tag or description from the assessed environment such as `<img src=x onerror=...>` reached
