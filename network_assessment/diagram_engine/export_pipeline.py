@@ -15,6 +15,7 @@ Fallback strategy if drawio CLI not available:
 
 from __future__ import annotations
 
+import html
 import logging
 import shutil
 import subprocess
@@ -163,22 +164,28 @@ class DiagramExporter:
             logger.warning("weasyprint not installed — skipping .pdf export.")
             return
 
+        # The title is a diagram name built from discovered ids; escape it (and the file URL) so
+        # nothing in it can add markup, and with it a resource the PDF renderer would fetch.
+        safe_title = html.escape(title, quote=True)
+        img_src = html.escape(png_path.absolute().as_uri(), quote=True)
         html_content = f"""
         <!DOCTYPE html>
-        <html><head><title>{title}</title>
+        <html><head><title>{safe_title}</title>
         <style>
           @page {{ margin: 1cm; size: A3 landscape; }}
           body {{ margin: 0; padding: 0; }}
           img {{ max-width: 100%; height: auto; display: block; }}
         </style>
         </head><body>
-        <img src="file://{png_path.absolute()}" alt="{title}"/>
+        <img src="{img_src}" alt="{safe_title}"/>
         </body></html>
         """
         with tempfile.NamedTemporaryFile(suffix=".html", mode="w", delete=False) as tmp:
             tmp.write(html_content)
             tmp_path = tmp.name
 
-        HTML(filename=tmp_path).write_pdf(str(pdf_path))
-        Path(tmp_path).unlink(missing_ok=True)
+        try:
+            HTML(filename=tmp_path).write_pdf(str(pdf_path))
+        finally:
+            Path(tmp_path).unlink(missing_ok=True)
         logger.info("Written: %s", pdf_path)

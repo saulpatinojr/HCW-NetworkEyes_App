@@ -309,7 +309,7 @@ class AzureDiscovery:
             token = self._cred.get_token("https://management.azure.com/.default")
             self._progress(f"Pre-check: token OK (expires ~{token.expires_on})")
         except Exception as e:
-            logger.debug("ARM token acquisition failed: %s", e)
+            logger.debug("ARM token acquisition failed: %s", type(e).__name__)
             raise NetworkAssessmentAuthError(
                 f"Authentication failed — cannot obtain ARM token: {redact_exception(e)}"
             ) from e

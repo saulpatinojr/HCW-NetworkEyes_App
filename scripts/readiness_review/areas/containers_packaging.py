@@ -264,8 +264,9 @@ def containers_packaging_findings(
 
     # Any root-user findings collected by the default sink are already in
     # ``findings`` above; guard the invariant that the two paths agree.
-    if sink is collected.append:
-        assert all(f in findings for f in collected)
+    # An explicit raise, not ``assert``, so the guard survives ``python -O``.
+    if sink is collected.append and not all(f in findings for f in collected):
+        raise AssertionError("root-user findings from the default sink are missing from findings")
 
     # 7.2 — docker-compose Web_Service fallback (gap closed by adding network-assessment-web).
     findings.append(

@@ -19,6 +19,7 @@ wherever the draw.io CLI is installed (the container images; skipped in CI).
 """
 
 import shutil
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -88,6 +89,39 @@ class TestXMLValidation:
         exporter = DiagramExporter(output_dir=tmp_output, skip_raster=True)
         paths = exporter.export(MINIMAL_XML, "valid-diagram")
         assert ".drawio" in paths
+
+
+class TestPngToPdfEscaping:
+    """The PDF wrapper page must not let a diagram name add markup (a scanner finding of 2026-12-21)."""
+
+    def test_title_is_escaped_and_temp_page_removed(self, tmp_output, monkeypatch):
+        import sys
+        import types
+
+        seen: dict[str, str] = {}
+
+        class FakeHTML:
+            def __init__(self, filename):
+                with open(filename, encoding="utf-8") as fh:
+                    seen["page"] = fh.read()
+                seen["file"] = filename
+
+            def write_pdf(self, target):
+                raise RuntimeError("renderer failed")
+
+        monkeypatch.setitem(sys.modules, "weasyprint", types.SimpleNamespace(HTML=FakeHTML))
+        with patch("shutil.which", return_value=None):
+            exporter = DiagramExporter(output_dir=tmp_output)
+        png = tmp_output / "x.png"
+        png.write_bytes(b"\x89PNG")
+        hostile = 'vnet-"/><link rel="attachment" href="file:///etc/hostname"><x a="'
+        with pytest.raises(RuntimeError):
+            exporter._png_to_pdf(png, tmp_output / "x.pdf", title=hostile)
+        assert "<link" not in seen["page"]
+        assert "&lt;link" in seen["page"]
+        assert 'src="file:///' in seen["page"]
+        # The temporary page is removed even when the renderer fails.
+        assert not Path(seen["file"]).exists()
 
 
 class TestDiagramFilename:
