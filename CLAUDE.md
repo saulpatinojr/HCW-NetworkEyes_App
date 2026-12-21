@@ -32,8 +32,8 @@ the documents older than that date name threads of the original or the earlier c
 
 Deployment is not this repository's job. There is no Terraform and no deploy workflow in this repository; it keeps
 only `200-build-images`, `300-test-codebase`, `310-release-version`, `320-release-engine`, `370-registry-cleanup` and
-`380-drawio-pin-check` (a weekly reminder that opens one issue when the pinned draw.io editor is behind; it changes no
-file and uses no secret), plus one owner-approved exception, `390-repository-admin` (manual, dry-run by default, approved per run; it deploys
+`380-drawio-pin-check` (a weekly reminder that fails if the three images' draw.io versions differ and opens one issue when
+the shared pin is behind; it changes no file and uses no secret), plus one owner-approved exception, `390-repository-admin` (manual, dry-run by default, approved per run; it deploys
 nothing and holds no product code). A deployment fix belongs to whoever deploys, never here.
 
 ## The image contract

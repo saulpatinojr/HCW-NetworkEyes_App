@@ -1,11 +1,13 @@
 # The pin of the self-hosted diagram editor (stage drawio-webapp below, REVIEW.md R-019): a release of jgraph/drawio,
 # the commit its tag points to, and the sha256 of the editor files at that commit. Declared here, before the first
 # FROM, so that the runner can record the version in image labels and the weekly check
-# (.github/workflows/380-drawio-pin-check.yml) reads one line each. Change all three together (the weekly check's issue
-# gives all three); tests/security/test_drawio_self_hosted.py checks their shape.
-ARG DRAWIO_WEBAPP_VERSION=33.0.2
-ARG DRAWIO_COMMIT=c601cf8157d5b2ae8d07b76b0df143921b3c9441
-ARG DRAWIO_SOURCE_SHA256=2105fe1faec2ea8e2152230617773b5c8a355fe832dbc86b7283bcf0c2bdb1a7
+# (.github/workflows/380-drawio-pin-check.yml) reads one line each. The CLI and API images install the draw.io desktop
+# app at the same version (ARG DRAWIO_VERSION and ARG DRAWIO_SHA256 in Dockerfile and apps/network-assessment-api/Dockerfile).
+# Change all seven lines together (the weekly check's issue gives every value); tests/security/test_drawio_self_hosted.py
+# checks their shape and fails, like the weekly check, if the versions differ.
+ARG DRAWIO_WEBAPP_VERSION=33.0.6
+ARG DRAWIO_COMMIT=d2c1132c3aa9419de52377d4e80412d9f55578e0
+ARG DRAWIO_SOURCE_SHA256=0b3a7729de171ea269f0a7f4f31328f35734508027c9ef0f6414bb879a2e25ff
 
 # Every stage is node:26-trixie-slim (Debian 13, glibc), the same Debian release as the Python images, digest pinned
 # by hand on 2026-12-18: Node 26.15.1, the same digest as node:26.15.1-trixie-slim on Docker Hub (read from its tag

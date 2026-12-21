@@ -1,28 +1,43 @@
 name: "380 · draw.io Editor Pin Check"
-# The diagram editor is the draw.io web app, pinned in apps/network-assessment-web/Dockerfile by three lines that change
-# together (REVIEW.md R-019): ARG DRAWIO_WEBAPP_VERSION (a jgraph/drawio release), ARG DRAWIO_COMMIT (the commit that
-# release's tag points to) and ARG DRAWIO_SOURCE_SHA256 (the checksum of the editor files at that commit, made by
-# apps/network-assessment-web/scripts/drawio-webapp-sha256.sh). The image takes the files from the tag's source
-# (src/main/webapp), not from a release asset: releases carry no draw.war after 33.0.2.
-# Dependabot cannot track that source, so this workflow is the reminder: once a week it compares the pinned version
-# with jgraph's stable channel and lists the repository security advisories published since the pinned release.
+# Three images carry draw.io, and they all carry ONE version (owner instruction 2026-12-21, REVIEW.md R-019):
+# - the web image serves the draw.io web app, pinned at the top of apps/network-assessment-web/Dockerfile by three
+#   lines that change together: ARG DRAWIO_WEBAPP_VERSION (a jgraph/drawio release), ARG DRAWIO_COMMIT (the commit that
+#   release's tag points to) and ARG DRAWIO_SOURCE_SHA256 (the checksum of the editor files at that commit, made by
+#   apps/network-assessment-web/scripts/drawio-webapp-sha256.sh). The image takes the files from the tag's source
+#   (src/main/webapp), not from a release asset: releases carry no draw.war after 33.0.2.
+# - the CLI image (Dockerfile) and the API image (apps/network-assessment-api/Dockerfile) install the draw.io desktop
+#   app from a jgraph/drawio-desktop release's .deb, pinned by ARG DRAWIO_VERSION and ARG DRAWIO_SHA256 in each.
+# Dependabot can track neither source, so this workflow is the reminder. Once a week it:
+# 1. reads the version from all three Dockerfiles and fails the run if they differ (and if the two desktop checksums
+#    differ);
+# 2. checks the web pin: the pinned commit is the commit of the pinned version's tag (an annotated tag is followed to
+#    its commit);
+# 3. checks the desktop pin: the version is a published jgraph/drawio-desktop release that has the
+#    drawio-amd64-<version>.deb asset, and that file, downloaded here, has the pinned sha256. It also warns when the
+#    desktop release's drawio submodule is not the web pin's commit (the two images would then run different code
+#    under one version number);
+# 4. works out the newest version all three images can share (the "target"): the newest published, non-prerelease
+#    drawio-desktop release with a .deb whose version also has a jgraph/drawio tag. The pin is behind when it is older
+#    than the target, or older than jgraph's stable channel;
+# 5. lists the security advisories of jgraph/drawio and jgraph/drawio-desktop published since the pinned release.
 #
 # What "stable channel" means here: jgraph's ChangeLog says, in the release that moves it, "Moves the stable channel to
 # x.y.z" (older entries: "Updates stable channel to x.y.z"). The check reads the ChangeLog of the newest published,
-# non-prerelease release and takes the newest such line; that version is the target, as long as it has a tag. If no
-# line is found, or its version has no tag, the target is the newest published release, with a warning on the run.
-# The newest release is always named in the issue and the run summary when it is newer than the target, so a gap
-# stays visible without counting as "behind" (jgraph publishes several releases a day at times; the stable channel is
-# the one it serves its own users).
+# non-prerelease jgraph/drawio release and takes the newest such line. A pin AHEAD of the stable channel is accepted
+# and only reported (on 2026-12-21 the pin went to 33.0.6, past the stable channel 33.0.2, because drawio-desktop
+# published no 33.0.2 and the owner asked for one version on every image). A pin behind it counts as behind. Without
+# a stable line, the check compares with the target only, with a warning on the run. jgraph's newest release is named
+# when it is newer than the pin, so a gap stays visible without counting as "behind" (jgraph publishes several
+# releases a day at times; drawio-desktop does not build every one).
 #
-# It also checks that the pinned commit is really the commit of the pinned version's tag (an annotated tag is
-# followed to its commit), and fails the run if not. When the pin is behind the target or an unreviewed advisory is
-# newer than it, it opens ONE issue titled "draw.io editor pin is out of date" (or updates that issue if it is already
-# open); when the pin is current it closes that issue. When the pin is behind, the issue gives all three new values:
-# the version, the commit of its tag, and the checksum of its editor files, which the run computes by fetching only
-# src/main/webapp of that commit and running the same script the image build runs (the build checks it again).
+# When the pin is behind or an unreviewed advisory is newer than it, it opens ONE issue titled "draw.io editor pin is
+# out of date" (or updates that issue if it is already open); when the pin is current it closes that issue. When the
+# pin is behind the target, the issue gives all five new values: the version, the commit of its tag and the checksum
+# of its editor files for the web image (the run fetches only src/main/webapp of that commit and runs the same script
+# the image build runs), and the version and the sha256 of its .deb for the two desktop images (the run downloads the
+# .deb and hashes it). The image builds check all of them again.
 # It changes no file, builds nothing and uses no secret: the token is the run's own, with contents: read and
-# issues: write, and it reads public data of another repository.
+# issues: write, and it reads public data of other repositories.
 #
 # An advisory that a reviewed bump already answered is named in REVIEWED_ADVISORIES below (space-separated GHSA ids):
 # the check does not count it, but still lists it in the issue as reviewed. GitHub's list of advisories gives no
@@ -32,8 +47,9 @@ name: "380 · draw.io Editor Pin Check"
 # update time, so a reader can see a change.
 #
 # Not verified by this workflow: that the advisories apply to the pinned version (the list is "published since the
-# pinned release", which a human reads), that a newer release is safe to adopt, and that the image's trim still fits
-# its files (a bump is a reviewed change of the three ARG lines, with the web tests and the browser check).
+# pinned release", which a human reads), that a newer release is safe to adopt, that the web image's trim still fits
+# its files, and that the desktop app still exports headlessly (a bump is a reviewed change of the seven ARG lines,
+# with the web tests, the browser check and the image builds, whose `drawio --version` step runs the desktop app).
 
 on:
   workflow_dispatch:
@@ -49,7 +65,7 @@ concurrency:
 
 jobs:
   check:
-    name: Compare the pin with the stable release
+    name: Compare the pins with the newest shared release
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -71,13 +87,28 @@ jobs:
           set -euo pipefail
           shopt -s inherit_errexit
           dockerfile=apps/network-assessment-web/Dockerfile
-          pin() { sed -n "s/^ARG $1=\(.*\)\$/\1/p" "$dockerfile"; }
+          desktop_dockerfiles=(Dockerfile apps/network-assessment-api/Dockerfile)
+          pin() { sed -n "s/^ARG $1=\(.*\)\$/\1/p" "${2:-$dockerfile}"; }
+          # a < b, as versions.
+          version_lt() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n 1)" = "$1" ]; }
           pinned="$(pin DRAWIO_WEBAPP_VERSION)"
           pinned_commit="$(pin DRAWIO_COMMIT)"
           pinned_sha="$(pin DRAWIO_SOURCE_SHA256)"
           [[ "$pinned" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::no 'ARG DRAWIO_WEBAPP_VERSION=x.y.z' line in ${dockerfile}"; exit 1; }
           [[ "$pinned_commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no 'ARG DRAWIO_COMMIT=<40 hex>' line in ${dockerfile}"; exit 1; }
           [[ "$pinned_sha" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no 'ARG DRAWIO_SOURCE_SHA256=<64 hex>' line in ${dockerfile}"; exit 1; }
+
+          # One version on every image: the two desktop images carry the web image's version and the same .deb.
+          desktop_sha=""
+          for file in "${desktop_dockerfiles[@]}"; do
+            version="$(pin DRAWIO_VERSION "$file")"
+            sha="$(pin DRAWIO_SHA256 "$file")"
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::no 'ARG DRAWIO_VERSION=x.y.z' line in ${file}"; exit 1; }
+            [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no 'ARG DRAWIO_SHA256=<64 hex>' line in ${file}"; exit 1; }
+            test "$version" = "$pinned" || { echo "::error::${file} pins draw.io ${version}, ${dockerfile} pins ${pinned}: every image must carry the same version (REVIEW.md R-019)"; exit 1; }
+            test -z "$desktop_sha" || test "$sha" = "$desktop_sha" || { echo "::error::${file} pins a different DRAWIO_SHA256 for the same .deb"; exit 1; }
+            desktop_sha="$sha"
+          done
 
           # The commit a tag points to. An annotated tag is an object of its own that names the commit; follow it.
           tag_commit() {
@@ -95,11 +126,32 @@ jobs:
             echo "$sha"
           }
 
-          # The pin must be one release: its commit is the commit of its tag.
+          # The sha256 of a drawio-desktop release's amd64 .deb, downloaded from the URL the Dockerfiles use.
+          deb_sha() {
+            local deb="${RUNNER_TEMP}/drawio-$1.deb"
+            curl -fsSL --retry 3 -o "$deb" "https://github.com/jgraph/drawio-desktop/releases/download/v$1/drawio-amd64-$1.deb"
+            sha256sum "$deb" | cut -d ' ' -f 1
+            rm -f "$deb"
+          }
+
+          # The web pin must be one release: its commit is the commit of its tag.
           pinned_tag_commit="$(tag_commit "v${pinned}")"
           test "$pinned_tag_commit" = "$pinned_commit" || { echo "::error::ARG DRAWIO_COMMIT (${pinned_commit}) is not the commit of tag v${pinned} (${pinned_tag_commit})"; exit 1; }
 
-          # The newest published, non-prerelease release.
+          # The desktop pin must be a published drawio-desktop release with the .deb, and that .deb must be the pinned file.
+          desktop_release="$(gh api "repos/jgraph/drawio-desktop/releases/tags/v${pinned}")"
+          jq -e --arg deb "drawio-amd64-${pinned}.deb" \
+            '(.draft | not) and (.prerelease | not) and ([.assets[].name] | index($deb) != null)' <<<"$desktop_release" > /dev/null \
+            || { echo "::error::v${pinned} is not a published jgraph/drawio-desktop release with drawio-amd64-${pinned}.deb"; exit 1; }
+          pinned_deb_sha="$(deb_sha "$pinned")"
+          test "$pinned_deb_sha" = "$desktop_sha" || { echo "::error::drawio-amd64-${pinned}.deb has sha256 ${pinned_deb_sha}, not the pinned DRAWIO_SHA256"; exit 1; }
+          # The desktop app embeds jgraph/drawio as a git submodule; at one version it should be the web pin's commit.
+          desktop_submodule="$(gh api "repos/jgraph/drawio-desktop/contents/drawio?ref=v${pinned}" --jq '.sha // empty' || true)"
+          if [ "$desktop_submodule" != "$pinned_commit" ]; then
+            echo "::warning::drawio-desktop v${pinned} embeds jgraph/drawio commit '${desktop_submodule:-unknown}', not ${pinned_commit}: the images share a version number but not the editor's code"
+          fi
+
+          # The newest published, non-prerelease release of jgraph/drawio.
           latest_tag="$(gh api 'repos/jgraph/drawio/releases?per_page=100' | jq -r \
             '[.[] | select(.draft | not) | select(.prerelease | not)] | sort_by(.published_at) | last | .tag_name // empty')"
           latest="${latest_tag#v}"
@@ -108,41 +160,75 @@ jobs:
           # jgraph's stable channel, from the newest "Moves the stable channel to x.y.z" line of that release's ChangeLog.
           changelog="$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/jgraph/drawio/contents/ChangeLog?ref=${latest_tag}")"
           stable="$(grep -m 1 -oE '(Moves|Updates) (the )?stable channel to [0-9]+\.[0-9]+\.[0-9]+' <<<"$changelog" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+$' || true)"
-          target="$latest"
-          if [ -n "$stable" ] && gh api "repos/jgraph/drawio/git/ref/tags/v${stable}" > /dev/null 2>&1; then
-            target="$stable"
-          else
-            echo "::warning::no stable channel with a tag found in the ChangeLog of ${latest_tag}; comparing the pin with the newest release, ${latest}"
+          if [ -z "$stable" ]; then
+            echo "::warning::no stable channel line found in the ChangeLog of ${latest_tag}; comparing the pin with the newest shared release only"
           fi
-          newer_note=""
-          if [ "$latest" != "$target" ]; then
-            newer_note="jgraph's newest release is ${latest} ([release](https://github.com/jgraph/drawio/releases/tag/${latest_tag})); its stable channel is still ${target}, so the newer release is not counted as \"behind\". See REVIEW.md R-019."
-            { echo "## draw.io pin"; echo; echo "$newer_note"; } >> "$GITHUB_STEP_SUMMARY"
+
+          # The target: the newest published, non-prerelease drawio-desktop release with an amd64 .deb whose version also
+          # has a jgraph/drawio tag, so that all three images can move to it together.
+          target=""
+          while read -r candidate; do
+            [ -n "$candidate" ] || continue
+            if gh api "repos/jgraph/drawio/git/ref/tags/v${candidate}" > /dev/null 2>&1; then
+              target="$candidate"
+              break
+            fi
+          done < <(gh api 'repos/jgraph/drawio-desktop/releases?per_page=30' | jq -r \
+            '[.[] | select(.draft | not) | select(.prerelease | not)
+               | select(.tag_name as $t | [.assets[].name] | index("drawio-amd64-\($t | ltrimstr("v")).deb") != null)]
+             | sort_by(.published_at) | reverse | .[0:10][] | .tag_name | ltrimstr("v")')
+          test -n "$target" || { echo "::error::no recent drawio-desktop release with an amd64 .deb has a matching jgraph/drawio tag"; exit 1; }
+
+          behind=false
+          version_lt "$pinned" "$target" && behind=true
+          behind_stable=false
+          if [ -n "$stable" ] && version_lt "$pinned" "$stable"; then
+            behind=true
+            behind_stable=true
           fi
+
+          # Notes for the run summary and the issue: ahead of the stable channel (accepted), and newer releases (named).
+          notes=()
+          if [ -n "$stable" ] && version_lt "$stable" "$pinned"; then
+            notes+=("The pin (${pinned}) is ahead of jgraph's stable channel (${stable}). That is accepted, not a failure: drawio-desktop has no release for every version, and every image must carry the same one (REVIEW.md R-019).")
+          fi
+          if [ "$behind_stable" = true ] && ! version_lt "$pinned" "$target"; then
+            notes+=("The pin (${pinned}) is behind jgraph's stable channel (${stable}), but drawio-desktop has no release newer than the pin yet (the newest shared release is ${target}), so all three images cannot move together. Keep this issue open until drawio-desktop publishes one.")
+          fi
+          if version_lt "$pinned" "$latest" && [ "$latest" != "$target" ]; then
+            notes+=("jgraph's newest release is ${latest} ([release](https://github.com/jgraph/drawio/releases/tag/${latest_tag})); it is not counted as \"behind\" because drawio-desktop has no .deb for it (the newest version all three images can share is ${target}).")
+          fi
+          if [ "${#notes[@]}" -gt 0 ]; then
+            { echo "## draw.io pin"; echo; printf '%s\n\n' "${notes[@]}"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
           since="$(gh api "repos/jgraph/drawio/releases/tags/v${pinned}" --jq .published_at)"
           test -n "$since" || { echo "::error::pinned release v${pinned} not found"; exit 1; }
+          desktop_since="$(jq -r .published_at <<<"$desktop_release")"
 
-          # Advisories published after the pinned release (a human decides whether they apply).
+          # Advisories of both repositories published after the pinned release (a human decides whether they apply).
           # Those named in REVIEWED_ADVISORIES are kept apart: listed in the issue, not counted.
-          published="$(gh api repos/jgraph/drawio/security-advisories --jq '.' | jq --arg since "$since" \
-            '[.[] | select(.published_at > $since) | {ghsa_id, severity, summary, html_url, updated_at}]')"
+          # Each list is read into a variable of its own, so a failed call stops the run instead of leaving a list out.
+          web_advisories="$(gh api repos/jgraph/drawio/security-advisories --jq '.' | jq --arg since "$since" \
+            '[.[] | select(.published_at > $since) | {ghsa_id, severity, summary, html_url, updated_at, repo: "jgraph/drawio"}]')"
+          desktop_advisories="$(gh api repos/jgraph/drawio-desktop/security-advisories --jq '.' | jq --arg since "$desktop_since" \
+            '[.[] | select(.published_at > $since) | {ghsa_id, severity, summary, html_url, updated_at, repo: "jgraph/drawio-desktop"}]')"
+          published="$(jq -n --argjson a "$web_advisories" --argjson b "$desktop_advisories" '$a + $b')"
           reviewed_ids="$(jq -cn --arg ids "${REVIEWED_ADVISORIES:-}" '[$ids | splits("\\s+") | select(. != "")]')"
           advisories="$(jq --argjson ids "$reviewed_ids" '[.[] | select(.ghsa_id as $g | $ids | index($g) | not)]' <<<"$published")"
           reviewed="$(jq --argjson ids "$reviewed_ids" '[.[] | select(.ghsa_id as $g | $ids | index($g))]' <<<"$published")"
           advisory_count="$(jq length <<<"$advisories")"
           reviewed_count="$(jq length <<<"$reviewed")"
 
-          behind=false
-          if [ "$pinned" != "$target" ] && [ "$(printf '%s\n%s\n' "$pinned" "$target" | sort -V | head -n 1)" = "$pinned" ]; then
-            behind=true
-          fi
-          echo "pinned=${pinned} commit=${pinned_commit} target=${target} stable=${stable:-none} latest=${latest} behind=${behind} advisories_since_pin=${advisory_count} reviewed=${reviewed_count}"
+          echo "pinned=${pinned} commit=${pinned_commit} target=${target} stable=${stable:-none} latest=${latest} behind=${behind} behind_stable=${behind_stable} advisories_since_pin=${advisory_count} reviewed=${reviewed_count}"
 
-          # The three new values, when the pin is behind: the commit of the target's tag and the checksum of its editor
-          # files, fetched the way the image build fetches them (one commit, src/main/webapp only).
+          # The new values, when the pin is behind the target: the commit of the target's tag and the checksum of its
+          # editor files, fetched the way the web image build fetches them (one commit, src/main/webapp only), and the
+          # sha256 of the target's .deb, downloaded the way the desktop image builds download it.
           target_commit=""
           target_sha=""
-          if [ "$behind" = true ]; then
+          target_deb_sha=""
+          if version_lt "$pinned" "$target"; then
             target_commit="$(tag_commit "v${target}")"
             src="${RUNNER_TEMP}/drawio-src"
             git init -q "$src"
@@ -152,7 +238,9 @@ jobs:
             git -C "$src" -c advice.detachedHead=false checkout -q FETCH_HEAD
             target_sha="$(bash apps/network-assessment-web/scripts/drawio-webapp-sha256.sh "${src}/src/main/webapp")"
             [[ "$target_sha" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no checksum computed for v${target}"; exit 1; }
-            echo "new pin: version=${target} commit=${target_commit} sha256=${target_sha}"
+            target_deb_sha="$(deb_sha "$target")"
+            [[ "$target_deb_sha" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no checksum computed for drawio-amd64-${target}.deb"; exit 1; }
+            echo "new pin: version=${target} commit=${target_commit} sha256=${target_sha} deb_sha256=${target_deb_sha}"
           fi
 
           existing="$(gh issue list -R "$REPO" --state open --search "in:title \"${ISSUE_TITLE}\"" --json number,title \
@@ -161,28 +249,28 @@ jobs:
           if [ "$behind" = true ] || [ "$advisory_count" -gt 0 ]; then
             body="$(mktemp)"
             {
-              echo "The draw.io editor that the web image serves (REVIEW.md R-019, stage \`drawio-webapp\` of \`apps/network-assessment-web/Dockerfile\`) is pinned to **${pinned}** (commit \`${pinned_commit}\`); jgraph/drawio's stable channel is **${target}** ([release](https://github.com/jgraph/drawio/releases/tag/v${target}))."
+              echo "draw.io in the three images (REVIEW.md R-019: the web image's stage \`drawio-webapp\` of \`apps/network-assessment-web/Dockerfile\`, and the desktop app in \`Dockerfile\` and \`apps/network-assessment-api/Dockerfile\`) is pinned to **${pinned}** (web commit \`${pinned_commit}\`). The newest version all three can share is **${target}** ([desktop release](https://github.com/jgraph/drawio-desktop/releases/tag/v${target})); jgraph/drawio's stable channel is **${stable:-not found}**."
               echo
-              if [ -n "$newer_note" ]; then
-                echo "$newer_note"
+              for note in "${notes[@]}"; do
+                echo "$note"
                 echo
-              fi
+              done
               echo "Checked by [380 · draw.io Editor Pin Check](https://github.com/${REPO}/actions/workflows/380-drawio-pin-check.yml) on $(date -u +%F)."
               echo
               if [ "$advisory_count" -gt 0 ]; then
-                echo "Security advisories of jgraph/drawio published after the pinned release (read them to see whether ${pinned} is affected):"
-                jq -r '.[] | "- [\(.ghsa_id)](\(.html_url)) (\(.severity)): \(.summary)"' <<<"$advisories"
+                echo "Security advisories of jgraph/drawio and jgraph/drawio-desktop published after the pinned release (read them to see whether ${pinned} is affected):"
+                jq -r '.[] | "- [\(.ghsa_id)](\(.html_url)) (\(.repo), \(.severity)): \(.summary)"' <<<"$advisories"
               else
-                echo "No unreviewed security advisory of jgraph/drawio was published after the pinned release. All advisories: https://github.com/jgraph/drawio/security/advisories"
+                echo "No unreviewed security advisory of jgraph/drawio or jgraph/drawio-desktop was published after the pinned release. All advisories: https://github.com/jgraph/drawio/security/advisories and https://github.com/jgraph/drawio-desktop/security/advisories"
               fi
               if [ "$reviewed_count" -gt 0 ]; then
                 echo
                 echo "Already reviewed, not counted (REVIEW.md R-019 records the review; check the update time against it):"
-                jq -r '.[] | "- [\(.ghsa_id)](\(.html_url)) (\(.severity)), last updated \(.updated_at): \(.summary)"' <<<"$reviewed"
+                jq -r '.[] | "- [\(.ghsa_id)](\(.html_url)) (\(.repo), \(.severity)), last updated \(.updated_at): \(.summary)"' <<<"$reviewed"
               fi
               echo
-              if [ "$behind" = true ]; then
-                echo "To update, replace the three \`ARG DRAWIO_*\` lines at the top of \`apps/network-assessment-web/Dockerfile\` with these (the commit is the one tag v${target} points to, and this run computed the checksum of its \`src/main/webapp\` with \`apps/network-assessment-web/scripts/drawio-webapp-sha256.sh\`; the image build checks both again):"
+              if [ -n "$target_commit" ]; then
+                echo "To update, replace the three \`ARG DRAWIO_*\` lines at the top of \`apps/network-assessment-web/Dockerfile\` with these (the commit is the one tag v${target} points to, and this run computed the checksum of its \`src/main/webapp\` with \`apps/network-assessment-web/scripts/drawio-webapp-sha256.sh\`):"
                 echo
                 echo '```dockerfile'
                 echo "ARG DRAWIO_WEBAPP_VERSION=${target}"
@@ -190,9 +278,18 @@ jobs:
                 echo "ARG DRAWIO_SOURCE_SHA256=${target_sha}"
                 echo '```'
                 echo
-                echo "Then check that the stage's trim still fits the new files (nothing new on the server side or a new service worker), run the web tests and the browser check, and add a \`CHANGELOG.md\` line."
+                echo "and the two \`ARG DRAWIO_*\` lines of the \`drawio-fetch\` stage in both \`Dockerfile\` and \`apps/network-assessment-api/Dockerfile\` with these (this run downloaded \`drawio-amd64-${target}.deb\` and hashed it):"
+                echo
+                echo '```dockerfile'
+                echo "ARG DRAWIO_VERSION=${target}"
+                echo "ARG DRAWIO_SHA256=${target_deb_sha}"
+                echo '```'
+                echo
+                echo "The image builds check every value again. Then check that the web stage's trim still fits the new files (nothing new on the server side or a new service worker), run the web tests, the browser check and the image builds, and add a \`CHANGELOG.md\` line."
+              elif [ "$behind" = true ]; then
+                echo "No new values yet: drawio-desktop has no release newer than the pin, so the three images cannot move together (see above)."
               else
-                echo "The pin is the stable release; only the advisories above need reading."
+                echo "The pin is current; only the advisories above need reading."
               fi
               echo "Review cadence and owner: REVIEW.md R-019. This issue is updated by the workflow and closed when the pin is current."
             } > "$body"
@@ -204,5 +301,5 @@ jobs:
             fi
           elif [ -n "$existing" ]; then
             gh issue close "$existing" -R "$REPO" --reason completed \
-              --comment "The pin (${pinned}) is jgraph's stable release and no unreviewed advisory is published after it. Closed by the weekly check."
+              --comment "The pin (${pinned}) is the newest version all three images can share and is not behind jgraph's stable channel (${stable:-not found}), and no unreviewed advisory is published after it. Closed by the weekly check."
           fi

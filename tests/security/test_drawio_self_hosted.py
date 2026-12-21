@@ -11,8 +11,11 @@ that lets it talk to nothing but this origin and runs it in a sandbox. These che
   them, and the runner records the version and commit in image labels.
 * ``TestTheChecksumScript`` — ``scripts/drawio-webapp-sha256.sh`` gives the same value as an independent Python
   version, and refuses a symbolic link or an empty folder.
-* ``TestTheWeeklyPinCheck`` — the scheduled workflow that reminds the owner when the pin is behind jgraph's stable
-  channel, and hands over the three new values.
+* ``TestOneVersionOnEveryImage`` — the CLI and API images install the draw.io desktop app at the same version as the
+  web image's editor (owner instruction 2026-12-21), from one checksummed drawio-desktop ``.deb``.
+* ``TestTheWeeklyPinCheck`` — the scheduled workflow that reads all three pins, fails when they differ, checks the
+  desktop ``.deb``, accepts a pin ahead of jgraph's stable channel, reminds the owner when the pin is behind, and hands
+  over the five new values.
 * ``TestNoLiveFileNamesAPublicDrawioHost`` — no code, configuration, test or workflow file names a public draw.io,
   diagrams.net or drawio.com host. The only thing not read is the vendored editor itself (``public/drawio``), which
   is third-party code. The web tier has the same check in ``apps/network-assessment-web/lib/drawio-embed.test.ts``, next to the CSP,
@@ -39,6 +42,11 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 THIS_FILE = Path(__file__).resolve()
 DOCKERFILE = REPO_ROOT / "apps" / "network-assessment-web" / "Dockerfile"
+#: The two images that install the draw.io desktop app (for headless diagram export) from a drawio-desktop .deb.
+DESKTOP_DOCKERFILES = (
+    REPO_ROOT / "Dockerfile",
+    REPO_ROOT / "apps" / "network-assessment-api" / "Dockerfile",
+)
 MIDDLEWARE = REPO_ROOT / "apps" / "network-assessment-web" / "middleware.ts"
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "380-drawio-pin-check.yml"
 CHECKSUM_SCRIPT = (
@@ -71,6 +79,8 @@ SHA256 = re.compile(r"^[0-9a-f]{64}$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 #: The three pins at the top of the Dockerfile, with the shape each must have.
 PINS = {"DRAWIO_WEBAPP_VERSION": VERSION, "DRAWIO_COMMIT": COMMIT, "DRAWIO_SOURCE_SHA256": SHA256}
+#: The two pins of each desktop image's drawio-fetch stage.
+DESKTOP_PINS = {"DRAWIO_VERSION": VERSION, "DRAWIO_SHA256": SHA256}
 
 
 def _dockerfile() -> str:
@@ -84,8 +94,15 @@ def _stage(text: str, name: str) -> str:
         text,
         re.MULTILINE | re.DOTALL,
     )
-    assert match, f"{DOCKERFILE.name} has no stage named {name}"
+    assert match, f"no stage named {name}"
     return match.group(1)
+
+
+def _pin(text: str, name: str) -> str:
+    """The value of the one ``ARG name=value`` line of a Dockerfile."""
+    values = re.findall(rf"^ARG {name}=(\S+)\s*$", text, re.MULTILINE)
+    assert len(values) == 1, f"expected one 'ARG {name}=' line, found {len(values)}"
+    return values[0]
 
 
 def _runs(stage: str) -> list[str]:
@@ -244,6 +261,59 @@ class TestTheEditorIsPinned:
         assert "public/drawio" in dockerignore
 
 
+class TestOneVersionOnEveryImage:
+    """The owner asked for one draw.io version on all three images (2026-12-21, REVIEW.md R-019)."""
+
+    @pytest.mark.parametrize(
+        "dockerfile", DESKTOP_DOCKERFILES, ids=lambda p: p.relative_to(REPO_ROOT).as_posix()
+    )
+    def test_the_desktop_pin_is_a_version_and_a_sha256_in_the_fetch_stage(self, dockerfile):
+        text = dockerfile.read_text(encoding="utf-8")
+        stage = _stage(text, "drawio-fetch")
+        for name, shape in DESKTOP_PINS.items():
+            value = _pin(text, name)
+            assert shape.fullmatch(value), f"{name} is malformed in {dockerfile.name}"
+            assert f"ARG {name}={value}" in stage, (
+                f"{name} must be declared in the drawio-fetch stage"
+            )
+
+    @pytest.mark.parametrize(
+        "dockerfile", DESKTOP_DOCKERFILES, ids=lambda p: p.relative_to(REPO_ROOT).as_posix()
+    )
+    def test_the_desktop_deb_is_the_pinned_release_checked_before_it_moves(self, dockerfile):
+        run = _run_containing(
+            _stage(dockerfile.read_text(encoding="utf-8"), "drawio-fetch"), "drawio.deb"
+        )
+        steps = [step.strip() for step in run.split("&&")]
+        download = next(i for i, s in enumerate(steps) if s.startswith("curl "))
+        assert (
+            '"https://github.com/jgraph/drawio-desktop/releases/download/v${DRAWIO_VERSION}/'
+            'drawio-amd64-${DRAWIO_VERSION}.deb"' in steps[download]
+        )
+        assert "-f" in steps[download].split()[1], "curl must fail on an HTTP error"
+        check = steps.index('echo "${DRAWIO_SHA256}  /tmp/drawio.deb" | sha256sum -c -')
+        assert download < check
+        assert ";" not in run and "||" not in run
+
+    def test_all_three_images_carry_the_same_version(self):
+        web = _pin(_dockerfile(), "DRAWIO_WEBAPP_VERSION")
+        desktop = {
+            path.relative_to(REPO_ROOT).as_posix(): _pin(
+                path.read_text(encoding="utf-8"), "DRAWIO_VERSION"
+            )
+            for path in DESKTOP_DOCKERFILES
+        }
+        assert set(desktop.values()) == {web}, (
+            f"the web image pins draw.io {web}, the desktop images pin {desktop}: move them together"
+        )
+
+    def test_both_desktop_images_install_the_same_deb(self):
+        shas = {
+            _pin(path.read_text(encoding="utf-8"), "DRAWIO_SHA256") for path in DESKTOP_DOCKERFILES
+        }
+        assert len(shas) == 1, shas
+
+
 def _python_tree_sha256(root: Path) -> str:
     """The checksum the script makes, written again in Python: sha256 of each file, listed as `<hex>  ./<path>`,
     sorted by path bytes, then the sha256 of that list."""
@@ -351,6 +421,32 @@ class TestTheWeeklyPinCheck:
         assert "DRAWIO_WEBAPP_SHA256" not in self._text()
         assert "draw.war" not in run, "the check must not depend on a release asset any more"
 
+    def test_it_reads_the_desktop_pins_and_fails_when_the_versions_differ(self):
+        run = self._run()
+        assert "desktop_dockerfiles=(Dockerfile apps/network-assessment-api/Dockerfile)" in run
+        for path in DESKTOP_DOCKERFILES:
+            assert path.is_file(), path
+        assert 'version="$(pin DRAWIO_VERSION "$file")"' in run
+        assert 'sha="$(pin DRAWIO_SHA256 "$file")"' in run
+        # A different version, or a different checksum for the one .deb, stops the run.
+        assert 'test "$version" = "$pinned" || {' in run
+        assert 'test -z "$desktop_sha" || test "$sha" = "$desktop_sha" || {' in run
+
+    def test_it_checks_that_the_desktop_pin_is_a_release_with_the_pinned_deb(self):
+        run = self._run()
+        assert 'gh api "repos/jgraph/drawio-desktop/releases/tags/v${pinned}"' in run
+        assert '--arg deb "drawio-amd64-${pinned}.deb"' in run
+        assert "(.draft | not) and (.prerelease | not)" in run
+        # The .deb is downloaded from the URL the Dockerfiles use and compared with the pinned checksum.
+        assert (
+            '"https://github.com/jgraph/drawio-desktop/releases/download/v$1/drawio-amd64-$1.deb"'
+            in run
+        )
+        assert 'pinned_deb_sha="$(deb_sha "$pinned")"' in run
+        assert 'test "$pinned_deb_sha" = "$desktop_sha" || {' in run
+        # The desktop app's drawio submodule is compared with the web pin's commit (a warning, not a failure).
+        assert "repos/jgraph/drawio-desktop/contents/drawio?ref=v${pinned}" in run
+
     def test_it_checks_that_the_pinned_commit_is_the_commit_of_the_pinned_tag(self):
         run = self._run()
         assert 'pinned_tag_commit="$(tag_commit "v${pinned}")"' in run
@@ -366,15 +462,50 @@ class TestTheWeeklyPinCheck:
         assert "select(.draft | not)" in run and "select(.prerelease | not)" in run
         assert "contents/ChangeLog?ref=${latest_tag}" in run
         assert "(Moves|Updates) (the )?stable channel to" in run
-        assert '"$pinned" "$target"' in run, "behind must be decided against the target release"
-        # No stable line (or no tag for it) falls back to the newest release, with a warning, never a silent "current".
-        assert 'target="$latest"' in run and "::warning::no stable channel" in run
-        # A newer release than the stable one is named, not hidden.
-        assert 'echo "$newer_note"' in run
+        # No stable line is a warning, never a silent "current".
+        assert "::warning::no stable channel" in run
+        # Behind the stable channel counts as behind ...
+        assert 'version_lt "$pinned" "$stable"' in run and "behind_stable=true" in run
+        # ... ahead of it is reported, not counted (desktop has no release for every version).
+        assert (
+            'version_lt "$stable" "$pinned"' in run and "is ahead of jgraph's stable channel" in run
+        )
+        assert "That is accepted, not a failure" in run
+
+    def test_the_target_is_the_newest_release_all_three_images_can_share(self):
+        run = self._run()
+        assert "gh api 'repos/jgraph/drawio-desktop/releases?per_page=30'" in run
+        assert 'index("drawio-amd64-\\($t | ltrimstr("v")).deb")' in run, (
+            "a target must have the amd64 .deb"
+        )
+        assert 'gh api "repos/jgraph/drawio/git/ref/tags/v${candidate}"' in run, (
+            "and a jgraph/drawio tag"
+        )
+        assert 'version_lt "$pinned" "$target" && behind=true' in run
+        # A newer jgraph/drawio release that desktop has not built is named, not counted.
+        assert "printf '%s\\n\\n' \"${notes[@]}\"" in run
+
+    def test_versions_are_compared_as_versions(self):
+        run = self._run()
+        assert "sort -V" in run
+        version_lt = re.search(r"^version_lt\(\) \{.*\}$", run, re.MULTILINE)
+        assert version_lt, "version_lt must be one line"
+        script = version_lt.group(0) + '\nversion_lt "$1" "$2"'
+        for a, b, expected in (
+            ("33.0.2", "33.0.6", 0),
+            ("33.0.6", "33.0.2", 1),
+            ("33.0.6", "33.0.6", 1),
+            ("33.0.9", "33.0.10", 0),
+        ):
+            result = subprocess.run(["bash", "-c", script, "_", a, b], check=False)
+            assert result.returncode == expected, (a, b)
 
     def test_it_hands_over_the_commit_and_checksum_of_the_new_version(self):
         run = self._run()
         assert 'target_commit="$(tag_commit "v${target}")"' in run
+        assert 'target_deb_sha="$(deb_sha "$target")"' in run
+        assert 'echo "ARG DRAWIO_VERSION=${target}"' in run
+        assert 'echo "ARG DRAWIO_SHA256=${target_deb_sha}"' in run
         # The checksum is made the way the image build makes it: the pinned commit, src/main/webapp only, same script.
         assert "fetch -q --depth 1 --filter=blob:none https://github.com/jgraph/drawio.git" in run
         assert "sparse-checkout set --no-cone /src/main/webapp/" in run
@@ -389,6 +520,7 @@ class TestTheWeeklyPinCheck:
     def test_it_lists_the_advisories_since_the_pinned_release(self):
         run = self._run()
         assert "repos/jgraph/drawio/security-advisories" in run
+        assert "repos/jgraph/drawio-desktop/security-advisories" in run
         assert 'gh api "repos/jgraph/drawio/releases/tags/v${pinned}" --jq .published_at' in run
 
     def test_the_fetch_matches_the_dockerfile(self):
