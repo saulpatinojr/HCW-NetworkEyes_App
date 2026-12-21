@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The lab build's "what's new" file is now `UPSTREAM.md`.** `HCW-NetworkEyes_AddOn` moved its documentation to
+  the HCW documentation site (https://docs.hybridcloudworks.com/addons/networkeyes/) on 2026-12-21 and kept its
+  working log of upstream changes at its root as `UPSTREAM.md` (it was `docs/whats-new-upstream.md`). `CLAUDE.md`,
+  the pull request template and `TODO.md` name the new file. The lab build's rule catalog is now a page on that site,
+  so an engine release that changes rules also means refreshing that page from the lab build.
+
 ### Added
 
 - **Every image is now checked for three findings in its Debian 13 base that Debian will not fix there.** They are
