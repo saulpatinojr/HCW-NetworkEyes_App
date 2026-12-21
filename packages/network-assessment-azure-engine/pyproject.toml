@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "network-assessment-azure-engine"
-version = "0.1.5"
+version = "0.1.6"
 description = "Azure network assessment engine: topology model, typed rule registry, classifier, Resource Graph normalizer and report renderers. Base install needs pydantic only."
 # Python 3.15.2, the latest stable 3.15 release, is the minimum (owner decision 2026-11-14), the same as the
 # root package; released wheels are tested on Python 3.15 (320-release-engine.yml). It was >=3.14 until then.

@@ -11,6 +11,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Engine package 0.1.6: plain punctuation in the engine's texts, no long dashes.** The engine
+  (`packages/network-assessment-azure-engine`) used long dashes (the em dash) in 95 places: in the framework notes
+  every rule carries (between a control id such as "NS-1" and its name), in one rule title (`AZ-NET-004`, now "Single
+  ExpressRoute circuit: no redundancy"), one rule description (`AZ-BCDR-003`), three texts of the cost rules
+  `AZ-COST-001`, `AZ-COST-003` and `AZ-COST-004`, the topology classifier's Virtual WAN explanation, one discovery
+  progress line, and the docstrings and comments of the model, rules, findings and discovery modules. Each is now a
+  colon, a comma, brackets or a full stop, and the meaning is unchanged. The HIPAA notes read "(a)(1) Access control:
+  ..." so that no line carries two colons. What a rule finds does not change. Because the framework notes are part of
+  every rule's text, **every rule moves up one version** (45 rules; `AZ-NET-007` goes from 3 to 4, the ten others that
+  were at 2 go to 3, and the rest go from 1 to 2), `RULES_VERSION` moves from `2026.11.1` to `2026.12.1`, and the
+  pinned `id:version` table in `tests/unit/test_registry.py` (the input of `rules_digest()`) moves with them. The
+  package version is 0.1.6 (`engine-v0.1.5` is released), `uv.lock` records it (re-locked with uv 0.13.15, the version
+  CI uses), and the README's rule set number, `tests/packaging/test_engine_wheel.py` and the engine's own contract
+  test say `2026.12.1`. **This reaches the lab build** at the next `engine-v*` release (`engine-v0.1.6`, the owner's
+  tag): its `tests/unit/test_engine.py` pins `RULES_VERSION` and a digest over each rule's
+  `id|version|severity|applies_to`, both of which move, its `tests/conftest.py` needs a `MODEL_VERSIONS` row for 0.1.6
+  (the topology model stays `1.5.0`), and its rule catalog page on the documentation site is regenerated. Long dashes
+  in the App's own code outside the engine (the API, reports and discovery in `network_assessment/` and
+  `apps/network-assessment-api/`) are not part of this change.
+
 - **The README is rewritten as a visual front page, with a banner.** It opens with why NetworkEyes was built, then
   says what the appliance assesses (the 45 Azure rules of rule set `2026.11.1` by area, 34 answerable from an export
   and 11 that need live inputs, and the four topology patterns), shows the components and the release chain as Mermaid

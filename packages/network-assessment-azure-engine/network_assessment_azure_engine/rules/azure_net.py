@@ -48,7 +48,7 @@ from network_assessment_azure_engine.rules.registry import (
 )
 
 # ---------------------------------------------------------------------------
-# Rule ids — stable across runs, never reused
+# Rule ids: stable across runs, never reused
 # ---------------------------------------------------------------------------
 
 R_AZ_VNET_NO_DDOS = "AZ-NET-001"
@@ -128,7 +128,7 @@ PLATFORM_SUBNETS: frozenset[str] = frozenset(
 )
 
 # ---------------------------------------------------------------------------
-# Microsoft Learn references — every entry [VERIFY] until the owner confirms it
+# Microsoft Learn references: every entry [VERIFY] until the owner confirms it
 # ---------------------------------------------------------------------------
 
 _LEARN = "https://learn.microsoft.com/azure/"
@@ -262,7 +262,7 @@ def _usable_addresses(prefixes: list[str]) -> int:
 
 
 # ---------------------------------------------------------------------------
-# AZ-NET-001..007 — configuration rules from Engine A
+# AZ-NET-001..007: configuration rules from Engine A
 # ---------------------------------------------------------------------------
 
 
@@ -271,13 +271,13 @@ def _usable_addresses(prefixes: list[str]) -> int:
     title="VNet does not have DDoS Protection enabled",
     severity=FindingSeverity.LOW,
     category="Network Protection",
-    version=1,
+    version=2,
     learn_url=_LEARN_DDOS,
     frameworks=(
         fw.WAF_NS1,
         fw.ISO_8_20,
         fw.hipaa(
-            "(e)(2)(ii) — Encryption and decryption (addressable); "
+            "(e)(2)(ii) Encryption and decryption (addressable); "
             "integrity controls for ePHI in transit"
         ),
         fw.FEDRAMP_SC5,
@@ -312,7 +312,7 @@ def vnet_without_ddos_protection(
     title="Subnet has no Network Security Group",
     severity=FindingSeverity.HIGH,
     category="Network Segmentation",
-    version=2,
+    version=3,
     learn_url=_LEARN_NSG,
     frameworks=(
         fw.WAF_NS1,
@@ -320,7 +320,7 @@ def vnet_without_ddos_protection(
         fw.PCI_1_2,
         fw.ISO_8_22,
         fw.hipaa(
-            "(a)(1) — Access control: unique user identification "
+            "(a)(1) Access control: unique user identification "
             "and network access controls for ePHI systems"
         ),
         fw.FEDRAMP_SC7,
@@ -356,7 +356,7 @@ def subnet_without_nsg(
     title="Azure Firewall Threat Intelligence mode is not set to Deny",
     severity=FindingSeverity.CRITICAL,
     category="Network Security",
-    version=2,
+    version=3,
     learn_url=_LEARN_FIREWALL_THREAT_INTEL,
     frameworks=(
         fw.WAF_NS4,
@@ -364,7 +364,7 @@ def subnet_without_nsg(
         fw.PCI_1_3,
         fw.ISO_8_20,
         fw.hipaa(
-            "(e)(1) — Transmission security: guard against unauthorized access to ePHI in transit"
+            "(e)(1) Transmission security: guard against unauthorized access to ePHI in transit"
         ),
         fw.FEDRAMP_SC7,
         fw.cisa(
@@ -402,16 +402,16 @@ def firewall_threat_intel_not_deny(
 
 @rule(
     id=R_AZ_ER_NO_REDUNDANCY,
-    title="Single ExpressRoute circuit — no redundancy",
+    title="Single ExpressRoute circuit: no redundancy",
     severity=FindingSeverity.LOW,
     category="Connectivity",
-    version=1,
+    version=2,
     learn_url=_LEARN_ER_HA,
     frameworks=(
         fw.WAF_RE3,
         fw.ISO_8_21,
         fw.hipaa(
-            "(a)(2)(ii) — Automatic logoff / contingency operations; availability of ePHI systems"
+            "(a)(2)(ii) Automatic logoff / contingency operations; availability of ePHI systems"
         ),
         fw.FEDRAMP_CP8_REDUNDANCY,
         fw.cisa(
@@ -450,7 +450,7 @@ def single_expressroute_circuit(
     title="VNet peering allows gateway transit but VNet has no gateway",
     severity=FindingSeverity.LOW,
     category="Routing & Transit",
-    version=1,
+    version=2,
     learn_url=_LEARN_GATEWAY_TRANSIT,
     frameworks=(
         fw.WAF_NS1,
@@ -470,7 +470,7 @@ def peering_gateway_transit_without_gateway(
     sub: AzureSubscriptionTopology, topology: AzureTopology
 ) -> Iterator[Observation]:
     for vnet in sub.vnets:
-        # A gateway has no vnet_id — it lives in a GatewaySubnet, and an ARM subnet id
+        # A gateway has no vnet_id: it lives in a GatewaySubnet, and an ARM subnet id
         # nests under its VNet id as "<vnet_id>/subnets/<name>" (TODO.md T-410).
         has_local_gw = any(
             gw.subnet_id and gw.subnet_id.startswith(f"{vnet.id}/")
@@ -501,14 +501,14 @@ def peering_gateway_transit_without_gateway(
     title="VNet has no NSG flow logs enabled",
     severity=FindingSeverity.HIGH,
     category="Monitoring & Visibility",
-    version=2,
+    version=3,
     learn_url=_LEARN_VNET_FLOW_LOGS,
     frameworks=(
         fw.WAF_NS2,
         fw.nist(
-            "Detect", "DE.CM-1 — The network is monitored to detect potential cybersecurity events"
+            "Detect", "DE.CM-1: The network is monitored to detect potential cybersecurity events"
         ),
-        fw.hipaa("(b) — Audit controls: hardware/software activity records for ePHI systems"),
+        fw.hipaa("(b) Audit controls: hardware/software activity records for ePHI systems"),
         fw.FEDRAMP_AU2,
         fw.cisa(
             "3.2",
@@ -549,14 +549,14 @@ def vnet_without_flow_logs(
     title="Application Gateway WAF is disabled",
     severity=FindingSeverity.HIGH,
     category="Application Security",
-    version=3,
+    version=4,
     learn_url=_LEARN_APPGW_WAF,
     frameworks=(
         fw.WAF_NS4,
         fw.PCI_1_3,
         fw.ISO_8_23,
         fw.hipaa(
-            "(e)(1) — Transmission security: protect ePHI APIs from injection and web-layer attacks"
+            "(e)(1) Transmission security: protect ePHI APIs from injection and web-layer attacks"
         ),
         fw.FEDRAMP_SC7,
         fw.cisa(
@@ -666,7 +666,7 @@ def _waf_scope_detection(
 
 
 # ---------------------------------------------------------------------------
-# AZ-NET-008..011, 013..017, 019 — live-only rules from Engine A (metric and
+# AZ-NET-008..011, 013..017, 019: live-only rules from Engine A (metric and
 # diagnostic collectors). They keep Engine A's resource keys: the metric rules
 # key on the subscription id, as they always did.
 # ---------------------------------------------------------------------------
@@ -677,7 +677,7 @@ def _waf_scope_detection(
     title="Virtual Network Gateway utilization exceeds 80%",
     severity=FindingSeverity.HIGH,
     category="Performance",
-    version=1,
+    version=2,
     learn_url=_LEARN_VPN_GW_MONITOR,
     frameworks=(
         fw.WAF_PE3,
@@ -715,7 +715,7 @@ def gateway_saturation(
     title="Azure Firewall with no rule hits or no processed data",
     severity=FindingSeverity.HIGH,
     category="Network Security",
-    version=2,  # framework note states what was observed (issue 364)
+    version=3,  # 3: plain punctuation; 2: framework note states what was observed (issue 364)
     learn_url=_LEARN_FIREWALL_LOGS,
     frameworks=(
         fw.WAF_NS4,
@@ -764,7 +764,7 @@ def firewall_without_traffic(
     title="Load Balancer SNAT port utilization exceeds 80%",
     severity=FindingSeverity.HIGH,
     category="Performance",
-    version=1,
+    version=2,
     learn_url=_LEARN_LB_OUTBOUND,
     frameworks=(
         fw.WAF_RE4_SCALE,
@@ -805,7 +805,7 @@ def load_balancer_snat_exhaustion(
     title="Subnet address space is close to exhaustion",
     severity=FindingSeverity.HIGH,
     category="Network Segmentation",
-    version=2,
+    version=3,
     learn_url=_LEARN_VNET_PLAN,
     frameworks=(
         fw.WAF_RE2,
@@ -867,7 +867,7 @@ def vnet_ip_exhaustion(
     title="Spoke subnet has no default route through the hub firewall",
     severity=FindingSeverity.MEDIUM,
     category="Routing & Transit",
-    version=2,
+    version=3,
     learn_url=_LEARN_UDR,
     frameworks=(
         fw.WAF_NS1,
@@ -937,12 +937,12 @@ def spoke_subnet_bypasses_hub_firewall(
     title="Azure Firewall lacks Log Analytics diagnostic settings",
     severity=FindingSeverity.MEDIUM,
     category="Observability",
-    version=1,
+    version=2,
     learn_url=_LEARN_FIREWALL_LOGS,
     frameworks=(
         fw.WAF_NS3,
         fw.nist(
-            "Detect", "DE.CM-1 — The network is monitored to detect potential cybersecurity events"
+            "Detect", "DE.CM-1: The network is monitored to detect potential cybersecurity events"
         ),
         fw.cisa(
             "3.2",
@@ -984,7 +984,7 @@ def firewall_without_diagnostics(
     title="Flow log is enabled but Traffic Analytics is disabled",
     severity=FindingSeverity.MEDIUM,
     category="Monitoring & Visibility",
-    version=2,
+    version=3,
     learn_url=_LEARN_TRAFFIC_ANALYTICS,
     frameworks=(
         fw.WAF_NS2,
@@ -1036,7 +1036,7 @@ def traffic_analytics_missing(
     title="Azure Bastion lacks session audit logging",
     severity=FindingSeverity.MEDIUM,
     category="Observability",
-    version=1,
+    version=2,
     learn_url=_LEARN_BASTION_LOGS,
     frameworks=(
         fw.WAF_PA2,
@@ -1079,7 +1079,7 @@ def bastion_without_diagnostics(
     title="ExpressRoute circuit bandwidth utilization exceeds 80%",
     severity=FindingSeverity.HIGH,
     category="Performance",
-    version=1,
+    version=2,
     learn_url=_LEARN_ER_MONITOR,
     frameworks=(
         fw.WAF_PE3,
@@ -1125,12 +1125,12 @@ def expressroute_saturation(
     title="Active or recent DDoS attack detected on public IP resources",
     severity=FindingSeverity.CRITICAL,
     category="Network Protection",
-    version=1,
+    version=2,
     learn_url=_LEARN_DDOS,
     frameworks=(
         fw.WAF_NS4,
         fw.FEDRAMP_SC5,
-        fw.hipaa("(a)(2)(ii) — Contingency operations: protect ePHI availability during attack"),
+        fw.hipaa("(a)(2)(ii) Contingency operations: protect ePHI availability during attack"),
         fw.cisa(
             "3.4", fw.CISA_RESILIENCE, "Active DDoS attack directly threatens network resilience"
         ),
@@ -1168,7 +1168,7 @@ def ddos_attack_detected(
     title="Front Door WAF policy is in Detection mode, not Prevention",
     severity=FindingSeverity.MEDIUM,
     category="Application Security",
-    version=1,
+    version=2,
     learn_url=_LEARN_FRONTDOOR_WAF,
     frameworks=(
         fw.WAF_NS4,
@@ -1213,7 +1213,7 @@ def front_door_waf_detection_mode(
     title="Application Gateway reports high backend latency or elevated failure rate",
     severity=FindingSeverity.HIGH,
     category="Performance",
-    version=2,  # framework note states what was observed (issue 364)
+    version=3,  # 3: plain punctuation; 2: framework note states what was observed (issue 364)
     learn_url=_LEARN_APPGW_METRICS,
     frameworks=(
         fw.WAF_RE4_CAPACITY,
@@ -1271,7 +1271,7 @@ def application_gateway_high_latency(
 
 
 # ---------------------------------------------------------------------------
-# AZ-NET-020..033 — the checks Engine B alone carried (plan table 7.B)
+# AZ-NET-020..033: the checks Engine B alone carried (plan table 7.B)
 # ---------------------------------------------------------------------------
 
 
@@ -1280,11 +1280,11 @@ def application_gateway_high_latency(
     title="NSG allows RDP/SSH inbound from Internet",
     severity=FindingSeverity.CRITICAL,
     category="Remote Access",
-    version=1,
+    version=2,
     learn_url=_LEARN_NSG,
     frameworks=(
         fw.WAF_NS1,
-        fw.cis("6.1 / 6.2 — RDP and SSH access restricted from the internet"),
+        fw.cis("6.1 / 6.2: RDP and SSH access restricted from the internet"),
         fw.PCI_1_3,
         fw.FEDRAMP_SC7,
         fw.cisa(
@@ -1335,7 +1335,7 @@ def nsg_allows_remote_access_from_internet(
     title="NSG wildcard allow-all rule",
     severity=FindingSeverity.HIGH,
     category="Network Segmentation",
-    version=1,
+    version=2,
     learn_url=_LEARN_NSG,
     frameworks=(
         fw.WAF_NS1,
@@ -1393,7 +1393,7 @@ def nsg_wildcard_allow_all(
     title="Route table default route to Internet",
     severity=FindingSeverity.MEDIUM,
     category="Routing & Transit",
-    version=1,
+    version=2,
     learn_url=_LEARN_UDR,
     frameworks=(
         fw.WAF_NS1,
@@ -1446,7 +1446,7 @@ def route_table_default_route_to_internet(
     title="BGP route propagation disabled on route table",
     severity=FindingSeverity.INFORMATIONAL,
     category="Routing & Transit",
-    version=1,
+    version=2,
     learn_url=_LEARN_UDR,
     frameworks=(
         fw.WAF_RE3,
@@ -1490,7 +1490,7 @@ def route_table_bgp_propagation_disabled(
     title="VNet uses custom DNS servers",
     severity=FindingSeverity.INFORMATIONAL,
     category="DNS & Name Resolution",
-    version=1,
+    version=2,
     learn_url=_LEARN_VNET_DNS,
     frameworks=(
         fw.WAF_RE3,
@@ -1531,7 +1531,7 @@ def vnet_custom_dns_servers(
     title="Application Gateway WAF in Detection mode",
     severity=FindingSeverity.MEDIUM,
     category="Application Security",
-    version=2,
+    version=3,
     learn_url=_LEARN_APPGW_WAF,
     frameworks=(
         fw.WAF_NS4,
@@ -1588,7 +1588,7 @@ def application_gateway_waf_detection_mode(
     title="Load balancer uses the Basic SKU",
     severity=FindingSeverity.MEDIUM,
     category="Resilience",
-    version=1,
+    version=2,
     learn_url=_LEARN_LB_SKUS,
     frameworks=(
         fw.WAF_RE3,
@@ -1626,7 +1626,7 @@ def load_balancer_basic_sku(
     title="Public IP uses the Basic SKU",
     severity=FindingSeverity.MEDIUM,
     category="Resilience",
-    version=1,
+    version=2,
     learn_url=_LEARN_PIP_SKUS,
     frameworks=(
         fw.WAF_RE3,
@@ -1668,7 +1668,7 @@ def public_ip_basic_sku(
     title="VPN gateway uses the Basic SKU",
     severity=FindingSeverity.HIGH,
     category="Gateway",
-    version=1,
+    version=2,
     learn_url=_LEARN_VPN_GW_SKUS,
     frameworks=(
         fw.WAF_RE3,
@@ -1719,7 +1719,7 @@ def vpn_gateway_basic_sku(
     title="VPN gateway is Generation 1",
     severity=FindingSeverity.LOW,
     category="Gateway",
-    version=1,
+    version=2,
     learn_url=_LEARN_VPN_GW_SKUS,
     frameworks=(
         fw.WAF_PE3,
@@ -1760,7 +1760,7 @@ def vpn_gateway_generation1(
     title="Gateway connection is not Connected",
     severity=FindingSeverity.HIGH,
     category="Connectivity",
-    version=1,
+    version=2,
     learn_url=_LEARN_VPN_GW_TROUBLESHOOT,
     frameworks=(
         fw.WAF_RE3,
@@ -1805,7 +1805,7 @@ def gateway_connection_not_connected(
     title="Private endpoint connection is Pending",
     severity=FindingSeverity.MEDIUM,
     category="Connectivity",
-    version=1,
+    version=2,
     learn_url=_LEARN_PRIVATE_ENDPOINT,
     frameworks=(
         fw.WAF_NS1,
@@ -1854,7 +1854,7 @@ def private_endpoint_connection_pending(
     title="No Azure Firewall with VNets present",
     severity=FindingSeverity.MEDIUM,
     category="Network Security",
-    version=1,
+    version=2,
     learn_url=_LEARN_FIREWALL,
     frameworks=(
         fw.WAF_NS4,
@@ -1903,7 +1903,7 @@ def no_firewall_with_vnets(
     title="No Azure Bastion with VNets present",
     severity=FindingSeverity.LOW,
     category="Remote Access",
-    version=1,
+    version=2,
     learn_url=_LEARN_BASTION,
     frameworks=(
         fw.WAF_PA2,

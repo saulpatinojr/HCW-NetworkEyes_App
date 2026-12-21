@@ -1,15 +1,15 @@
-"""Topology classifier — derive the tenant network pattern from discovery data.
+"""Topology classifier: derive the tenant network pattern from discovery data.
 
 Pure post-processing over an existing AzureTopology checkpoint
 (network_assessment_azure_engine.model.azure). No client environment access (DD-008),
 no assumptions beyond what the peering flags and resource placement state.
 
 Patterns:
-  vwan      — at least one Virtual WAN hub exists
-  hub_spoke — one or more hub VNets identified (gateway transit, firewall
-              or gateway placement) with peered spokes
-  mesh      — peerings exist but no hub could be identified
-  isolated  — VNets exist with no peerings (or no VNets at all)
+  vwan:      at least one Virtual WAN hub exists
+  hub_spoke: one or more hub VNets identified (gateway transit, firewall
+             or gateway placement) with peered spokes
+  mesh:      peerings exist but no hub could be identified
+  isolated:  VNets exist with no peerings (or no VNets at all)
 """
 
 from __future__ import annotations
@@ -75,12 +75,12 @@ def _collect_topology_indices(
 def classify_topology(topology: AzureTopology) -> TopologyClassification:
     """Classify the tenant network pattern from peering flags and placement.
 
-    Deterministic and side-effect free — safe to call repeatedly on the
+    Deterministic and side-effect free: safe to call repeatedly on the
     same checkpoint.
     """
     vnets, vhub_ids, gateway_vnet_ids, firewall_subnet_ids = _collect_topology_indices(topology)
 
-    # vWAN takes precedence — vhubs are managed hubs by definition
+    # vWAN takes precedence: vhubs are managed hubs by definition
     if vhub_ids:
         spoke_ids = [v.id for v in vnets if v.peerings]
         return TopologyClassification(
@@ -88,7 +88,7 @@ def classify_topology(topology: AzureTopology) -> TopologyClassification:
             hub_vnet_ids=vhub_ids,
             spoke_vnet_ids=spoke_ids,
             rationale=(
-                f"{len(vhub_ids)} Virtual WAN hub(s) discovered — managed "
+                f"{len(vhub_ids)} Virtual WAN hub(s) discovered: managed "
                 f"hub-and-spoke via vWAN with {len(spoke_ids)} peered VNet(s)."
             ),
         )

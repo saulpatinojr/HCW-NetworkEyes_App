@@ -2,7 +2,7 @@
 
 ``001..005`` carry the facts and remediations of the monorepo's ``bcdr_signals`` generators;
 ``006`` and ``007`` are the zone-redundancy checks Engine B carried for Application Gateways
-and Standard load balancers (plan table 7.B, numbered under BC/DR — plan section 22, item 6).
+and Standard load balancers (plan table 7.B, numbered under BC/DR; plan section 22, item 6).
 ``AZ-BCDR-004`` is tenant-wide: it reads every unblocked subscription and the registry's
 deduplication keeps its one finding once.
 
@@ -57,7 +57,7 @@ Rows = Iterator[Observation]
     title="Azure Firewall is not zone-redundant",
     severity=FindingSeverity.MEDIUM,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_FIREWALL_ZONES,
     frameworks=BCDR_FRAMEWORK,
     applies_to="export",
@@ -87,7 +87,7 @@ def firewall_not_zone_redundant(sub: AzureSubscriptionTopology, topology: AzureT
     title="VPN gateway runs in active-passive mode",
     severity=FindingSeverity.MEDIUM,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_VPN_HA,
     frameworks=BCDR_FRAMEWORK,
     applies_to="export",
@@ -119,14 +119,14 @@ def vpn_gateway_active_passive(sub: AzureSubscriptionTopology, topology: AzureTo
     title="Single ExpressRoute gateway terminates all circuit connectivity",
     severity=FindingSeverity.HIGH,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_ER_GATEWAYS,
     frameworks=BCDR_FRAMEWORK,
     applies_to="export",
     evidence="express_route_circuits[], virtual_network_gateways[gateway_type=ExpressRoute]",
     remediation="Deploy a second ExpressRoute gateway in another region (or a zone-redundant SKU "
     "plus VPN failover) so a gateway failure does not sever all on-premises connectivity.",
-    description="All ExpressRoute private connectivity depends on a single gateway — a regional "
+    description="All ExpressRoute private connectivity depends on a single gateway: a regional "
     "or gateway-level failure severs hybrid connectivity.",
 )
 def single_expressroute_gateway(sub: AzureSubscriptionTopology, topology: AzureTopology) -> Rows:
@@ -157,7 +157,7 @@ def single_expressroute_gateway(sub: AzureSubscriptionTopology, topology: AzureT
     title="Azure Firewall is a single point of failure for the tenant footprint",
     severity=FindingSeverity.HIGH,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_FIREWALL_HUB,
     frameworks=BCDR_FRAMEWORK,
     applies_to="export",
@@ -199,7 +199,7 @@ def single_firewall_spof(sub: AzureSubscriptionTopology, topology: AzureTopology
     title="Virtual network gateway is not zone-redundant",
     severity=FindingSeverity.MEDIUM,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_GATEWAY_ZONES,
     frameworks=BCDR_FRAMEWORK,
     applies_to="export",
@@ -231,7 +231,7 @@ def gateway_not_zone_redundant(sub: AzureSubscriptionTopology, topology: AzureTo
     title="Application Gateway is not zone-redundant",
     severity=FindingSeverity.MEDIUM,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_APPGW_ZONES,
     frameworks=BCDR_FRAMEWORK,
     applies_to="export",
@@ -266,7 +266,7 @@ def application_gateway_not_zone_redundant(
     title="Standard load balancer is not zone-redundant",
     severity=FindingSeverity.LOW,
     category=_CATEGORY,
-    version=1,
+    version=2,
     learn_url=_LEARN_LB_ZONES,
     frameworks=BCDR_FRAMEWORK,
     applies_to="export",
