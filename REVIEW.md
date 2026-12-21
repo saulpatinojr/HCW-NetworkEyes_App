@@ -885,27 +885,42 @@ appliance) and disabling the Diagram page (the page is the product's editor).
   version, the trim fails closed, read-only files, licence, labels, the weekly workflow, no live file names a public
   host).
 - **Owner and cadence:** the repository owner owns the pin. Review it monthly (the first Monday of the month) and on
-  every security advisory: the workflow `380 · draw.io Editor Pin Check` runs weekly, checks that `ARG DRAWIO_COMMIT`
-  is the commit of the pinned version's tag, compares `ARG DRAWIO_WEBAPP_VERSION` with jgraph's stable channel (the
-  newest "Moves the stable channel to x.y.z" line of the newest release's ChangeLog; without one, the newest release,
-  with a warning; a release newer than the stable one is named in the issue, not counted as "behind") and lists the
-  advisories published since the pinned release, and opens or updates one issue titled "draw.io editor pin is out of
-  date" (it closes it when the pin is current). When the pin is behind, the issue gives the three new `ARG` lines: the
-  version, the commit of its tag and the checksum of its editor files, which the run computes the way the image build
-  does. An advisory a reviewed bump has answered goes in the workflow's `REVIEWED_ADVISORIES`, with its reason in this entry; the check then lists it as reviewed and does not count it (`tests/security/test_drawio_self_hosted.py` fails on an id this entry does not name). Advisories:
-  https://github.com/jgraph/drawio/security/advisories. At 33.0.2 (bumped on 2026-12-21 from 32.8.8, issue #483: the last release with a `draw.war`, see the known limits below; 32.8.8 came on 2026-12-16 from 32.8.3, issue #465; 32.8.3 came on 2026-12-16 from 32.8.2, issue #453; 32.8.2 came on 2026-12-10 from 32.8.0, issue #443; 32.8.0 came on 2026-12-05 from 32.7.4, issue #429; 32.7.4 came on 2026-11-23 from 32.6.10, issue #414; 32.6.10
-  came on 2026-11-16 from 32.6.9, issue #378, and 32.6.9 on 2026-11-04 from 32.6.1, issue #340) the published ones are outside the pin or do not reach this image: the newest, GHSA-3q4r-6pqr-4hwh (moderate, read 2026-12-21: an unauthenticated request to `/embed2.js` can exhaust the server's memory through chunked responses; affected "<= 32.8.8", no patched version), is in the Java servlet `EmbedServlet2` (`src/main/server/java/com/mxgraph/online/EmbedServlet2.java`), which ships in the war's `WEB-INF`; the Dockerfile deletes `WEB-INF` before any file reaches the runner (and its trim fails if it is still there), the image runs no Java, and Next.js serves only static files, so there is no servlet to reach. jgraph deleted the Java back end in 33.0.4, which is why no fixed release exists. It is named in the weekly check's `REVIEWED_ADVISORIES` for that reason, not because a release fixes it. The one before it, GHSA-4q7r-4c32-hxqp (high, any website could take a signed-in user's storage access token through embed mode), names draw.io 32.8.2, the reason for the bump to 32.8.3 (it concerns draw.io's own hosts; this copy runs offline in a sandbox with no origin of its own and holds no token; 32.8.3 fixes it, and it is named in the weekly check's `REVIEWED_ADVISORIES`; at 32.8.8 it is older than the pinned release and drops out of the check's window anyway, so the entry only matters if the pin ever goes back); the one before it, GHSA-55cm-f4p8-xq88
+  every security advisory. Since 2026-12-21 the pin covers all three images that carry draw.io, at one version (see
+  "Decision (2026-12-21, owner): one draw.io version on every image" below): the web image's editor (`ARG
+  DRAWIO_WEBAPP_VERSION`, `ARG DRAWIO_COMMIT`, `ARG DRAWIO_SOURCE_SHA256`) and the draw.io desktop app that the CLI
+  image (`Dockerfile`) and the API image (`apps/network-assessment-api/Dockerfile`) install for headless diagram export
+  (`ARG DRAWIO_VERSION`, `ARG DRAWIO_SHA256` in each). The workflow `380 · draw.io Editor Pin Check` runs weekly. It
+  fails the run if the three versions differ or the two desktop checksums differ; checks that `ARG DRAWIO_COMMIT` is the
+  commit of the pinned version's tag; checks that the version is a published jgraph/drawio-desktop release with
+  `drawio-amd64-<version>.deb` and that the downloaded file has the pinned sha256 (and warns if that desktop release's
+  `drawio` submodule is not the web pin's commit). It works out the newest version all three images can share (the
+  newest published drawio-desktop release with an amd64 `.deb` whose version also has a jgraph/drawio tag) and compares
+  the pin with it and with jgraph's stable channel (the newest "Moves the stable channel to x.y.z" line of the newest
+  release's ChangeLog; without one, a warning). The pin is behind when it is older than either. A pin ahead of the
+  stable channel is reported, not counted, and a newer jgraph/drawio release that drawio-desktop has not built is
+  named, not counted. It lists the advisories of jgraph/drawio and jgraph/drawio-desktop published since the pinned
+  release, and opens or updates one issue titled "draw.io editor pin is out of date" (it closes it when the pin is
+  current). When the pin is behind the newest shared version, the issue gives all the new `ARG` values: the version,
+  the commit of its tag and the checksum of its editor files for the web image, which the run computes the way the
+  image build does, and the sha256 of the `.deb` for the two desktop images, which the run downloads and hashes. An advisory a reviewed bump has answered goes in the workflow's `REVIEWED_ADVISORIES`, with its reason in this entry; the check then lists it as reviewed and does not count it (`tests/security/test_drawio_self_hosted.py` fails on an id this entry does not name). Advisories:
+  https://github.com/jgraph/drawio/security/advisories and https://github.com/jgraph/drawio-desktop/security/advisories. At 33.0.6 (bumped on 2026-12-21 from 33.0.2 so that all three images carry one version, see the decision below; 33.0.2 came the same day from 32.8.8, issue #483: the last release with a `draw.war`; 32.8.8 came on 2026-12-16 from 32.8.3, issue #465; 32.8.3 came on 2026-12-16 from 32.8.2, issue #453; 32.8.2 came on 2026-12-10 from 32.8.0, issue #443; 32.8.0 came on 2026-12-05 from 32.7.4, issue #429; 32.7.4 came on 2026-11-23 from 32.6.10, issue #414; 32.6.10
+  came on 2026-11-16 from 32.6.9, issue #378, and 32.6.9 on 2026-11-04 from 32.6.1, issue #340) the published ones are outside the pin or do not reach this image: the newest, GHSA-3q4r-6pqr-4hwh (moderate, read 2026-12-21: an unauthenticated request to `/embed2.js` can exhaust the server's memory through chunked responses; affected "<= 32.8.8", no patched version), is in the Java servlet `EmbedServlet2` (`src/main/server/java/com/mxgraph/online/EmbedServlet2.java`), which ships in the war's `WEB-INF`; the Dockerfile deletes `WEB-INF` before any file reaches the runner (and its trim fails if it is still there), the image runs no Java, and Next.js serves only static files, so there is no servlet to reach. jgraph deleted the Java back end in 33.0.4, which is why no fixed release exists; at 33.0.6 the tag's `src/main/webapp/WEB-INF` holds only three configuration files (`appengine-web.xml`, `logging.properties`, `web.xml`), no jar and no servlet, and the trim deletes them too. It is named in the weekly check's `REVIEWED_ADVISORIES` for that reason, not because a release fixes it. The one before it, GHSA-4q7r-4c32-hxqp (high, any website could take a signed-in user's storage access token through embed mode), names draw.io 32.8.2, the reason for the bump to 32.8.3 (it concerns draw.io's own hosts; this copy runs offline in a sandbox with no origin of its own and holds no token; 32.8.3 fixes it, and it is named in the weekly check's `REVIEWED_ADVISORIES`; at 32.8.8 it is older than the pinned release and drops out of the check's window anyway, so the entry only matters if the pin ever goes back); the one before it, GHSA-55cm-f4p8-xq88
   (moderate, a crafted diagram can freeze the editor tab through a regular expression in an SVG image's
   `editableCssRules` style), lists "<= 32.6.8" as affected and says it is fixed in 32.6.9;
   the two before it, GHSA-v2pv-rjf8-9w9v and GHSA-ff67-v9r9-6877, fixed in 31.4.6, are query-parameter exfiltration
-  bugs of the kind that `connect-src 'self'` and the sandbox cap anyway). To bump: change the three ARGs (the weekly check's issue gives them), check that the trim still fits the new
-  `src/main/webapp` (no new server-side file or service worker), run the web and security tests, rebuild, repeat the
-  browser check, add a `CHANGELOG.md` line.
-- Known limits: the editor follows jgraph's stable channel, not its newest release. On 2026-12-21 the stable channel
-  is 33.0.2 (ChangeLog, 33.0.3: "Moves the stable channel to 33.0.2"; no later entry moves it), while the newest release
-  is 33.0.6; the weekly check names the newer release so the gap stays visible. A security fix that only a newer,
-  non-stable release carries reaches this image only by a deliberate bump past the stable channel (the issue's
-  advisories list is the cue to read). The Docker image `jgraph/drawio` was not chosen as the source: it is a whole
+  bugs of the kind that `connect-src 'self'` and the sandbox cap anyway). No advisory of jgraph/drawio-desktop is
+  named here; the weekly check lists any published after the pinned desktop release. To bump: change the seven ARG
+  lines together (the weekly check's issue gives them), check that the trim still fits the new `src/main/webapp` (no
+  new server-side file or service worker), run the web and security tests, rebuild the three images (the CLI and API
+  builds run `drawio --version`), repeat the browser check, add a `CHANGELOG.md` line.
+- Known limits: the pin is **ahead** of jgraph's stable channel. On 2026-12-21 the stable channel is 33.0.2
+  (ChangeLog, 33.0.3: "Moves the stable channel to 33.0.2"; no later entry moves it) and the pin is 33.0.6, jgraph's
+  newest release that day, because drawio-desktop published no 33.0.2 and every image must carry one version (see the
+  decision below). jgraph calls the stable channel the version it serves its own users, so 33.0.6 has had less use
+  than 33.0.2; the weekly check reports the gap on every run rather than hiding it. drawio-desktop does not build
+  every jgraph/drawio release, so the pin can only move to a version both publish; a security fix in a jgraph/drawio
+  release that drawio-desktop has not built reaches the images only when drawio-desktop catches up, or by splitting
+  the versions again, which would be an owner decision (the issue's advisories list is the cue to read). The Docker image `jgraph/drawio` was not chosen as the source: it is a whole
   server, and taking its static files would pin an image digest whose contents are harder to review than one folder
   of a tagged commit.
   The draw.io project calls its Docker image "a test version" and sells a supported production edition;
@@ -931,12 +946,40 @@ back end), which left the image unable to take any later release. Every tag stil
   builds jgraph committed, the war rebuilt them from the public sources), and the two viewer bundles are deleted by the
   trim. Compared on 2026-12-21: 33.0.6's folder has the same layout plus one editor source file
   (`js/diagramly/StorageBrowser.js`), so the trim also fits the newest release.
-The pin stays at 33.0.2 because it is jgraph's stable channel (see the known limits above). Checked on 2026-12-21: the
-trimmed folder of the 33.0.2 tag, served with the editor's own CSP and loaded in the app's sandboxed iframe in headless
-Chromium, answers `init`, loads a diagram sent with `load`, exports it with the sample shape in it, and after the shape
-is deleted and Ctrl+S pressed sends a `save` without it; no request left the local origin and no CSP violation was
-logged (the same check passed on 33.0.6's folder). Not checked here: the image build itself (no Docker daemon in the
-session; CI builds it).
+The pin was first set to 33.0.2, jgraph's stable channel. Checked on 2026-12-21: the trimmed folder of the 33.0.2
+tag, served with the editor's own CSP and loaded in the app's sandboxed iframe in headless Chromium, answers `init`,
+loads a diagram sent with `load`, exports it with the sample shape in it, and after the shape is deleted and Ctrl+S
+pressed sends a `save` without it; no request left the local origin and no CSP violation was logged (the same check
+passed on 33.0.6's folder). Not checked here: the image build itself (no Docker daemon in the session; CI builds it).
+
+**Decision (2026-12-21, owner): one draw.io version on every image, 33.0.6.** The owner asked for the draw.io update
+on the other two images too, with all three on the same version. Until then the CLI and API images installed the
+draw.io desktop app 31.3.2 while the web image served the 33.0.2 editor, and the weekly check read only the web pin.
+drawio-desktop has no 33.0.2 release (its `.deb` URL answers 404); its releases near it are 32.8.8 and 33.0.6. 33.0.6
+is therefore the only version all three can share at or after the web pin, and the desktop release v33.0.6 embeds
+exactly the jgraph/drawio commit of tag v33.0.6 (`d2c1132c3aa9419de52377d4e80412d9f55578e0`, its `drawio` submodule),
+so the three images run the same editor code. What was checked on 2026-12-21:
+- the web pin: tag v33.0.6 is an annotated tag that leads to commit `d2c1132c3aa9419de52377d4e80412d9f55578e0`
+  (`git ls-remote`); its `src/main/webapp`, fetched the way the image build fetches it, gives `ARG
+  DRAWIO_SOURCE_SHA256=0b3a7729de171ea269f0a7f4f31328f35734508027c9ef0f6414bb879a2e25ff` with
+  `scripts/drawio-webapp-sha256.sh` (the same script reproduces the old 33.0.2 value from the 33.0.2 tag); the folder
+  has the 33.0.2 layout minus the jars and client id files of `WEB-INF` plus `js/diagramly/StorageBrowser.js`, and the
+  stage's trim, run on it, passes all its checks (about 68 MB left, the same as 33.0.2);
+- the desktop pin: `drawio-amd64-33.0.6.deb` has sha256
+  `16810174f9ec5d567b021b13e048e4bea95bc663d0253ff12d803ab8e2eaef82`, computed on the downloaded file and equal to
+  jgraph's `Files-SHA256-Hashes.txt` of the release; its package dependencies are the same as 31.3.2's; extracted, it
+  answers `--version` with `33.0.6` and exports a sample diagram to SVG and PNG headlessly under `xvfb-run` with
+  `--no-sandbox`, as `scripts/drawio-headless.sh` runs it (on the session's Ubuntu 24.04, not in the Debian 13 image:
+  the session could not reach the Debian package mirrors).
+Not checked here: the three image builds (the session's Docker daemon could not reach the Debian mirrors or every
+registry; CI builds them, and the CLI and API builds run `drawio --version`), and the browser check on the trimmed
+33.0.6 folder was not repeated (it passed earlier the same day, see above). What changed between 33.0.2 and 33.0.6
+(jgraph's ChangeLog): 33.0.3 moved the stable channel and stopped attaching `draw.war`; 33.0.4 deleted the Java back
+end and brought a large interface change ("Fusion 2.0", dialogs moved to new templates, sentence-case labels), with
+host checks for `embed2`, the proxy and egress; 33.0.5 fixed selection slow-downs; 33.0.6 tightened the host checks
+again ("refuse a host with an escaped port or brackets") and added a banner that offers to add draw.io to an AI
+assistant. None of the host checks reach this copy (no server, no proxy, `connect-src 'self'`); the interface change
+and the banner are what the browser check should look at on the next bump.
 
 **Impact if unresolved**
 Resolved: no network topology leaves the deployment through the editor.

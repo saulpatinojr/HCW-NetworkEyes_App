@@ -51,8 +51,12 @@ FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840e
 # bash with pipefail, see the root Dockerfile (hadolint DL4006).
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-ARG DRAWIO_VERSION=31.3.2
-ARG DRAWIO_SHA256=725453f32ef7f2f63f8b50b374857a5c312e2aaabcf221cb0600332741ae1094
+# One draw.io version on every image (REVIEW.md R-019): the same as ARG DRAWIO_WEBAPP_VERSION in
+# apps/network-assessment-web/Dockerfile, and the same two lines in the other desktop image's Dockerfile.
+# .github/workflows/380-drawio-pin-check.yml and tests/security/test_drawio_self_hosted.py fail if they differ;
+# the sha256 is the one jgraph publishes in the release's Files-SHA256-Hashes.txt.
+ARG DRAWIO_VERSION=33.0.6
+ARG DRAWIO_SHA256=16810174f9ec5d567b021b13e048e4bea95bc663d0253ff12d803ab8e2eaef82
 
 RUN apt-get -o Acquire::Retries=0 update --error-on=any && apt-get -o Acquire::Retries=0 install -y --no-install-recommends curl ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
