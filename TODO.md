@@ -22,7 +22,7 @@ recorded reason to stay.
 | [Phase 4](#phase-4--technical-debt) | Technical debt | T-401 – T-419 |
 | [Phase 5](#phase-5--feature-enhancements) | Feature enhancements + appliance migration | T-501 – T-509 |
 | [Phase 6](#phase-6--documentation-improvements) | Documentation improvements | T-601 – T-608 |
-| [Phase 7](#phase-7--version-10-follow-ups) | Version 1.0 follow-ups — open rows of the v1.0 findings register | T-701 – T-748 |
+| [Phase 7](#phase-7--version-10-follow-ups) | Version 1.0 follow-ups — open rows of the v1.0 findings register | T-701 – T-749 |
 
 ---
 
@@ -3100,3 +3100,12 @@ and API), `build-web` and `tag-images` all successful. `320` runs only on an `en
   already does in `packages/network-assessment-azure-engine/pyproject.toml`), add a packaging test that builds the wheel
   and asserts the files are in it (like `tests/packaging/test_engine_wheel.py`), and then decide whether the CLI image
   still needs `/app/network_assessment` (only `ModuleRunner`'s relative default path reads it).
+
+### T-749 — Remove the pip-audit exception for Pillow once a fixed release exists
+- **Status:** Open since 2026-12-23. Review by 2027-01-31.
+- **What it is.** [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) (medium) is a crash in Pillow's
+  `ImageMath` module. Every release up to 13.0.0, the newest, has it, so the required `pip-audit` job failed on every
+  pull request with nothing to upgrade to. Pillow arrives here through other packages and nothing in this repository
+  uses `ImageMath`; `tests/unit/test_ci_hygiene.py` fails if that changes or if a second finding is ignored.
+- **Recommended action:** when Dependabot proposes a fixed Pillow, delete `--ignore-vuln` and its comment from the
+  `pip-audit` job in `300-test-codebase.yml`, that test, and this item.
