@@ -485,6 +485,23 @@ def test_tools_installed_with_pip_in_300_are_pinned_to_an_exact_version() -> Non
                 )
 
 
+def test_pip_audit_accepts_only_the_imagemath_finding_and_the_code_does_not_use_imagemath() -> None:
+    """The one ignored CVE (TODO.md T-749) is unreachable only while nothing here uses Pillow's ImageMath."""
+    assert re.findall(r"--ignore-vuln[ =](\S+)", workflow_text()) == ["CVE-2026-137940"]
+    tracked = subprocess.run(
+        ["git", "ls-files", "*.py"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
+    ).stdout.splitlines()
+    assert tracked
+    this_file = Path(__file__).resolve()
+    users = [
+        name
+        for name in tracked
+        if (REPO_ROOT / name).resolve() != this_file
+        and "ImageMath" in (REPO_ROOT / name).read_text(encoding="utf-8")
+    ]
+    assert users == [], "ImageMath is used, so CVE-2026-137940 applies: remove the exception"
+
+
 def test_shell_in_300_quotes_the_extras_glob() -> None:
     """actionlint's shellcheck flagged `.[dev,...]` (SC2102): unquoted, the shell may treat it as a glob."""
     assert 'pip install -e ".[dev,enrichment,api,aws]"' in workflow_text()
