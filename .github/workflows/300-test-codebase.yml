@@ -538,7 +538,10 @@ jobs:
           # pydantic, already in the resolution. Same flag as the lockfile job.
           uv export --locked --no-emit-project --no-emit-workspace --no-default-groups \
             --extra api --extra enrichment --extra dev --extra aws -o /tmp/locked.txt
-          pip-audit --strict --require-hashes -r /tmp/locked.txt
+          # One accepted finding (TODO.md T-749): CVE-2026-137940 is in Pillow's ImageMath module and every
+          # Pillow release has it, 13.0.0 (the newest) included. Nothing here uses ImageMath, which
+          # tests/unit/test_ci_hygiene.py checks. Review by 2027-01-31; remove once a fixed Pillow is locked.
+          pip-audit --strict --require-hashes --ignore-vuln CVE-2026-137940 -r /tmp/locked.txt
 
   # ------------------------------------------------------------------
   # 8. Dockerfile lint — hadolint (TODO.md T-736, ticket #252)
