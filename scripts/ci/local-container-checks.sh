@@ -7,12 +7,13 @@
 # Usage:   bash scripts/ci/local-container-checks.sh <check>...
 #   hadolint       lint every tracked Dockerfile with .hadolint.yaml (the CI job "Dockerfile Lint (hadolint)")
 #   actionlint     lint every workflow in .github/workflows (the CI job "Workflow Lint (actionlint)")
+#   terraform      format, validate and test the Azure deployment (the CI job "Terraform (fmt, validate, test)")
 #   trivy-config   Trivy configuration scan: Dockerfiles, docker-compose.yml (misconfigurations)
 #   trivy-fs       Trivy filesystem scan: locked dependencies (uv.lock, package-lock.json) and secrets
 #   trivy-image <image>   Trivy scan of an image that is already in the local image store, for example one you
 #                         built with `docker build -t network-assessment:test .`; it is exported to a tar file and scanned from
 #                         there, so no Docker socket is ever mounted into a container
-#   all            hadolint, actionlint, trivy-config and trivy-fs
+#   all            hadolint, actionlint, terraform, trivy-config and trivy-fs
 #
 # Settings (environment variables):
 #   TRIVY_SEVERITY   severities Trivy reports (default HIGH,CRITICAL)
@@ -41,6 +42,8 @@ set -euo pipefail
 HADOLINT_IMAGE="ghcr.io/hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d"
 # actionlint 1.7.12 (released 2026-03-30) https://github.com/rhysd/actionlint/releases
 ACTIONLINT_IMAGE="rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667"
+# Terraform 1.17.3 https://github.com/hashicorp/terraform/releases
+TERRAFORM_IMAGE="hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f"
 # Trivy 0.76.1 (released 2026-10-21) https://github.com/aquasecurity/trivy/releases. Never use a tag alone and never
 # `latest`: on 2026-03-19 and 2026-03-22 malicious Trivy images were published under moving tags
 # (GHSA-69fq-xp46-6x23); a digest cannot be moved. 0.72.0 or later is required for the plugin path-traversal fix.
@@ -102,6 +105,16 @@ run_actionlint() {
   record "actionlint" "$code"
 }
 
+# The checks run on a copy inside the container (a tmpfs), so nothing is written to the repository and the local
+# terraform.tfvars and state are never read. Network access is needed once, to download the providers named in the lock file.
+run_terraform() {
+  say "== terraform fmt, validate and test"
+  local code=0
+  docker run "${HARDEN[@]}" --tmpfs /tmp:exec,size=2g -e HOME=/tmp -v "$REPO:/repo:ro" --entrypoint sh "$TERRAFORM_IMAGE" \
+    /repo/scripts/ci/check_terraform.sh /repo || code=$?
+  record "terraform" "$code"
+}
+
 # Trivy keeps its database in a named volume so repeated runs are quick; /tmp is a throwaway tmpfs.
 trivy() {
   docker run "${HARDEN[@]}" --tmpfs /tmp -v "$TRIVY_CACHE_VOLUME:/root/.cache" "$@"
@@ -146,15 +159,16 @@ run_trivy_image() {
   record "trivy image $image" "$code"
 }
 
-[ "$#" -gt 0 ] || fail "name a check: hadolint, actionlint, trivy-config, trivy-fs, trivy-image <image>, or all"
+[ "$#" -gt 0 ] || fail "name a check: hadolint, actionlint, terraform, trivy-config, trivy-fs, trivy-image <image>, or all"
 while [ "$#" -gt 0 ]; do
   case "$1" in
     hadolint) run_hadolint ;;
     actionlint) run_actionlint ;;
+    terraform) run_terraform ;;
     trivy-config) run_trivy_config ;;
     trivy-fs) run_trivy_fs ;;
     trivy-image) shift; run_trivy_image "${1:-}" ;;
-    all) run_hadolint; run_actionlint; run_trivy_config; run_trivy_fs ;;
+    all) run_hadolint; run_actionlint; run_terraform; run_trivy_config; run_trivy_fs ;;
     *) fail "unknown check '$1'" ;;
   esac
   shift
