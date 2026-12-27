@@ -231,7 +231,7 @@ export function SpHelpModal() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-lg bg-teal-500 px-4 py-2 text-sm font-bold text-navy-800 hover:bg-[#00c9a2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                className="min-h-11 rounded-full bg-primary px-5 py-2 text-sm font-bold text-on-primary hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
               >
                 Got it
               </button>
@@ -269,7 +269,7 @@ function Step({
   return (
     <div>
       <div className="mb-2 flex items-center gap-2">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-500 text-xs font-bold text-navy-800">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-on-primary">
           {number}
         </span>
         <h3 className="font-semibold text-gray-900 dark:text-navy-50">{title}</h3>
@@ -302,7 +302,7 @@ function FieldRow({
 
 function Code({ children }: { children: React.ReactNode }) {
   return (
-    <code className="rounded bg-gray-100 dark:bg-navy-800 px-1 py-0.5 font-mono text-[11px] text-gray-700 dark:text-navy-200">
+    <code className="rounded bg-gray-100 dark:bg-navy-800 px-1 py-0.5 font-mono text-xs text-gray-700 dark:text-navy-200">
       {children}
     </code>
   );
@@ -310,7 +310,7 @@ function Code({ children }: { children: React.ReactNode }) {
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="rounded border border-gray-300 dark:border-navy-600 bg-gray-100 dark:bg-navy-800 px-1.5 py-0.5 font-sans text-[11px] text-gray-700 dark:text-navy-200">
+    <kbd className="rounded border border-gray-300 dark:border-navy-600 bg-gray-100 dark:bg-navy-800 px-1.5 py-0.5 font-sans text-xs text-gray-700 dark:text-navy-200">
       {children}
     </kbd>
   );

@@ -68,28 +68,28 @@ export default async function ExecutivePage({ params }: PageProps) {
     <div className="space-y-5">
       {/* ── Header ── */}
       <div>
-        <h2 className="label-caps text-navy-500">Executive Risk Assessment</h2>
-        <h1 className="mt-0.5 text-xl font-black text-navy-800 dark:text-navy-100">{engagement.clientOrg}</h1>
+        <h1 className="text-2xl font-black text-navy-800 dark:text-navy-100">Executive Risk Assessment</h1>
+        <p className="mt-1 text-sm text-navy-400">{engagement.clientOrg}</p>
       </div>
 
       {/* ── Key Metrics ── */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="glass rounded-xl p-4 text-center">
+        <div className="glass p-4 text-center">
           <p className={`text-4xl font-black ${riskInfo.textClass}`}>{riskScore}</p>
           <p className="mt-1 text-xs font-semibold text-navy-400">Risk Score</p>
           <p className={`mt-1 text-xs font-bold ${riskInfo.textClass}`}>{riskInfo.label}</p>
         </div>
-        <div className="glass rounded-xl p-4 text-center">
+        <div className="glass p-4 text-center">
           <p className="text-4xl font-black text-red-600 dark:text-red-400">{bySev["CRITICAL"]?.length ?? 0}</p>
           <p className="mt-1 text-xs font-semibold text-navy-400">Critical Findings</p>
           <p className="mt-1 text-xs text-navy-500">Immediate attention</p>
         </div>
-        <div className="glass rounded-xl p-4 text-center">
+        <div className="glass p-4 text-center">
           <p className="text-4xl font-black text-navy-800 dark:text-navy-100">{actionableCount}</p>
           <p className="mt-1 text-xs font-semibold text-navy-400">Total Findings</p>
           <p className="mt-1 text-xs text-navy-500">{findings.length} including info</p>
         </div>
-        <div className="glass rounded-xl p-4 text-center">
+        <div className="glass p-4 text-center">
           <p className="text-4xl font-black text-teal-700 dark:text-teal-400">{avgMaturity}/10</p>
           <p className="mt-1 text-xs font-semibold text-navy-400">Avg Maturity</p>
           <p className="mt-1 text-xs text-navy-500">Across 5 dimensions</p>
@@ -97,7 +97,7 @@ export default async function ExecutivePage({ params }: PageProps) {
       </div>
 
       {/* ── Risk Narrative ── */}
-      <div className="glass rounded-xl p-6">
+      <div className="glass p-6">
         <h2 className="mb-3 text-base font-bold text-navy-800 dark:text-navy-100">Assessment Summary</h2>
         <div className="space-y-3 text-sm leading-relaxed text-navy-400 dark:text-navy-300">
           <p>
@@ -136,7 +136,7 @@ export default async function ExecutivePage({ params }: PageProps) {
       </div>
 
       {/* ── Severity Breakdown ── */}
-      <div className="glass rounded-xl p-6">
+      <div className="glass p-6">
         <h2 className="mb-4 text-base font-bold text-navy-800 dark:text-navy-100">Finding Summary by Severity</h2>
         <div className="space-y-3">
           {SEV_ORDER.filter((s) => s !== "INFORMATIONAL").map((sev) => {
@@ -160,7 +160,7 @@ export default async function ExecutivePage({ params }: PageProps) {
 
       {/* ── Top Risks ── */}
       {topRisks.length > 0 && (
-        <div className="glass rounded-xl p-6">
+        <div className="glass p-6">
           <h2 className="mb-4 text-base font-bold text-navy-800 dark:text-navy-100">Top Risks Requiring Attention</h2>
           <div className="space-y-3">
             {topRisks.map((f, i) => {
@@ -188,7 +188,7 @@ export default async function ExecutivePage({ params }: PageProps) {
       )}
 
       {/* ── Maturity Summary ── */}
-      <div className="glass rounded-xl p-6">
+      <div className="glass p-6">
         <h2 className="mb-4 text-base font-bold text-navy-800 dark:text-navy-100">Security Maturity Summary</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
           {dims.map((d) => {
@@ -211,7 +211,7 @@ export default async function ExecutivePage({ params }: PageProps) {
       </div>
 
       {/* ── Recommended Next Steps ── */}
-      <div className="glass rounded-xl p-6">
+      <div className="glass p-6">
         <h2 className="mb-4 text-base font-bold text-navy-800 dark:text-navy-100">Recommended Next Steps</h2>
         <ol className="space-y-3">
           {(bySev["CRITICAL"]?.length ?? 0) > 0 && (

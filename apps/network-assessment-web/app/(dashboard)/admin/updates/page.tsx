@@ -6,9 +6,9 @@ import { getApplianceCloud } from "@/lib/ai-engine";
 import { getImageUpdateState, type UpdateVerdict } from "@/lib/image-update";
 
 const VERDICT_COPY: Record<UpdateVerdict, { label: string; styles: string }> = {
-  "up-to-date": { label: "Up to date", styles: "border-teal-300 bg-teal-50 text-teal-700" },
-  "update-available": { label: "Update available", styles: "border-amber-300 bg-amber-50 text-amber-800" },
-  unknown: { label: "Unknown", styles: "border-navy-200 bg-navy-50 text-navy-700" },
+  "up-to-date": { label: "Up to date", styles: "border-teal-300 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-900/30 dark:text-teal-300" },
+  "update-available": { label: "Update available", styles: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-300" },
+  unknown: { label: "Unknown", styles: "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-700 dark:bg-navy-800/50 dark:text-navy-300" },
 };
 
 function VerdictPill({ verdict }: { verdict: UpdateVerdict }) {
@@ -42,7 +42,7 @@ export default async function UpdatesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-white/70 bg-white/80 p-6 shadow-sm backdrop-blur dark:border-navy-700 dark:bg-navy-900/70">
+      <div className="glass p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <Link
@@ -63,7 +63,7 @@ export default async function UpdatesPage() {
               <button
                 type="submit"
                 disabled={!isAdmin || !state.enabled}
-                className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:bg-navy-200 disabled:text-navy-500 dark:bg-teal-500 dark:text-navy-950 dark:hover:bg-teal-400 dark:disabled:bg-navy-700 dark:disabled:text-navy-400"
+                className="min-h-11 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-on-primary transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-navy-200 disabled:text-navy-500 dark:bg-teal-500 dark:text-navy-950 dark:hover:bg-teal-400 dark:disabled:bg-navy-700 dark:disabled:text-navy-400"
               >
                 Check now
               </button>
@@ -78,7 +78,7 @@ export default async function UpdatesPage() {
       </div>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <article className="rounded-2xl border border-white/70 bg-white p-6 shadow-sm dark:border-navy-700 dark:bg-navy-900">
+        <article className="glass p-6">
           <h2 className="text-xl font-bold text-navy-900 dark:text-white">Running</h2>
           <p className="mt-1 text-sm text-navy-500 dark:text-navy-300">
             Identity baked into the image at build time and the reference this deployment runs.
@@ -91,7 +91,7 @@ export default async function UpdatesPage() {
           </dl>
         </article>
 
-        <article className="rounded-2xl border border-white/70 bg-white p-6 shadow-sm dark:border-navy-700 dark:bg-navy-900">
+        <article className="glass p-6">
           <h2 className="text-xl font-bold text-navy-900 dark:text-white">Newest published</h2>
           <p className="mt-1 text-sm text-navy-500 dark:text-navy-300">
             Resolved from the registry&apos;s floating tag with the deployment&apos;s pull credential.
@@ -111,14 +111,14 @@ export default async function UpdatesPage() {
             />
           </dl>
           {state.error && (
-            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
               {state.error}
             </div>
           )}
         </article>
       </section>
 
-      <section className="rounded-2xl border border-white/70 bg-white p-6 shadow-sm dark:border-navy-700 dark:bg-navy-900">
+      <section className="glass p-6">
         <p className="text-sm text-navy-600 dark:text-navy-200">
           A newer image set is published to the registry shown above. Deploy it with your own deployment
           process, pulling by digest and verifying the cosign signature.

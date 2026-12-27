@@ -1,22 +1,12 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import { connection } from "next/server";
 import "./globals.css";
-
-// Aeonik brand typeface. Only the Regular weight is licensed/available;
-// heavier weights render via browser synthetic bolding.
-const aeonik = localFont({
-  src: "./fonts/Aeonik-Regular.ttf",
-  weight: "400",
-  variable: "--font-sans",
-  display: "swap",
-  fallback: ["ui-sans-serif", "system-ui", "-apple-system", "sans-serif"],
-});
 
 export const metadata: Metadata = {
   title: "NetworkEyes",
   description:
     "NetworkEyes: multi-user cloud network assessment, analysis, and delivery",
+  icons: { icon: "/logo.svg" },
 };
 
 export default async function RootLayout({
@@ -28,7 +18,7 @@ export default async function RootLayout({
   await connection();
 
   return (
-    <html lang="en" className={aeonik.variable}>
+    <html lang="en" data-app="networkeyes">
       <head>
         <meta name="color-scheme" content="light dark" />
       </head>

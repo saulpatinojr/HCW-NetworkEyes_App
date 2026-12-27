@@ -10,18 +10,18 @@ export default function GlobalError({
   return (
     <html lang="en">
       {/* Deliberate single dark brand look — globals.css does not load here, so
-          colors are the app palette inlined (navy-900 ground, navy-100 text). */}
-      <body style={{ fontFamily: "system-ui, sans-serif", display: "grid", placeItems: "center", minHeight: "100vh", margin: 0, background: "#011a26", color: "#d3e5ec" }}>
+          colors are the app palette inlined (theme.css, dark). */}
+      <body style={{ fontFamily: "system-ui, sans-serif", display: "grid", placeItems: "center", minHeight: "100vh", margin: 0, background: "#121315", color: "#f4f6f9" }}>
         <div style={{ textAlign: "center", maxWidth: 420, padding: 24 }}>
-          <h1 style={{ fontSize: 18, fontWeight: 800 }}>This page couldn&apos;t load</h1>
-          <p style={{ fontSize: 13, color: "#9fc2d2" }}>
+          <h1 style={{ fontSize: 24, fontWeight: 600 }}>This page couldn&apos;t load</h1>
+          <p style={{ fontSize: 14, color: "#bbbdc4" }}>
             A server error occurred and has been logged.
             {error.digest ? ` Error reference: ${error.digest}` : ""}
           </p>
           {/* A link to this same address, not a button: this page can be served without a CSP nonce, so no script runs. */}
           <a
             href=""
-            style={{ display: "inline-block", textDecoration: "none", marginTop: 16, padding: "8px 16px", borderRadius: 8, border: 0, background: "#00e9bb", color: "#012638", fontWeight: 700, cursor: "pointer" }}
+            style={{ display: "inline-block", textDecoration: "none", marginTop: 16, padding: "12px 24px", borderRadius: 24, border: 0, background: "#96d4d8", color: "#002d30", fontWeight: 600, cursor: "pointer" }}
           >
             Reload
           </a>

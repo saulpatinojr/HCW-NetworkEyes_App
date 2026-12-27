@@ -97,7 +97,7 @@ export function GenerateDeliverableForm({ engagementId }: { engagementId: string
 
         {/* Assessment type */}
         <div>
-          <h3 className="label-caps mb-2 text-navy-500">Assessment Type</h3>
+          <h3 className="part-title mb-2">Assessment Type</h3>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {ASSESSMENT_TYPES.map((opt, i) => (
               <label key={opt.value} className={`${CARD_BASE} ${CARD_CHECKED}`}>
@@ -125,7 +125,7 @@ export function GenerateDeliverableForm({ engagementId }: { engagementId: string
 
         {/* Logo */}
         <div>
-          <h3 className="label-caps mb-1 text-navy-500">Logo (optional)</h3>
+          <h3 className="part-title mb-1">Logo (optional)</h3>
           <p className="mb-2 text-xs text-navy-600">
             PNG or SVG — personalizes the report header. Leave blank to use the default logo.
           </p>
@@ -146,7 +146,6 @@ export function GenerateDeliverableForm({ engagementId }: { engagementId: string
         <div className="flex justify-end">
           <SubmitButton
             loadingText="Generating (this may take ~30s)…"
-            className="bg-teal-700 hover:bg-teal-600 focus:ring-teal-500"
           >
             Generate assessment
           </SubmitButton>
@@ -179,7 +178,7 @@ export function GenerateDeliverableForm({ engagementId }: { engagementId: string
             </div>
             <SubmitButton
               loadingText="Generating all…"
-              className="shrink-0 bg-navy-700 hover:bg-navy-600 focus:ring-navy-500"
+              className="shrink-0 !bg-soft !text-on-soft"
             >
               Generate all
             </SubmitButton>

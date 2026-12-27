@@ -26,21 +26,21 @@ export default async function EngagementLayout({ children, params }: LayoutProps
   if (!isMember) notFound();
 
   return (
-    <div className="flex min-h-[calc(100vh-5rem)] flex-col">
+    <div className="flex flex-col">
       {/* ── Engagement header ── */}
-      <div className="glass mb-5 flex items-start justify-between gap-4 rounded-xl p-5">
-        <div className="min-w-0">
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-1 text-xs font-medium text-navy-400 hover:text-teal-600 dark:text-navy-400 dark:hover:text-teal-400 transition-colors"
+            className="inline-flex items-center gap-1 text-sm font-medium text-navy-400 hover:text-teal-600 dark:text-navy-400 dark:hover:text-teal-400 transition-colors"
           >
             <svg aria-hidden="true" focusable="false" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
             All engagements
           </Link>
-          <div className="mt-2 flex items-center gap-3">
-            <h1 className="text-2xl font-black tracking-tight text-navy-800 dark:text-navy-50">
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-semibold text-navy-800 dark:text-navy-50">
               {engagement.name}
             </h1>
             <StatusBadge value={engagement.status} variant="status" />
@@ -57,9 +57,9 @@ export default async function EngagementLayout({ children, params }: LayoutProps
       </div>
 
       {/* ── Sidebar + content ── */}
-      <div className="flex flex-1 items-start gap-4">
+      <div className="flex flex-1 flex-col gap-6 lg:flex-row lg:items-start">
         <EngagementSidebar engagementId={id} />
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="w-full min-w-0 flex-1">{children}</main>
       </div>
     </div>
   );

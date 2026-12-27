@@ -104,7 +104,7 @@ export function AiAnalysisForm({ engagementId }: { engagementId: string }) {
         <div className="space-y-4">
           {ANALYSIS_OPTIONS.map((group) => (
             <fieldset key={group.group}>
-              <legend className="label-caps mb-2 block text-navy-500">{group.group}</legend>
+              <legend className="part-title mb-2 block">{group.group}</legend>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {group.items.map((opt, i) => (
                   <label key={opt.value} className={`${CARD_BASE} ${CARD_CHECKED}`}>
@@ -134,7 +134,6 @@ export function AiAnalysisForm({ engagementId }: { engagementId: string }) {
         <div className="flex items-center justify-end gap-3">
           <SubmitButton
             loadingText="Analyzing…"
-            className="bg-teal-700 hover:bg-teal-600 focus:ring-teal-500"
           >
             Run AI analysis
           </SubmitButton>
@@ -168,7 +167,7 @@ export function AiAnalysisForm({ engagementId }: { engagementId: string }) {
             </div>
             <SubmitButton
               loadingText="Running all…"
-              className="shrink-0 bg-navy-700 hover:bg-navy-600 focus:ring-navy-500"
+              className="shrink-0 !bg-soft !text-on-soft"
             >
               Run all analysis
             </SubmitButton>

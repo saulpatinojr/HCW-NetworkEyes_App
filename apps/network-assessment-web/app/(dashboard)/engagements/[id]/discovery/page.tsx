@@ -61,8 +61,7 @@ export default async function DiscoveryLandingPage({ params }: PageProps) {
     <div className="space-y-5">
       {/* ── Header ── */}
       <div>
-        <h2 className="label-caps text-navy-500">Discovery &amp; Ingestion</h2>
-        <h1 className="mt-0.5 text-xl font-black text-navy-800 dark:text-navy-100">
+        <h1 className="text-2xl font-black text-navy-800 dark:text-navy-100">
           Data Ingestion Hub
         </h1>
         <p className="mt-1 text-xs text-navy-400">
@@ -95,9 +94,9 @@ export default async function DiscoveryLandingPage({ params }: PageProps) {
       </div>
 
       {/* ── Credentials ── */}
-      <div className="glass rounded-xl p-5">
+      <div className="glass p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="label-caps text-navy-500">Cloud Credentials</h2>
+          <h2 className="part-title">Cloud Credentials</h2>
           <Link href={`/engagements/${id}/connections`} className="text-xs font-semibold text-teal-600 hover:underline dark:text-teal-400">
             Manage →
           </Link>
@@ -127,9 +126,9 @@ export default async function DiscoveryLandingPage({ params }: PageProps) {
       </div>
 
       {/* ── Recent discovery jobs ── */}
-      <div className="glass rounded-xl p-5">
+      <div className="glass p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="label-caps text-navy-500">Recent Discovery Jobs</h2>
+          <h2 className="part-title">Recent Discovery Jobs</h2>
           <Link href={`/engagements/${id}/connections`} className="text-xs font-semibold text-teal-600 hover:underline dark:text-teal-400">
             Run discovery →
           </Link>
@@ -158,7 +157,7 @@ export default async function DiscoveryLandingPage({ params }: PageProps) {
 
       {/* ── Quick links ── */}
       <div>
-        <h2 className="label-caps mb-3 text-navy-500">Ingestion Pages</h2>
+        <h2 className="part-title mb-3">Ingestion Pages</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {LINKS.map((item) => (
             <Link

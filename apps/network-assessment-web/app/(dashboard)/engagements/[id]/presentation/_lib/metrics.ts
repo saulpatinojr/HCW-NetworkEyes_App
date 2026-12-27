@@ -77,10 +77,10 @@ export function computeRiskScore(findings: Finding[]): number {
 }
 
 export function getRiskLabel(score: number): { label: string; color: string; textClass: string } {
-  if (score >= 80) return { label: "Low Risk",      color: "#22c55e", textClass: "text-green-500" };
-  if (score >= 60) return { label: "Moderate Risk", color: "#f59e0b", textClass: "text-amber-500" };
-  if (score >= 40) return { label: "Elevated Risk", color: "#f97316", textClass: "text-orange-500" };
-  return             { label: "Critical Risk", color: "#ef4444", textClass: "text-red-500" };
+  if (score >= 80) return { label: "Low Risk",      color: "#4d8a40", textClass: "text-green-500" };
+  if (score >= 60) return { label: "Moderate Risk", color: "#d79a1e", textClass: "text-amber-500" };
+  if (score >= 40) return { label: "Elevated Risk", color: "#d9807a", textClass: "text-orange-500" };
+  return             { label: "Critical Risk", color: "#ba1a1a", textClass: "text-red-500" };
 }
 
 // ── Topology Stats ────────────────────────────────────────────────────────────
@@ -324,9 +324,9 @@ export const SEV_ORDER = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFORMATIONAL"] 
 export type Sev = (typeof SEV_ORDER)[number];
 
 export const SEV_COLORS: Record<Sev, { bar: string; text: string; bg: string; badge: string; hex: string }> = {
-  CRITICAL:      { bar: "bg-red-500",    text: "text-red-600 dark:text-red-400",       bg: "border-red-200 bg-red-50/60 dark:border-red-800/40 dark:bg-red-900/10",          badge: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",    hex: "#ef4444" },
-  HIGH:          { bar: "bg-orange-500", text: "text-orange-600 dark:text-orange-400", bg: "border-orange-200 bg-orange-50/60 dark:border-orange-800/40 dark:bg-orange-900/10", badge: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400", hex: "#f97316" },
-  MEDIUM:        { bar: "bg-amber-400",  text: "text-amber-600 dark:text-amber-400",   bg: "border-amber-200 bg-amber-50/60 dark:border-amber-800/40 dark:bg-amber-900/10",   badge: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",   hex: "#f59e0b" },
-  LOW:           { bar: "bg-blue-400",   text: "text-blue-600 dark:text-blue-400",     bg: "border-blue-200 bg-blue-50/60 dark:border-blue-800/40 dark:bg-blue-900/10",       badge: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",     hex: "#60a5fa" },
-  INFORMATIONAL: { bar: "bg-navy-300",   text: "text-navy-500 dark:text-navy-300",     bg: "border-navy-100 bg-navy-50/60 dark:border-navy-700/40 dark:bg-navy-800/20",       badge: "bg-navy-100 text-navy-500 dark:bg-navy-700/40 dark:text-navy-300",     hex: "#64748b" },
+  CRITICAL:      { bar: "bg-red-500",    text: "text-red-600 dark:text-red-400",       bg: "border-red-200 bg-red-50/60 dark:border-red-800/40 dark:bg-red-900/10",          badge: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",    hex: "#ba1a1a" },
+  HIGH:          { bar: "bg-orange-500", text: "text-orange-600 dark:text-orange-400", bg: "border-orange-200 bg-orange-50/60 dark:border-orange-800/40 dark:bg-orange-900/10", badge: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400", hex: "#d9807a" },
+  MEDIUM:        { bar: "bg-amber-400",  text: "text-amber-600 dark:text-amber-400",   bg: "border-amber-200 bg-amber-50/60 dark:border-amber-800/40 dark:bg-amber-900/10",   badge: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",   hex: "#d79a1e" },
+  LOW:           { bar: "bg-blue-400",   text: "text-blue-600 dark:text-blue-400",     bg: "border-blue-200 bg-blue-50/60 dark:border-blue-800/40 dark:bg-blue-900/10",       badge: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",     hex: "#6b79ad" },
+  INFORMATIONAL: { bar: "bg-navy-300",   text: "text-navy-500 dark:text-navy-300",     bg: "border-navy-100 bg-navy-50/60 dark:border-navy-700/40 dark:bg-navy-800/20",       badge: "bg-navy-100 text-navy-500 dark:bg-navy-700/40 dark:text-navy-300",     hex: "#8b8e98" },
 };

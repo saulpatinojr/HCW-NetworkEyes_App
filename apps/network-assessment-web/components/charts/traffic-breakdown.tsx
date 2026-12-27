@@ -19,7 +19,6 @@ import {
   TRAFFIC_DIRECTION_LABELS,
   CHART_GRID,
   CHART_TEXT,
-  PALETTE_NAVY,
 } from "./chart-theme";
 
 export interface TrafficBreakdownDatum {
@@ -51,17 +50,18 @@ export function TrafficBreakdown({
         <CartesianGrid stroke={CHART_GRID} strokeDasharray="3 3" vertical={false} />
         <XAxis
           dataKey="direction"
-          tick={{ fill: CHART_TEXT, fontSize: 11 }}
+          tick={{ fill: CHART_TEXT, fontSize: 13 }}
           axisLine={{ stroke: CHART_GRID }}
           tickLine={false}
         />
-        <YAxis tick={{ fill: CHART_TEXT, fontSize: 11 }} axisLine={false} tickLine={false} width={40} allowDecimals={false} />
+        <YAxis tick={{ fill: CHART_TEXT, fontSize: 13 }} axisLine={false} tickLine={false} width={40} allowDecimals={false} />
         <Tooltip
-          contentStyle={{ background: PALETTE_NAVY, border: `1px solid ${CHART_GRID}`, borderRadius: 8, fontSize: 12 }}
-          labelStyle={{ color: "#fff" }}
-          cursor={{ fill: "rgba(0,233,187,0.06)" }}
+          contentStyle={{ background: "var(--card)", color: "var(--ink)", border: `1px solid ${CHART_GRID}`, borderRadius: 12, fontSize: 14 }}
+          labelStyle={{ color: "var(--ink)" }}
+          itemStyle={{ color: "var(--ink)" }}
+          cursor={{ fill: "var(--low)" }}
         />
-        <Legend wrapperStyle={{ fontSize: 11 }} />
+        <Legend wrapperStyle={{ fontSize: 13 }} />
         {presentSeverities.map((sev, i) => (
           <Bar
             key={sev}

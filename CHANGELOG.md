@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The web pages have the new HCW app look.** NetworkEyes' own aqua, the Raincloud logo, the Figtree font and a bar of places
+  at the side, which stands along the foot of a phone. One engagement's parts stand in a list beside the page, and in a row
+  above it on a phone, where they used to take half the screen. The colors come from
+  `apps/network-assessment-web/app/theme.css`, the design file that every HCW app shares. What the pages do is unchanged. The
+  presentation pages now name themselves in their heading, with the organization under it.
+- **The web pages no longer use the Aeonik font** (`REVIEW.md` R-020). Figtree is under the SIL Open Font License. The PDF
+  and slide reports still use Aeonik and the earlier logo.
+
 ## [0.9.2] - 2026-12-27
 
 **The release to tag as `v0.9.2`.** The first real Azure deployment and clean-up found problems; they are fixed here. Use this

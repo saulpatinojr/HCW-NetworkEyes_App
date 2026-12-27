@@ -395,7 +395,7 @@ export default async function InventoryPage({ params }: PageProps) {
       {/* ── Header bar ── */}
       <div className="glass flex items-center justify-between p-4">
         <div>
-          <h2 className="label-caps text-navy-400 dark:text-navy-300">Network Inventory</h2>
+          <h2 className="part-title">Network Inventory</h2>
           <p className="mt-0.5 text-xs text-navy-400 dark:text-navy-400">
             {subs.length} subscription{subs.length !== 1 ? "s" : ""} · Tenant {topology.tenant_id.slice(0, 8)}…
             {jobDate && <span className="ml-2">· Discovered {new Date(jobDate).toLocaleString()}</span>}
@@ -461,7 +461,7 @@ export default async function InventoryPage({ params }: PageProps) {
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-400">Blocked</span>
                     {s.block_reason && (
-                      <span className="max-w-[16rem] text-left text-[10px] text-red-600 dark:text-red-400">{summarizeErrorText(s.block_reason)}</span>
+                      <span className="max-w-[16rem] text-left text-xs text-red-600 dark:text-red-400">{summarizeErrorText(s.block_reason)}</span>
                     )}
                   </div>
                 ) : (
@@ -1047,7 +1047,7 @@ function InvCard({
   return (
     <div className="glass p-5">
       <div className="mb-4 flex items-center gap-3">
-        <h3 className="label-caps text-navy-400 dark:text-navy-300">{title}</h3>
+        <h3 className="part-title">{title}</h3>
         <span className="pill-teal">{count}</span>
         {badge && (
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeVariant === "warn" ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" : "bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300"}`}>

@@ -55,8 +55,7 @@ export default async function FinOpsPage({ params }: PageProps) {
     <div className="space-y-5">
       {/* ── Header ── */}
       <div>
-        <h2 className="label-caps text-navy-500">FinOps</h2>
-        <h1 className="mt-0.5 text-xl font-black text-navy-800 dark:text-navy-100">
+        <h1 className="text-2xl font-black text-navy-800 dark:text-navy-100">
           Network Cost Visibility
         </h1>
         <p className="mt-1 text-xs text-navy-400">
@@ -70,9 +69,9 @@ export default async function FinOpsPage({ params }: PageProps) {
       </div>
 
       {/* ── 1. Measured egress spend (MTD actuals) ── */}
-      <div className="glass rounded-xl p-5">
+      <div className="glass p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="label-caps text-navy-500">Measured Egress Spend — Month to Date</h2>
+          <h2 className="part-title">Measured Egress Spend — Month to Date</h2>
           {measuredRows.length > 0 && (
             <span className="text-sm font-black text-navy-800 dark:text-navy-100">
               {formatUsd(egressTotal)} <span className="font-medium text-navy-400">total MTD</span>
@@ -102,7 +101,7 @@ export default async function FinOpsPage({ params }: PageProps) {
                         {r.subscriptionName ?? r.subscriptionId}
                       </span>
                       {r.subscriptionName && (
-                        <span className="ml-2 font-mono text-[10px] text-navy-500">
+                        <span className="ml-2 font-mono text-xs text-navy-500">
                           {r.subscriptionId.slice(0, 8)}
                         </span>
                       )}
@@ -120,7 +119,7 @@ export default async function FinOpsPage({ params }: PageProps) {
                 ))}
               </tbody>
             </table>
-            <p className="mt-3 text-[10px] text-navy-500">
+            <p className="mt-3 text-xs text-navy-500">
               Source: Azure Cost Management Query API, ActualCost, meter categories Bandwidth +
               Virtual Network, subscription scope, month to date at collection time.
             </p>
@@ -129,9 +128,9 @@ export default async function FinOpsPage({ params }: PageProps) {
       </div>
 
       {/* ── 2. Chargeable network inventory ── */}
-      <div className="glass rounded-xl p-5">
+      <div className="glass p-5">
         <div className="mb-1 flex items-center justify-between">
-          <h2 className="label-caps text-navy-500">Chargeable Network Inventory</h2>
+          <h2 className="part-title">Chargeable Network Inventory</h2>
           {groups.length > 0 && (
             <span className="text-sm font-black text-navy-800 dark:text-navy-100">
               {formatUsd(inventoryTotal)}{" "}
@@ -161,12 +160,12 @@ export default async function FinOpsPage({ params }: PageProps) {
                   <h3 className="text-xs font-bold text-navy-800 dark:text-navy-100">
                     {group.kind}
                   </h3>
-                  <span className="pill-teal text-[10px]">{group.rows.length}</span>
-                  <span className="text-[10px] text-navy-500">
+                  <span className="pill-teal text-xs">{group.rows.length}</span>
+                  <span className="text-xs text-navy-500">
                     {formatUsd(group.estMonthlyUsd)}/mo est.
                   </span>
                   {group.flaggedCount > 0 && (
-                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-500">
+                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-500">
                       {group.flaggedCount} flagged
                     </span>
                   )}
@@ -229,8 +228,8 @@ export default async function FinOpsPage({ params }: PageProps) {
       </div>
 
       {/* ── 3. Waste findings ── */}
-      <div className="glass rounded-xl p-5">
-        <h2 className="label-caps mb-4 text-navy-500">Waste Findings ({costFindings.length})</h2>
+      <div className="glass p-5">
+        <h2 className="part-title mb-4">Waste Findings ({costFindings.length})</h2>
         {costFindings.length === 0 ? (
           <p className="py-6 text-center text-xs text-navy-500">
             No AZ-COST findings recorded for this engagement.{" "}
@@ -285,7 +284,7 @@ export default async function FinOpsPage({ params }: PageProps) {
       </div>
 
       {/* ── Estimate footnote ── */}
-      <p className="text-[11px] text-navy-400 dark:text-navy-300">
+      <p className="text-xs text-navy-400 dark:text-navy-300">
         † Estimated from static East-US pay-as-you-go list rates. Confirm against the
         client&apos;s negotiated rates and actual usage before presenting.
       </p>

@@ -51,7 +51,7 @@ export function DeleteEngagementButton({
           type="button"
           onClick={openModal}
           disabled={isPending}
-          className="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-500 hover:bg-red-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-1"
+          className="rounded-full border border-red-200 px-3 py-1 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/30 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-1"
         >
           {isPending ? "Deleting…" : "Delete"}
         </button>
@@ -60,7 +60,7 @@ export function DeleteEngagementButton({
           type="button"
           onClick={openModal}
           disabled={isPending}
-          className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-1"
+          className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-red-200 px-4 py-1.5 text-sm font-semibold text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/30 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-1"
         >
           {isPending ? "Deleting…" : "Delete engagement"}
         </button>
@@ -70,7 +70,7 @@ export function DeleteEngagementButton({
         <dialog
           ref={dialogRef}
           onClose={closeModal}
-          className="rounded-xl border border-navy-100 bg-white p-6 text-navy-800 shadow-2xl backdrop:bg-black/50 w-full max-w-md focus-visible:outline-none dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
+          className="m-auto rounded-3xl border border-navy-100 bg-white p-6 text-navy-800 shadow-2xl backdrop:bg-black/50 w-full max-w-md focus-visible:outline-none dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100"
         >
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-navy-800 dark:text-navy-50">Delete Engagement?</h2>
@@ -81,7 +81,7 @@ export function DeleteEngagementButton({
               <button
                 type="button"
                 onClick={closeModal}
-                className="rounded-lg border border-navy-100 bg-navy-50 px-4 py-2 text-xs font-medium text-navy-500 hover:bg-navy-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:border-navy-700 dark:bg-navy-800/40 dark:text-navy-300 dark:hover:bg-navy-800"
+                className="rounded-full border border-navy-100 bg-navy-50 px-4 py-2 text-xs font-medium text-navy-500 hover:bg-navy-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:border-navy-700 dark:bg-navy-800/40 dark:text-navy-300 dark:hover:bg-navy-800"
               >
                 Cancel
               </button>
@@ -90,7 +90,7 @@ export function DeleteEngagementButton({
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-lg bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-50"
+                  className="rounded-full bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-50"
                 >
                   {isPending ? "Deleting…" : "Confirm Delete"}
                 </button>

@@ -134,7 +134,7 @@ export default async function ClientDeliverablesPage({ params }: PageProps) {
 
       {/* ── Interactive Assessment ── */}
       <section className="space-y-2">
-        <h2 className="label-caps text-navy-400 dark:text-navy-300">Interactive Assessment</h2>
+        <h2 className="part-title">Interactive Assessment</h2>
         {interactiveAssessment ? (
           <div className="glass flex items-center justify-between gap-4 p-5">
             <div className="flex items-center gap-4">
@@ -156,7 +156,7 @@ export default async function ClientDeliverablesPage({ params }: PageProps) {
                   href={`/api/deliverables/${interactiveAssessment.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 rounded-lg border border-teal-700/50 px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/20"
+                  className="flex items-center gap-1.5 rounded-full border border-teal-700/50 px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/20"
                 >
                   <svg aria-hidden="true" focusable="false" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
@@ -167,7 +167,7 @@ export default async function ClientDeliverablesPage({ params }: PageProps) {
               )}
               <Link
                 href={`/engagements/${id}/presentation`}
-                className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-500"
+                className="flex items-center gap-1.5 min-h-11 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-on-primary transition-colors hover:bg-primary/90"
               >
                 <svg aria-hidden="true" focusable="false" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
@@ -200,7 +200,7 @@ export default async function ClientDeliverablesPage({ params }: PageProps) {
             </div>
             <Link
               href={`/engagements/${id}/presentation`}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg border border-teal-700/50 px-4 py-2 text-sm font-semibold text-teal-700 dark:text-teal-400 transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/20"
+              className="flex shrink-0 items-center gap-1.5 rounded-full border border-teal-700/50 px-4 py-2 text-sm font-semibold text-teal-700 dark:text-teal-400 transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/20"
             >
               Create →
             </Link>
@@ -211,7 +211,7 @@ export default async function ClientDeliverablesPage({ params }: PageProps) {
       {/* ── Published assessments ── */}
       {publishedAssessments.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-caps text-navy-400 dark:text-navy-300">
+          <h2 className="part-title">
             Published Assessments — {publishedAssessments.length}
           </h2>
           {publishedAssessments.map((d) => {
@@ -238,7 +238,7 @@ export default async function ClientDeliverablesPage({ params }: PageProps) {
                 <div className="flex shrink-0 items-center gap-2">
                   {d.content && (
                     <a href={`/api/deliverables/${d.id}`} target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-500">
+                      className="flex items-center gap-1.5 min-h-11 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-on-primary transition-colors hover:bg-primary/90">
                       <svg aria-hidden="true" focusable="false" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                       </svg>
@@ -268,7 +268,7 @@ export default async function ClientDeliverablesPage({ params }: PageProps) {
       {/* ── Draft assessments ── */}
       {draftAssessments.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-caps text-navy-400 dark:text-navy-300">Drafts — {draftAssessments.length}</h2>
+          <h2 className="part-title">Drafts — {draftAssessments.length}</h2>
           <div className="glass p-4">
             <ul className="divide-y divide-navy-100/30 dark:divide-navy-700/30">
               {draftAssessments.map((d) => (
@@ -302,7 +302,7 @@ export default async function ClientDeliverablesPage({ params }: PageProps) {
       {/* ── Uploaded Documents ── */}
       {engagement.documents.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-caps text-navy-400 dark:text-navy-300">Uploaded Documents — {engagement.documents.length}</h2>
+          <h2 className="part-title">Uploaded Documents — {engagement.documents.length}</h2>
           <div className="glass divide-y divide-navy-700/30">
             {engagement.documents.map((doc) => (
               <div key={doc.id} className="flex items-center justify-between gap-4 px-5 py-3.5">

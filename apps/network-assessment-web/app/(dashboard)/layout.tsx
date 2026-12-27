@@ -1,6 +1,7 @@
 import { auth, signOut } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { Places } from "@/components/ui/places";
 
 export default async function DashboardLayout({
   children,
@@ -11,7 +12,6 @@ export default async function DashboardLayout({
   if (!session?.user) redirect("/auth/signin");
 
   const email = session.user.email ?? "";
-  const initial = email.charAt(0).toUpperCase();
   const isAdmin = session.user.role === "ADMIN";
 
   return (
@@ -24,72 +24,26 @@ export default async function DashboardLayout({
         Skip to main content
       </a>
 
-      {/* ── Glass header ── */}
-      <header className="header-glass sticky top-0 z-50">
-        <div className="mx-auto flex max-w-screen-2xl items-center justify-between px-6 py-3">
-          {/* Logo + wordmark */}
-          <Link href="/dashboard" className="flex items-center gap-3">
-            {/* W3C-01 / W3C-12: picture tag with prefers-color-scheme prevents duplicate downloads and CLS */}
-            <picture>
-              <source
-                srcSet="/hcw-logo-white.png"
-                media="(prefers-color-scheme: dark)"
-              />
-              <img
-                src="/hcw-logo-black.png"
-                alt="Hybrid Cloud Works"
-                className="h-10 w-auto"
-                width={44}
-                height={40}
-              />
-            </picture>
-            <div className="mx-1 h-5 w-px bg-navy-100 dark:bg-navy-700" />
-            <span className="hidden text-sm font-semibold tracking-tight text-navy-500 dark:text-navy-200 sm:block">
-              Cloud Network Assessment
-            </span>
+      <Places isAdmin={isAdmin} />
+
+      <header>
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pt-4 md:px-8 md:pt-6">
+          <Link href="/dashboard" className="brand flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG gains nothing from the image optimizer */}
+            <img src="/logo.svg" alt="" className="size-10" width={40} height={40} />
+            <span className="text-lg font-semibold tracking-tight">NetworkEyes</span>
+            <span className="hidden whitespace-nowrap text-sm text-navy-500 sm:block">Cloud Network Assessment</span>
           </Link>
 
-          {/* User controls */}
-          <div className="flex items-center gap-3">
-            {/* The AI Engine page is for administrators only; the page checks the role again itself. */}
-            {isAdmin && (
-              <Link
-                href="/admin/ai-engine"
-                className="rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-1.5 text-xs font-bold text-teal-700 transition-colors hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300 dark:hover:bg-teal-900"
-              >
-                AI
-              </Link>
-            )}
-            <Link
-              href="/admin/updates"
-              className="rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-1.5 text-xs font-bold text-teal-700 transition-colors hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300 dark:hover:bg-teal-900"
-            >
-              Updates
-            </Link>
-
-            {/* Avatar + email */}
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-100 ring-2 ring-teal-500/25 dark:bg-teal-900">
-                <span className="text-xs font-bold text-teal-700 dark:text-teal-300">
-                  {initial}
-                </span>
-              </div>
-              <span className="hidden text-sm font-medium text-navy-500 dark:text-navy-200 md:block">
-                {email}
-              </span>
-            </div>
-
-            {/* Sign out */}
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="hidden truncate text-sm text-navy-500 md:block">{email}</span>
             <form
               action={async () => {
                 "use server";
                 await signOut({ redirectTo: "/auth/signin" });
               }}
             >
-              <button
-                type="submit"
-                className="rounded-lg border border-navy-100 bg-white/60 px-3.5 py-1.5 text-xs font-semibold text-navy-600 transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1 dark:border-navy-700 dark:bg-white/5 dark:text-navy-200 dark:hover:bg-white/10"
-              >
+              <button type="submit" className="btn-quiet">
                 Sign out
               </button>
             </form>
@@ -99,7 +53,7 @@ export default async function DashboardLayout({
 
       {/* ── Page content ── */}
       {/* WAI-16: id="main-content" is the skip-link target */}
-      <main id="main-content" className="mx-auto w-full max-w-screen-2xl flex-1 px-6 py-8">
+      <main id="main-content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 pb-12 md:px-8 md:pt-8 md:pb-16">
         {children}
       </main>
     </div>

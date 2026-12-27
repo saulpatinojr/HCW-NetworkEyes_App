@@ -71,10 +71,9 @@ BRAND_ASSETS: tuple[tuple[str, re.Pattern[str], str], ...] = ()
 #: File names that may carry the company name. Empty for the same reason.
 BRAND_FILE_NAMES: frozenset[str] = frozenset()
 
-#: The Hybrid Cloud Works logo, made from the owner's logo (HCW-HybridCloudWorks, frontend/public/icons/hcw-logo.png):
-#: black strokes for a light background, white strokes for a dark one, both on a transparent background.
-LOGO_BLACK = "apps/network-assessment-web/public/hcw-logo-black.png"
-LOGO_WHITE = "apps/network-assessment-web/public/hcw-logo-white.png"
+#: The Hybrid Cloud Works logo the owner chose on 2026-12-27, in NetworkEyes' color: a tile of its own, so one file stands on
+#: a light and on a dark background.
+LOGO_WEB = "apps/network-assessment-web/public/logo.svg"
 #: The encyclopedia cover is dark navy, so it carries the white-stroke logo, at the size WeasyPrint needs for print.
 LOGO_COVER = "network_assessment/report_engine/templates/assets/logos/hcw-logo-cover.png"
 WEB_PAGES_WITH_THE_LOGO = (
@@ -320,7 +319,7 @@ class TestTheHybridCloudWorksLogo:
 
     def test_the_logo_files_are_tracked_small_pngs_with_a_transparent_background(self) -> None:
         tracked = set(_tracked())
-        for relative in (LOGO_BLACK, LOGO_WHITE, LOGO_COVER):
+        for relative in (LOGO_COVER,):
             assert relative in tracked, f"{relative} is not a tracked file"
             width, height, colour_type = _png_header(relative)
             assert colour_type in (4, 6), (
@@ -331,31 +330,23 @@ class TestTheHybridCloudWorksLogo:
                 f"{relative} is larger than the limit"
             )
 
-    def test_the_web_logos_are_big_enough_for_the_largest_use_and_the_cover_logo_for_print(
+    def test_the_cover_logo_is_big_enough_for_print(
         self,
     ) -> None:
-        # Largest web use: the report page cover, 160 css pixels wide, on a screen with a 2x pixel ratio.
-        for relative in (LOGO_BLACK, LOGO_WHITE):
-            assert _png_header(relative)[0] >= 320
         # The encyclopedia cover logo is 4 cm wide: 300 dpi needs 472 pixels.
         assert _png_header(LOGO_COVER)[0] >= 472
 
     @pytest.mark.parametrize("relative", WEB_PAGES_WITH_THE_LOGO)
-    def test_each_web_page_uses_the_black_logo_on_light_and_the_white_logo_on_dark(
-        self, relative: str
-    ) -> None:
+    def test_each_web_page_uses_the_logo(self, relative: str) -> None:
         text = _text(relative) or ""
-        assert "/hcw-logo-black.png" in text and "/hcw-logo-white.png" in text, relative
-        if relative.endswith("report/page.tsx"):
-            assert re.search(r'src="/hcw-logo-black\.png"[^>]*dark:hidden', text)
-            assert re.search(r'src="/hcw-logo-white\.png"[^>]*hidden dark:block', text)
-        else:
-            # <picture>: the white logo is the dark-scheme source, the black logo is the default image.
-            assert re.search(
-                r'<source\s+srcSet="/hcw-logo-white\.png"\s+media="\(prefers-color-scheme: dark\)"',
-                text,
-            )
-            assert re.search(r'<img\s+src="/hcw-logo-black\.png"', text)
+        assert re.search(r'<img\s[^>]*src="/logo\.svg"', text), relative
+        assert "hcw-logo" not in text, f"{relative} still names an earlier logo file"
+
+    def test_the_web_logo_is_a_small_tracked_drawing(self) -> None:
+        assert LOGO_WEB in set(_tracked()), f"{LOGO_WEB} is not a tracked file"
+        logo = (REPO_ROOT / LOGO_WEB).read_text(encoding="utf-8")
+        assert logo.startswith("<svg") and "<script" not in logo
+        assert len(logo) <= MAX_LOGO_BYTES
 
     def test_every_image_path_the_web_pages_name_is_a_file_in_public(self) -> None:
         for relative in WEB_PAGES_WITH_THE_LOGO:
@@ -419,7 +410,7 @@ class TestTheHybridCloudWorksLogo:
         self,
     ) -> None:
         image_module = pytest.importorskip("PIL.Image")
-        for relative, stroke in ((LOGO_BLACK, 0), (LOGO_WHITE, 255), (LOGO_COVER, 255)):
+        for relative, stroke in ((LOGO_COVER, 255),):
             with image_module.open(REPO_ROOT / relative) as image:
                 width, height = image.size
                 data = image.convert("LA").tobytes()  # grey, alpha, grey, alpha, ...

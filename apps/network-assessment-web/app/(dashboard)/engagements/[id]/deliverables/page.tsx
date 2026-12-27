@@ -109,7 +109,7 @@ export default async function AssessmentsPage({ params }: PageProps) {
     <div className="space-y-5">
       {/* ── Generate Assessment ── */}
       <div className="glass p-6">
-        <h2 className="label-caps mb-1 text-navy-500">Generate Assessment</h2>
+        <h2 className="part-title mb-1">Generate Assessment</h2>
         <p className="mb-5 text-xs text-navy-500">
           AI-powered generation using live topology, uploaded documents, and all findings.
           {findings.length === 0 && (
@@ -135,7 +135,7 @@ export default async function AssessmentsPage({ params }: PageProps) {
       <div className="glass p-6">
         <div className="mb-5 flex items-center justify-between">
           <div>
-            <h2 className="label-caps text-navy-500">Generated Assessments</h2>
+            <h2 className="part-title">Generated Assessments</h2>
             <p className="mt-0.5 text-xs text-navy-500">
               View assessments in-browser or open them in the Presentation tab.
             </p>
@@ -202,7 +202,7 @@ export default async function AssessmentsPage({ params }: PageProps) {
                       href={`/api/deliverables/${d.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-navy-600/60 bg-navy-100/60 dark:bg-navy-700/40 px-3 py-1.5 text-xs font-medium text-navy-500 dark:text-navy-200 transition-colors hover:bg-navy-100/60 dark:hover:bg-navy-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-navy-600/60 bg-navy-100/60 dark:bg-navy-700/40 px-3 py-1.5 text-xs font-medium text-navy-500 dark:text-navy-200 transition-colors hover:bg-navy-100/60 dark:hover:bg-navy-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                     >
                       <svg aria-hidden="true" focusable="false" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d={isHtml

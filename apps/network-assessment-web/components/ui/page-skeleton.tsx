@@ -21,7 +21,6 @@ export function PageSkeleton({
     <div className="space-y-6" role="status" aria-label="Loading page">
       {showHeading && (
         <div className="space-y-2">
-          <Shimmer className="h-3 w-24" />
           <Shimmer className="h-8 w-64" />
           <Shimmer className="h-4 w-96 max-w-full" />
         </div>

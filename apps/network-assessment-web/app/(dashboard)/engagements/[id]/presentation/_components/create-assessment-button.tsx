@@ -90,7 +90,7 @@ export function CreateInteractiveAssessmentButton({
         type="button"
         onClick={handleClick}
         disabled={isRunning}
-        className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-500 disabled:opacity-60"
+        className="inline-flex items-center gap-2 min-h-11 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary/90 disabled:opacity-60"
       >
         {isRunning ? (
           <>

@@ -76,8 +76,7 @@ export default async function TrafficMatrixPage({ params, searchParams }: PagePr
     <div className="space-y-5">
       {/* ── Header ── */}
       <div>
-        <h2 className="label-caps text-navy-500">Traffic Matrix</h2>
-        <h1 className="mt-0.5 text-xl font-black text-navy-800 dark:text-navy-100">
+        <h1 className="text-2xl font-black text-navy-800 dark:text-navy-100">
           East-West &amp; North-South Analysis
         </h1>
         <p className="mt-1 text-xs text-navy-400">
@@ -122,8 +121,8 @@ export default async function TrafficMatrixPage({ params, searchParams }: PagePr
       ) : (
         <>
           {/* ── Breakdown chart ── */}
-          <div className="glass rounded-xl p-5">
-            <h2 className="label-caps mb-4 text-navy-500">Findings by Direction &amp; Severity</h2>
+          <div className="glass p-5">
+            <h2 className="part-title mb-4">Findings by Direction &amp; Severity</h2>
             <TrafficBreakdown data={breakdown} />
           </div>
 
@@ -136,8 +135,8 @@ export default async function TrafficMatrixPage({ params, searchParams }: PagePr
           />
 
           {/* ── Filtered findings list ── */}
-          <div className="glass rounded-xl p-5">
-            <h2 className="label-caps mb-4 text-navy-500">
+          <div className="glass p-5">
+            <h2 className="part-title mb-4">
               {TABS.find((t) => t.key === activeTab)?.label} Findings ({tabFindings.length})
             </h2>
             {tabFindings.length === 0 ? (
