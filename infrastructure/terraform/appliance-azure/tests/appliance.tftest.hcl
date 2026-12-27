@@ -7,6 +7,11 @@ mock_provider "azurerm" {
     defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.App/managedEnvironments/cae", default_domain = "example.azurecontainerapps.io" }
   }
 }
+override_resource {
+  target          = azurerm_user_assigned_identity.this
+  override_during = plan
+  values          = { id = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id", principal_id = "00000000-0000-0000-0000-000000000021", client_id = "00000000-0000-0000-0000-000000000022" }
+}
 mock_provider "azuread" {
   mock_resource "azuread_application" {
     defaults = { id = "/applications/00000000-0000-0000-0000-000000000005", client_id = "00000000-0000-0000-0000-000000000006" }
@@ -64,6 +69,15 @@ run "defaults" {
   assert {
     condition     = azuread_service_principal.web.app_role_assignment_required
     error_message = "Only assigned people may sign in."
+  }
+  assert {
+    condition = (
+      azuread_application_federated_identity_credential.web.issuer == "https://login.microsoftonline.com/${var.tenant_id}/v2.0" &&
+      azuread_application_federated_identity_credential.web.audiences == tolist(["api://AzureADTokenExchange"]) &&
+      azuread_application_federated_identity_credential.web.subject == "00000000-0000-0000-0000-000000000021" &&
+      !contains(keys(local.web_secrets), "AZURE_AD_CLIENT_SECRET")
+    )
+    error_message = "Sign-in must use the managed identity: many tenants forbid a client secret."
   }
   assert {
     condition     = endswith(azuread_application.web.notes, "Deployment: /subscriptions/${var.subscription_id}/resourceGroups/rg-ne-appliance-demo-cus-01")

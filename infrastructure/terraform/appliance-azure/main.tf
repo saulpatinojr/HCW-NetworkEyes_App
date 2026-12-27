@@ -312,17 +312,15 @@ locals {
     "nextauth-secret"           = random_password.session.result
     "api-token"                 = random_password.api_token.result
     "credential-encryption-key" = random_bytes.encryption.base64
-    "entra-client-secret"       = azuread_application_password.web.value
     "local-admin-hash"          = var.local_admin_password_hash
   }
-  secret_names = toset(["database-url", "nextauth-secret", "api-token", "credential-encryption-key", "entra-client-secret", "local-admin-hash"])
+  secret_names = toset(["database-url", "nextauth-secret", "api-token", "credential-encryption-key", "local-admin-hash"])
 
   web_secrets = {
     DATABASE_URL                 = "database-url"
     NEXTAUTH_SECRET              = "nextauth-secret"
     NETWORK_ASSESSMENT_API_TOKEN = "api-token"
     CREDENTIAL_ENCRYPTION_KEY    = "credential-encryption-key"
-    AZURE_AD_CLIENT_SECRET       = "entra-client-secret"
   }
   api_secrets = {
     DATABASE_URL                 = "database-url"
@@ -352,6 +350,12 @@ resource "azurerm_container_app_environment" "this" {
   logs_destination           = "log-analytics"
   log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
   tags                       = local.tags
+
+  # Azure adds this one (pay per use) by itself. Unwritten, every later deployment would try to remove it.
+  workload_profile {
+    name                  = "Consumption"
+    workload_profile_type = "Consumption"
+  }
 }
 
 # Runs once per deployment, started by deploy.ps1: database schema, then the local administrator.
@@ -360,6 +364,7 @@ resource "azurerm_container_app_job" "migrator" {
   location                     = azurerm_resource_group.this.location
   resource_group_name          = azurerm_resource_group.this.name
   container_app_environment_id = azurerm_container_app_environment.this.id
+  workload_profile_name        = "Consumption"
   replica_timeout_in_seconds   = 600
   replica_retry_limit          = 1
   tags                         = local.tags
@@ -403,6 +408,7 @@ resource "azurerm_container_app" "api" {
   resource_group_name          = azurerm_resource_group.this.name
   container_app_environment_id = azurerm_container_app_environment.this.id
   revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
   tags                         = local.tags
 
   identity {
@@ -473,6 +479,7 @@ resource "azurerm_container_app" "web" {
   resource_group_name          = azurerm_resource_group.this.name
   container_app_environment_id = azurerm_container_app_environment.this.id
   revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
   tags                         = local.tags
 
   identity {

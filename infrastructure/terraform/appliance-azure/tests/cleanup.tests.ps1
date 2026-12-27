@@ -7,6 +7,7 @@ $source = Split-Path $PSScriptRoot
 $sub = '00000000-0000-0000-0000-000000000001'
 $otherSub = '00000000-0000-0000-0000-000000000021'
 $groupId = "/subscriptions/$sub/resourceGroups/rg-ne-appliance-demo-cus-01"
+$deletedAiBase = "/subscriptions/$sub/providers/Microsoft.CognitiveServices/locations/centralus/resourceGroups"
 $failures = 0
 
 function global:Start-Sleep { }
@@ -25,11 +26,16 @@ function global:az {
         'identity list*' { , @(@{ principalId = 'p-ours' }) }
         'role assignment list*' { , @($cloud.Roles | Where-Object sub -EQ (& $given '--subscription')) }
         'keyvault list-deleted*' { , @($cloud.DeletedVaults) }
-        'cognitiveservices account list-deleted*' { , @() }
+        'cognitiveservices account list-deleted*' { , @($cloud.DeletedAi) }
+        'cognitiveservices account purge*' { $name = & $given '--name'; $cloud.DeletedAi = @($cloud.DeletedAi | Where-Object name -NE $name); $cloud.Log += "purge $name" }
+        'rest --method get*Microsoft.Consumption/budgets*' { @{ value = @($cloud.Budgets) } }
+        'rest --method delete*' { $cloud.Budgets = @($cloud.Budgets | Where-Object { $line -notlike "*$($_.id)?*" }); $cloud.Log += 'budget' }
         'role assignment delete*' { $id = & $given '--ids'; $cloud.Roles = @($cloud.Roles | Where-Object id -NE $id); $cloud.Log += "role $id" }
         '*workspace delete*' { $cloud.Log += "workspace force=$($line -match '--force true')" }
         'group delete*' {
             $cloud.Group = $null; $cloud.Log += 'group'
+            # The form Azure really returns, seen on 2026-12-27.
+            $cloud.DeletedAi += @{ name = 'oai-ours'; location = 'centralus'; id = "$deletedAiBase/rg-ne-appliance-demo-cus-01/deletedAccounts/oai-ours" }
             $cloud.DeletedVaults += @{ name = 'kv-ours'; id = 'v'; properties = @{ vaultId = "$groupId/providers/x/kv-ours"; location = 'centralus' } }
         }
         'keyvault purge*' { $name = & $given '--name'; $cloud.DeletedVaults = @($cloud.DeletedVaults | Where-Object name -NE $name); $cloud.Log += "purge $name" }
@@ -75,6 +81,11 @@ function New-Cloud {
             @{ id = 'r-stranger'; sub = $sub; principalId = 'p-stranger'; scope = "/subscriptions/$sub"; roleDefinitionName = 'Owner' }
         )
         DeletedVaults     = @(@{ name = 'kv-stranger'; id = 's'; properties = @{ vaultId = "/subscriptions/$sub/resourceGroups/rg-other/providers/x/kv"; location = 'centralus' } })
+        DeletedAi         = @(@{ name = 'oai-stranger'; location = 'centralus'; id = "$deletedAiBase/rg-other/deletedAccounts/oai-stranger" })
+        Budgets           = @(
+            @{ name = 'budget'; id = "$groupId/providers/Microsoft.Consumption/budgets/budget" }
+            @{ name = 'budget-stranger'; id = "/subscriptions/$sub/providers/Microsoft.Consumption/budgets/budget-stranger" }
+        )
         Apps              = @((& $app 'ours' $sub), (& $app 'colleague' $otherSub))
         DeletedApps       = @()
         DeletedPrincipals = @([pscustomobject]@{ id = 'sp-stranger'; appId = 'client-stranger'; displayName = 'app-ne-appliance-demo-cus-01' })
@@ -119,6 +130,8 @@ Assert-That "removes everything of this deployment ($($run.Error))" ($run.Error 
 Assert-That 'removes Reader in the other subscription, and no stranger''s role' (($Cloud.Roles.id -join ',') -eq 'r-stranger')
 Assert-That 'deletes the workspace with --force' ($Cloud.Log -contains 'workspace force=True')
 Assert-That 'purges its own vault only' (($Cloud.DeletedVaults.name -join ',') -eq 'kv-stranger')
+Assert-That 'purges its own AI account only' (($Cloud.DeletedAi.name -join ',') -eq 'oai-stranger')
+Assert-That 'deletes its own budget only' (($Cloud.Budgets.name -join ',') -eq 'budget-stranger')
 Assert-That 'keeps a colleague''s registration of the same name' (($Cloud.Apps.id -join ',') -eq 'colleague' -and -not $Cloud.DeletedApps)
 Assert-That 'purges its own service principal only' (($Cloud.DeletedPrincipals.id -join ',') -eq 'sp-stranger')
 

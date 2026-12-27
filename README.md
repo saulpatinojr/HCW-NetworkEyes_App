@@ -8,7 +8,7 @@
 [![Images](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/200-build-images.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/200-build-images.yml)
 [![Release](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/310-release-version.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/310-release-version.yml)
 [![Engine release](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/320-release-engine.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/320-release-engine.yml)
-[![version](https://img.shields.io/badge/version-0.9.1-06B6D4)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.9.2-06B6D4)](CHANGELOG.md)
 [![python](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![docs](https://img.shields.io/badge/docs-docs.hybridcloudworks.com-06B6D4)](https://docs.hybridcloudworks.com/apps/networkeyes/)
@@ -34,7 +34,7 @@ through GitHub. There is no paid edition.
 | | |
 |---|---|
 | **Full documentation** | <https://docs.hybridcloudworks.com/apps/networkeyes/> |
-| **Current version** | `0.9.1` (releases: [all versions](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases)). Not production yet: `1.0.0` waits for the security review of the bring-your-own-key egress path and for the remaining Critical and High findings of the 1.0 review ([`REVIEW.md`](REVIEW.md) R-011, R-021, R-022) |
+| **Current version** | `0.9.2` (releases: [all versions](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases)). Not production yet: `1.0.0` waits for the security review of the bring-your-own-key egress path and for the remaining Critical and High findings of the 1.0 review ([`REVIEW.md`](REVIEW.md) R-011, R-021, R-022) |
 | **Images** | `docker.io/hybridcloudworks/img-ne-appliance-app`, signed with cosign and carrying SLSA provenance |
 | **Engine** | `network-assessment-azure-engine`, a Python wheel attached to each `engine-v*` release |
 
@@ -311,8 +311,9 @@ register applications and grant consent. Resources cost money from the moment th
    and prints the web address at the end. It needs [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
    to check that the images are genuine.
 5. Remove it: `./cleanup.ps1 -ListOnly` shows what would go, `./cleanup.ps1` deletes it. It also deletes for good the
-   items Azure would otherwise keep for days (Key Vault, AI account, log workspace, app registration). One exception that
-   cannot be skipped: Azure support can restore a deleted database for five days. It costs nothing and holds no name.
+   items Azure would otherwise keep for days (Key Vault, AI account, log workspace, app registration). Expect about half an
+   hour. Two traces cannot be skipped: Azure support can restore a deleted database for five days, and Entra keeps a record
+   of the deleted managed identity for 30 days. Neither costs anything, gives access or blocks a name.
 
 To change `environment`, the region or the subscription later, clean up first; the scripts refuse otherwise.
 

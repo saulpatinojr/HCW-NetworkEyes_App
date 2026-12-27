@@ -16,4 +16,4 @@ adopt_legacy_environment()
 try:
     __version__ = _pkg_version("network-assessment")
 except PackageNotFoundError:  # running from source without an installed dist
-    __version__ = "0.9.1"
+    __version__ = "0.9.2"

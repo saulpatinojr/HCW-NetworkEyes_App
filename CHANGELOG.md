@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-27
+
+**The release to tag as `v0.9.2`.** The first real Azure deployment and clean-up found problems; they are fixed here. Use this
+version or later with `infrastructure/terraform/appliance-azure`.
+
+### Fixed
+
+- **The Azure deployment works in a tenant that forbids secrets on app registrations.** The first real `deploy.ps1` run
+  stopped there with `CredentialTypeNotAllowedAsPerAppPolicy`. The deployment no longer creates a client secret: the
+  registration trusts the appliance's managed identity instead. Nothing is stored and nothing expires.
+- **Running `deploy.ps1` again changes nothing when nothing changed.** It used to try to remove the `Consumption` workload
+  profile that Azure adds by itself.
+- **`cleanup.ps1` also removes the deleted AI account and the budget.** The first real run reported "Clean" while both were
+  still there: Azure writes a deleted AI account's id in another form, and a budget outlives its resource group. If you
+  cleaned up with `0.9.1`, run the new `cleanup.ps1` once more.
+
+### Changed
+
+- **`AZURE_AD_CLIENT_SECRET` is optional for the web image.** Without it, the web app signs in to Entra with the managed
+  identity in `AZURE_CLIENT_ID`, which the app registration must trust (a federated credential). A deployment that sets the
+  secret works as before. Images up to `0.9.1` still need the secret, so `deploy.ps1` now refuses them.
+
 ## [0.9.1] - 2026-12-26
 
 **The release to tag as `v0.9.1`.** It fixes sign-in on the published web image and adds a way to run the application on

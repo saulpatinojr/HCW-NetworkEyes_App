@@ -2478,7 +2478,7 @@ Nothing publishes until the owner flips the variables below. Open, in order:
      run in a fresh clone; these exact lines have not been run:
 
      ```powershell
-     $ver = Read-Host "The version to release, without the v (for example 0.9.1)"
+     $ver = Read-Host "The version to release, without the v (for example 0.9.2)"
      $sha = Read-Host "The 'head of main' commit from the 310 dry run (40 characters)"
      git fetch origin main; if ((git rev-parse origin/main) -eq $sha) { git tag -a "v$ver" $sha -m "NetworkEyes v$ver"; git push origin "v$ver" } else { Write-Host "Stop: main has moved since the dry run. Run the dry run again and use its commit." }
      ```
@@ -3113,10 +3113,12 @@ and API), `build-web` and `tag-images` all successful. `320` runs only on an `en
 ### T-750 — The Azure deployment is proven on a real subscription (owner decision 2026-12-26)
 On 2026-12-26 the owner asked for the build-out to live in this repository, with their own details kept out of it. That
 replaces the "no Terraform here" half of T-504 for Azure only. `infrastructure/terraform/appliance-azure` is the result. Checked so
-far: format, validity and tests with stand-in providers, a plan against a real subscription, and `cleanup.ps1 -ListOnly`. Open:
-- `[VERIFY]` A full `deploy.ps1` run: migrations, sign-in with Entra and with the local administrator, a scan with the
-  managed identity (Reader only), a saved diagram, a report, and the AI chat.
-- `[VERIFY]` A full `cleanup.ps1` run that leaves nothing, followed by a second deployment that no reserved name blocks.
+far: format, validity and tests with stand-in providers, and on 2026-12-27 a real build with the `0.9.1` images (migrations, local
+administrator, a scan with the managed identity, a saved diagram, AI analysis, a report, the AI chat) and a real clean-up, checked
+against Azure and Entra directly. It found the faults that `0.9.2` fixes. Open:
+- `[VERIFY]` A person signs in with Microsoft Entra on `0.9.2` or later. The sign-in page was reached; the secretless token
+  exchange has been tested only against a pretend Entra.
+- `[VERIFY]` A second deployment that no reserved name blocks.
 - The web, API and database-job containers share one managed identity, so each can read every secret in the vault. Split it
   per container before this is used for more than a demo.
 - Add `Terraform (fmt, validate, test)` to the `Protect main` ruleset (owner).
