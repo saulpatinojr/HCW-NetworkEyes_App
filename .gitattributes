@@ -4,3 +4,5 @@
 *.yml       text eol=lf
 *.yaml      text eol=lf
 Makefile    text eol=lf
+# Read by shell scripts inside the image builds: a carriage return makes every fingerprint "unknown" on a Windows checkout.
+*.sha256    text eol=lf

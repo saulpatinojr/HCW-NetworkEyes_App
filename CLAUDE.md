@@ -30,11 +30,16 @@ implementation target of `REFACTOR_APP.md` (the HCW App-to-AddOn plan; its lab b
 written there (owner, 2026-10-11)**; its wiki pages were to move here (`REVIEW.md` → R-023, superseded: this repository's wiki was deleted on 2026-10-27, and since 2026-12-20 long-form documentation goes on the HCW documentation site, see R-031). Issue and pull-request numbers in
 the documents older than that date name threads of the original or the earlier core repository.
 
-Deployment is not this repository's job. There is no Terraform and no deploy workflow in this repository; it keeps
+This repository holds one deployment: `infrastructure/terraform/appliance-azure`, a Terraform root that builds the appliance on Azure from
+the published images (owner decision 2026-12-26, `TODO.md` T-750). A person runs it from their own computer: `deploy.ps1`
+builds, `cleanup.ps1` removes everything. There is no deploy workflow, no Azure credential in GitHub, and no real tenant,
+subscription, person or domain in the code: those live in `terraform.tfvars`, which git ignores
+(`tests/security/test_azure_deployment_is_generic.py` fails otherwise). Every resource that can be in the one resource
+group is; `cleanup.ps1` must be able to remove whatever a change adds. There is no AWS deployment here. The workflows are
 only `200-build-images`, `300-test-codebase`, `310-release-version`, `320-release-engine`, `370-registry-cleanup` and
 `380-drawio-pin-check` (a weekly reminder that fails if the three images' draw.io versions differ and opens one issue when
 the shared pin is behind; it changes no file and uses no secret), plus one owner-approved exception, `390-repository-admin` (manual, dry-run by default, approved per run; it deploys
-nothing and holds no product code). A deployment fix belongs to whoever deploys, never here.
+nothing and holds no product code). A fix to somebody else's own deployment belongs to them, never here.
 
 ## The image contract
 

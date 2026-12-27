@@ -65,3 +65,11 @@ PACS/
 # Self-hosted draw.io editor: fetched by the drawio-webapp stage of apps/network-assessment-web/Dockerfile (or by hand for local
 # development, see the comment on that stage), never committed.
 apps/network-assessment-web/public/drawio/
+
+# Azure deployment (infrastructure/terraform/appliance-azure): real ids, state and generated secrets stay on the machine
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.auto.tfvars.json
+local-admin-password.txt

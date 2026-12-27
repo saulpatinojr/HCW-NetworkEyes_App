@@ -31,7 +31,7 @@ def test_records_version_and_cli_accuracy_verified_compliant():
     version = by_key["documentation:version-accurate"]
     cli = by_key["documentation:cli-entry-point-accurate"]
     assert version.severity is Severity.INFORMATIONAL
-    assert "0.9.0" in version.proposed_action
+    assert "0.9.1" in version.proposed_action
     assert cli.severity is Severity.INFORMATIONAL
     assert "network_assessment.cli.main:cli" in cli.proposed_action
 
@@ -44,14 +44,14 @@ def test_records_four_document_model_and_workflow_accuracy():
 
 
 def test_records_executable_status_of_documented_paths():
-    """9.2: the CLI and AWS deploy paths carry an executable-status entry."""
+    """9.2: the CLI and deploy paths carry an executable-status entry."""
     by_key = {f.dedup_key: f for f in documentation_findings()}
     cli_path = by_key["documentation:cli-path-requires-install"]
     aws_path = by_key["documentation:aws-deploy-path-not-executable"]
     assert cli_path.severity is Severity.LOW
     assert "install" in cli_path.proposed_action.lower()
     assert aws_path.severity is Severity.LOW
-    assert "not executable" in aws_path.proposed_action.lower()
+    assert "no aws deploy path" in aws_path.proposed_action.lower()
 
 
 def test_records_t304_as_the_only_open_doc_task():

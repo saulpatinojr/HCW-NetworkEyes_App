@@ -1,0 +1,21 @@
+# Copy to terraform.tfvars (git ignores it) and fill in your own values. Every id below is made up.
+subscription_id = "00000000-0000-0000-0000-000000000001"
+tenant_id       = "00000000-0000-0000-0000-000000000002"
+
+# Names come out as rg-ne-appliance-demo-cus-01 and so on.
+environment    = "demo"
+location       = "centralus"
+location_short = "cus"
+
+# What the scan may read.
+scope_ids = ["/subscriptions/00000000-0000-0000-0000-000000000001"]
+
+# Who may sign in. Your own id: az ad signed-in-user show --query id --output tsv
+user_object_ids = ["00000000-0000-0000-0000-000000000003"]
+
+# Budget emails at 80 and 100 percent.
+monthly_budget = 75
+alert_emails   = ["owner@example.com"]
+
+# false leaves out the AI model: discovery and the rule checks work, AI analysis, reports and chat do not.
+ai_enabled = true

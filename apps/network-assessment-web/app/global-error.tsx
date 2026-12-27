@@ -4,10 +4,8 @@
 // Must render its own <html>/<body> because it replaces the root layout.
 export default function GlobalError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
 }) {
   return (
     <html lang="en">
@@ -20,12 +18,13 @@ export default function GlobalError({
             A server error occurred and has been logged.
             {error.digest ? ` Error reference: ${error.digest}` : ""}
           </p>
-          <button
-            onClick={reset}
-            style={{ marginTop: 16, padding: "8px 16px", borderRadius: 8, border: 0, background: "#00e9bb", color: "#012638", fontWeight: 700, cursor: "pointer" }}
+          {/* A link to this same address, not a button: this page can be served without a CSP nonce, so no script runs. */}
+          <a
+            href=""
+            style={{ display: "inline-block", textDecoration: "none", marginTop: 16, padding: "8px 16px", borderRadius: 8, border: 0, background: "#00e9bb", color: "#012638", fontWeight: 700, cursor: "pointer" }}
           >
             Reload
-          </button>
+          </a>
         </div>
       </body>
     </html>

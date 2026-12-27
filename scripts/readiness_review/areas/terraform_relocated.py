@@ -2,16 +2,16 @@
 
 The production-readiness review audited the Terraform that used to live under
 ``infra/terraform/`` in this repository. That layer left this repository with
-``TODO.md`` T-504: this repository builds and publishes images and contains no
-Terraform or deployment workflow, so the Terraform review is not part of this
-repository's review. The gated escalations the Terraform carried (AWS account,
+``TODO.md`` T-504. A new, smaller Azure root was added on 2026-12-26
+(``infrastructure/terraform/appliance-azure``, T-750); its checks are the CI job
+``Terraform (fmt, validate, test)``, not this review. The gated escalations the Terraform carried (AWS account,
 state backend, OIDC role, certificates, Bedrock opt-in, runtime secrets; the
 Azure live-acceptance sign-off) are not tracked here.
 
 The two areas stay in :data:`~readiness_review.model.AREAS` — the closed set is part
 of the design — so each is represented in the consolidated plan by exactly one
 ``INFORMATIONAL`` record stating where its review now happens. Nothing here
-reads a path; there is no Terraform in this repository to read.
+reads a path.
 """
 
 from __future__ import annotations
@@ -31,11 +31,12 @@ def terraform_relocated_findings() -> list[Finding]:
             area="terraform-azure",
             severity=Severity.INFORMATIONAL,
             proposed_action=(
-                "The Azure Terraform review left with the deployment layer: "
-                "this repository builds and publishes images and holds no "
-                "Terraform (TODO.md T-504), so there is nothing here to review. "
-                "Whoever deploys the images reviews the Azure Terraform and "
-                "owns its live-acceptance sign-off."
+                "The Azure Terraform this review audited left with the "
+                "deployment layer (TODO.md T-504). The demo-sized Azure root "
+                "in infrastructure/terraform/appliance-azure (TODO.md T-750) "
+                "is checked by the Terraform job of 300-test-codebase; "
+                "whoever runs any other deployment reviews their own Terraform "
+                "and owns its live-acceptance sign-off."
             ),
             dedup_key="terraform-azure:relocated-to-appliance",
             subject=f"{AZURE_DEPLOYMENT_LAYER}:infra/terraform",
@@ -45,7 +46,7 @@ def terraform_relocated_findings() -> list[Finding]:
             severity=Severity.INFORMATIONAL,
             proposed_action=(
                 "The AWS Terraform review left with the deployment layer: this "
-                "repository builds and publishes images and holds no Terraform "
+                "repository holds no AWS Terraform "
                 "(TODO.md T-504), so there is nothing here to review. Whoever "
                 "deploys the images reviews the AWS Terraform and owns the "
                 "gated escalations (account, state backend, OIDC role, "

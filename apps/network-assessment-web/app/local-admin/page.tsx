@@ -54,7 +54,11 @@ export default function LocalAdminPage() {
           Break-glass access for use only when Entra ID SSO is unavailable.
         </p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {/* method="post": if the script never runs, the browser must not put the password in the address (GET). */}
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
+          <noscript>
+            <p className="text-sm text-red-600 dark:text-red-400">Signing in here needs JavaScript. Turn it on and reload.</p>
+          </noscript>
           <label htmlFor="local-admin-password" className="sr-only">
             Password
           </label>

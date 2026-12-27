@@ -75,6 +75,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # files owned by root, and the Image Scan check in 300-test-codebase.yml refuses any file under /app that a user
 # other than root can write, so the write bits come off here, in the same layer, for everything the runner copies.
 RUN npm run build \
+ && node scripts/check-prerendered-pages.mjs .next/prerender-manifest.json \
  && chmod -R go-w .next/standalone .next/static public node_modules/.prisma node_modules/@prisma
 
 # ── Stage 3: migrator-deps ───────────────────────────────────────────────────

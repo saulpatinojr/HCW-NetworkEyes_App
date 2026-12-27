@@ -8,7 +8,7 @@
 [![Images](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/200-build-images.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/200-build-images.yml)
 [![Release](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/310-release-version.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/310-release-version.yml)
 [![Engine release](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/320-release-engine.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/320-release-engine.yml)
-[![version](https://img.shields.io/badge/version-0.9.0-06B6D4)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.9.1-06B6D4)](CHANGELOG.md)
 [![python](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![docs](https://img.shields.io/badge/docs-docs.hybridcloudworks.com-06B6D4)](https://docs.hybridcloudworks.com/apps/networkeyes/)
@@ -34,7 +34,7 @@ through GitHub. There is no paid edition.
 | | |
 |---|---|
 | **Full documentation** | <https://docs.hybridcloudworks.com/apps/networkeyes/> |
-| **Current version** | `0.9.0` (release [`v0.9.0`](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases/tag/v0.9.0), 2026-12-18). Not production yet: `1.0.0` waits for the security review of the bring-your-own-key egress path and for the remaining Critical and High findings of the 1.0 review ([`REVIEW.md`](REVIEW.md) R-011, R-021, R-022) |
+| **Current version** | `0.9.1` (releases: [all versions](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases)). Not production yet: `1.0.0` waits for the security review of the bring-your-own-key egress path and for the remaining Critical and High findings of the 1.0 review ([`REVIEW.md`](REVIEW.md) R-011, R-021, R-022) |
 | **Images** | `docker.io/hybridcloudworks/img-ne-appliance-app`, signed with cosign and carrying SLSA provenance |
 | **Engine** | `network-assessment-azure-engine`, a Python wheel attached to each `engine-v*` release |
 
@@ -115,8 +115,8 @@ anyone with an export file. Changes to the engine are made here and reach the la
 ## Publishing the images
 
 NetworkEyes stands alone (owner decision 2026-10-25): this repository builds, scans, signs and publishes its own
-images and depends on nothing but itself and its own Docker Hub repository. It deploys nothing, calls no other
-repository and notifies no one. Whoever runs the images (a person or a separate project) takes them from Docker Hub.
+images and depends on nothing but itself and its own Docker Hub repository. Its workflows deploy nothing, call no other
+repository and notify no one. Whoever runs the images (a person or a separate project) takes them from Docker Hub.
 
 - **Where.** One public Docker Hub repository, `docker.io/hybridcloudworks/img-ne-appliance-app` (the owner's
   `img-<short name>-<job>-<type>` convention). Tags: `<component>-sha-<7>` for `api`, `web` and `migrator`,
@@ -252,8 +252,8 @@ know before turning `byo-api` on:
   and chat then tell the user, in one plain sentence, that the stored key can no longer be decrypted and must be
   pasted in again. `.env.example` ("Encryption key") has the exact sentences and the details.
 - **The outbound firewall rule is not reviewed here.** Whoever deploys the images opens the way out to
-  `api.anthropic.com` and `api.openai.com`. This repository holds no deployment code, so that rule still needs its
-  own security review where the deployment lives (`REVIEW.md` R-011, R-021).
+  `api.anthropic.com` and `api.openai.com`. The Azure deployment in this repository has no outbound
+  firewall and does not use that mode, so the rule still needs its own security review where such a deployment lives (`REVIEW.md` R-011, R-021).
 
 </details>
 
@@ -299,9 +299,28 @@ committed in `uv.lock` with hash checking. After changing a dependency in `pypro
 
 ### Deploying an environment
 
-Deployment does not happen from this repository, which only publishes the images. Run them with your own process: pull
-by digest, verify the signature (see [Publishing the images](#publishing-the-images)) and
-supply the runtime settings listed in `.env.example`.
+`infrastructure/terraform/appliance-azure` builds the application in one Azure resource group from the published images. You need
+PowerShell 7, the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli),
+[Terraform](https://developer.hashicorp.com/terraform/install), Owner on the subscription, and an Entra role that can
+register applications and grant consent. Resources cost money from the moment they exist.
+
+1. Open PowerShell 7 in `infrastructure/terraform/appliance-azure` and sign in: `az login --tenant <your tenant id>`.
+2. Copy `terraform.tfvars.example` to `terraform.tfvars` and put your own values in it. Git ignores that file.
+3. See the full list first; nothing is created: `./deploy.ps1 -Version <release> -PlanOnly`.
+4. Build it: `./deploy.ps1 -Version <release>`. It asks you to type the resource group name before it creates anything,
+   and prints the web address at the end. It needs [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
+   to check that the images are genuine.
+5. Remove it: `./cleanup.ps1 -ListOnly` shows what would go, `./cleanup.ps1` deletes it. It also deletes for good the
+   items Azure would otherwise keep for days (Key Vault, AI account, log workspace, app registration). One exception that
+   cannot be skipped: Azure support can restore a deleted database for five days. It costs nothing and holds no name.
+
+To change `environment`, the region or the subscription later, clean up first; the scripts refuse otherwise.
+
+Keep the folder until you have cleaned up: the Terraform state in it holds secrets and is never committed. This is a
+demo-sized build: one copy of each app, and a database that only Azure addresses can reach but that has no private network.
+
+To run the images anywhere else, use your own process: pull by digest, verify the signature (see
+[Publishing the images](#publishing-the-images)) and supply the runtime settings listed in `.env.example`.
 
 ---
 

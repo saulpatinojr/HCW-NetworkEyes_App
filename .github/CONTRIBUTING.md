@@ -17,8 +17,8 @@ overview, and `TODO.md` is the work queue.
 ## What lives where
 
 - **Product code:** `apps/network-assessment-web` (Next.js), `apps/network-assessment-api` (Python), the `network_assessment` package, and
-  `packages/network-assessment-azure-engine`. Deployment is not done here: this repository only builds and publishes the
-  images. A change to the image tags, the signing identity or
+  `packages/network-assessment-azure-engine`. `infrastructure/terraform/appliance-azure` is the one deployment here,
+  run by a person and never by a workflow; keep real ids, names and domains out of it. A change to the image tags, the signing identity or
   the runtime environment settings changes what consumers rely on; `CLAUDE.md` explains how to record it.
 - **Documents:** the model is set out in full once, in the Documentation map of `README.md`, and
   `scripts/validate_documentation_model.py` fails the build on a document file where the map does not allow one. Write

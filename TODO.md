@@ -22,7 +22,7 @@ recorded reason to stay.
 | [Phase 4](#phase-4--technical-debt) | Technical debt | T-401 – T-419 |
 | [Phase 5](#phase-5--feature-enhancements) | Feature enhancements + appliance migration | T-501 – T-509 |
 | [Phase 6](#phase-6--documentation-improvements) | Documentation improvements | T-601 – T-608 |
-| [Phase 7](#phase-7--version-10-follow-ups) | Version 1.0 follow-ups — open rows of the v1.0 findings register | T-701 – T-749 |
+| [Phase 7](#phase-7--version-10-follow-ups) | Version 1.0 follow-ups — open rows of the v1.0 findings register | T-701 – T-750 |
 
 ---
 
@@ -3109,3 +3109,14 @@ and API), `build-web` and `tag-images` all successful. `320` runs only on an `en
   uses `ImageMath`; `tests/unit/test_ci_hygiene.py` fails if that changes or if a second finding is ignored.
 - **Recommended action:** when Dependabot proposes a fixed Pillow, delete `--ignore-vuln` and its comment from the
   `pip-audit` job in `300-test-codebase.yml`, that test, and this item.
+
+### T-750 — The Azure deployment is proven on a real subscription (owner decision 2026-12-26)
+On 2026-12-26 the owner asked for the build-out to live in this repository, with their own details kept out of it. That
+replaces the "no Terraform here" half of T-504 for Azure only. `infrastructure/terraform/appliance-azure` is the result. Checked so
+far: format, validity and tests with stand-in providers, a plan against a real subscription, and `cleanup.ps1 -ListOnly`. Open:
+- `[VERIFY]` A full `deploy.ps1` run: migrations, sign-in with Entra and with the local administrator, a scan with the
+  managed identity (Reader only), a saved diagram, a report, and the AI chat.
+- `[VERIFY]` A full `cleanup.ps1` run that leaves nothing, followed by a second deployment that no reserved name blocks.
+- The web, API and database-job containers share one managed identity, so each can read every secret in the vault. Split it
+  per container before this is used for more than a demo.
+- Add `Terraform (fmt, validate, test)` to the `Protect main` ruleset (owner).

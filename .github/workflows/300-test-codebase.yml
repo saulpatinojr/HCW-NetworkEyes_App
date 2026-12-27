@@ -604,6 +604,42 @@ jobs:
             -color=false .github/workflows/*.yml
 
   # ------------------------------------------------------------------
+  # Terraform: the Azure deployment (TODO.md T-750)
+  # ------------------------------------------------------------------
+  # Needs no Azure sign-in: the tests use stand-in providers. The same script runs locally with
+  # `bash scripts/ci/local-container-checks.sh terraform`. The clean-up tool runs against
+  # functions that stand in for Azure.
+  terraform:
+    name: Terraform (fmt, validate, test)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Format, validate and test
+        run: |
+          set -euo pipefail
+          source ./scripts/ci/harden-flags.sh
+          docker run "${HARDEN[@]}" --tmpfs /tmp:exec,size=2g -e HOME=/tmp -v "$PWD:/repo:ro" --entrypoint sh \
+            hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f \
+            /repo/scripts/ci/check_terraform.sh /repo
+      - name: PowerShell scripts parse
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($file in Get-ChildItem infrastructure -Recurse -Filter *.ps1) {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors)
+            foreach ($e in $errors) { Write-Output "::error file=$($file.FullName)::$($e.Message)"; $failed = $true }
+          }
+          if ($failed) { exit 1 }
+      - name: Clean-up tool against a pretend Azure
+        run: pwsh -NoProfile -File infrastructure/terraform/appliance-azure/tests/cleanup.tests.ps1
+
+  # ------------------------------------------------------------------
   # 10. Dependency review (TODO.md T-736, ticket #247)
   # ------------------------------------------------------------------
   # On a pull request, compares the dependencies the change adds or bumps (uv.lock, package-lock.json, the

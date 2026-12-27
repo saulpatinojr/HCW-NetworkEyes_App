@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-26
+
+**The release to tag as `v0.9.1`.** It fixes sign-in on the published web image and adds a way to run the application on
+Azure. It also gathers everything that was under `[Unreleased]` since `[0.9.0]`.
+
+### Fixed
+
+- **The sign-in pages work again in the published web image.** In `v0.9.0` the pages `/auth/signin` and `/local-admin`
+  were built once, ahead of time, so they lacked the one-time code (a nonce) that the browser's content security policy
+  asks for. The browser blocked their inline scripts, so the pages never became interactive. Signing in as the local administrator failed, and the form then put
+  the typed password in the address bar. Every page except Next.js's own last-resort error page is now built per request, the form always sends with POST, and the
+  image build fails if a page is ever built ahead of time again. If you typed a real password into that form on `v0.9.0`,
+  change it, and clear it from the browser history and from any proxy or access log that keeps full addresses.
+- **The web image builds from a Windows checkout.** `prisma-engines.sha256` keeps Unix line endings there.
+
+### Added
+
+- **An Azure deployment, and a clean-up tool that removes all of it** (owner decision 2026-12-26; `TODO.md` T-750).
+  `infrastructure/terraform/appliance-azure` builds the application in one resource group from the published images;
+  `cleanup.ps1` removes everything, including what Azure would keep in a recycle bin for days. A person runs both. No
+  workflow deploys, and no real id, name or domain is in the code. The steps are in `README.md`, "Deploying an environment".
+- A CI job, `Terraform (fmt, validate, test)`, checks it without an Azure sign-in.
+
 ### Changed
 
 - **The Python dependency audit accepts one finding that has no fix yet** (2026-12-23, owner approved; `TODO.md` T-749).

@@ -19,8 +19,8 @@ Facts cross-checked during the audit (design "9. Documentation", Requirement
 findings so the plan captures what was checked, not only what broke:
 
   * **Version.** ``README``/quick-start imply the platform version; the
-    packaged version in ``pyproject.toml`` is ``0.9.0`` and the spec/intro
-    calls the platform ``v0.9.0`` — consistent.
+    packaged version in ``pyproject.toml`` is ``0.9.1`` and the spec/intro
+    calls the platform ``v0.9.1`` — consistent.
   * **CLI entry point.** ``README`` documents the ``network-assessment`` CLI
     (``pip install -e .[dev]`` → ``network-assessment --help``); ``pyproject.toml`` declares
     ``[project.scripts] network-assessment = "network_assessment.cli.main:cli"`` — consistent.
@@ -49,11 +49,9 @@ Executable status of documented paths (Requirement 9.2):
     only present after the documented install step. The documented path is
     therefore *executable only after* its own install prerequisite — recorded so
     the plan states the path's executable status rather than assuming it runs.
-  * **Deploy path.** ``README`` states that deployment does not happen from this
-    repository, which only publishes the images; whoever deploys them owns the
-    Terraform and the deploy workflows. That documented status
-    is accurate: no deploy path is executable from this repository, by design, so
-    it is recorded as documented-non-executable-by-design, not a defect.
+  * **Deploy path.** ``README`` documents one deployment, the Azure Terraform root
+    under ``infrastructure/``, run by a person with ``deploy.ps1``. No workflow
+    deploys, by design, so CI proves only that the code is valid.
 
 Open doc tasks (Requirement 9.3). Of T-103, T-304, T-401 — checked against
 ``TODO.md`` current status:
@@ -88,7 +86,7 @@ def _accuracy_findings() -> list[Finding]:
             proposed_action=(
                 "Verified compliant: the documented platform version is "
                 "consistent with the packaged version. pyproject.toml declares "
-                "version 0.9.0 and the platform is described as v0.9.0; keep "
+                "version 0.9.1 and the platform is described as v0.9.1; keep "
                 "the two in step when the version bumps."
             ),
             dedup_key="documentation:version-accurate",
@@ -173,13 +171,11 @@ def _executable_status_findings() -> list[Finding]:
             area=_AREA,
             severity=Severity.LOW,
             proposed_action=(
-                "Executable status: the deploy path is not executable from this "
-                "repository — README's Deploying an environment section says "
-                "that this repository only publishes the images and that "
-                "whoever deploys them owns the Terraform and the deploy "
-                "workflows (TODO.md T-504). "
-                "Recorded as documented-non-executable-by-design; keep README "
-                "saying that deployment happens elsewhere."
+                "Executable status: the Azure deploy path in README's Deploying "
+                "an environment section is run by a person with deploy.ps1; no "
+                "workflow runs it (TODO.md T-750), so CI proves only that the "
+                "Terraform is valid. There is no AWS deploy path in this "
+                "repository. Keep the README steps matching the scripts."
             ),
             dedup_key="documentation:aws-deploy-path-not-executable",
             subject="README.md::deploying-an-environment",
