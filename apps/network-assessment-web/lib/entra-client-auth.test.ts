@@ -41,7 +41,7 @@ async function signIn(env: Record<string, string>, assertion?: () => Promise<str
   const config: AuthConfig = {
     basePath: "/api/auth",
     trustHost: true,
-    secret: "test-only",
+    secret: crypto.randomUUID(),
     skipCSRFCheck: skipCSRFCheck as AuthConfig["skipCSRFCheck"],
     logger: { error: () => {} },
     providers: [entraProvider((profile) => ({ id: profile.sub, role: "ANALYST" }), env, assertion)],
@@ -79,7 +79,7 @@ describe("entraProvider", () => {
 
   it("uses the secret when one is set", async () => {
     const assertion = vi.fn(async () => "identity-token");
-    const { token } = await signIn({ ...IDENTITY, AZURE_AD_CLIENT_SECRET: "example" }, assertion);
+    const { token } = await signIn({ ...IDENTITY, AZURE_AD_CLIENT_SECRET: crypto.randomUUID() }, assertion);
     expect(token.authorization).toMatch(/^Basic /);
     expect(token.form.has("client_assertion")).toBe(false);
     expect(assertion).not.toHaveBeenCalled();
