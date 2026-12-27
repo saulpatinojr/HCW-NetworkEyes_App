@@ -57,15 +57,13 @@ resource "azuread_app_role_assignment" "users" {
   resource_object_id  = azuread_service_principal.web.object_id
 }
 
-resource "time_rotating" "client_secret" {
-  rotation_days = 90
-}
-
-resource "azuread_application_password" "web" {
+# No client secret: many tenants forbid them, and one would expire. The web app proves who it is with a short-lived token
+# of its managed identity (lib/entra-client-auth.ts), and this is what makes Entra accept that token.
+resource "azuread_application_federated_identity_credential" "web" {
   application_id = azuread_application.web.id
-  display_name   = "appliance"
-  end_date       = timeadd(time_rotating.client_secret.id, "4320h")
-  rotate_when_changed = {
-    rotation = time_rotating.client_secret.id
-  }
+  display_name   = "web-managed-identity"
+  description    = "The appliance's managed identity signs in as this application."
+  audiences      = ["api://AzureADTokenExchange"]
+  issuer         = "https://login.microsoftonline.com/${var.tenant_id}/v2.0"
+  subject        = azurerm_user_assigned_identity.this.principal_id
 }

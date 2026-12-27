@@ -1,6 +1,6 @@
 import NextAuth from "next-auth";
-import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import { entraProvider } from "@/lib/entra-client-auth";
 import { prisma } from "@/lib/prisma";
 import { UserRole } from "@prisma/client";
 
@@ -23,28 +23,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   adapter: PrismaAdapter(prisma),
   providers: [
-    MicrosoftEntraID({
-      clientId: process.env.AZURE_AD_CLIENT_ID!,
-      clientSecret: process.env.AZURE_AD_CLIENT_SECRET!,
-      // next-auth v5 beta dropped tenantId as a standalone prop.
-      // Pass the OIDC issuer URL directly; the provider appends
-      // /.well-known/openid-configuration for discovery.
-      issuer: `https://login.microsoftonline.com/${process.env.AZURE_AD_TENANT_ID}/v2.0`,
-      // Entra ID does not always populate the `email` claim — admin and
-      // service accounts often only have `preferred_username` (the UPN).
-      // PrismaAdapter requires a non-null email to create the User row, so
-      // we fall back to preferred_username (always non-null for org accounts).
-      profile(profile) {
-        return {
-          id: profile.sub,
-          name: profile.name ?? profile.preferred_username,
-          email: profile.email ?? profile.preferred_username,
-          image: null,
-          // Default role for new users. Existing users retain their DB role.
-          role: UserRole.ANALYST,
-        };
-      },
-    }),
+    // Entra ID does not always populate the `email` claim — admin and
+    // service accounts often only have `preferred_username` (the UPN).
+    // PrismaAdapter requires a non-null email to create the User row, so
+    // we fall back to preferred_username (always non-null for org accounts).
+    entraProvider((profile) => ({
+      id: profile.sub,
+      name: profile.name ?? profile.preferred_username,
+      email: profile.email ?? profile.preferred_username,
+      image: null,
+      // Default role for new users. Existing users retain their DB role.
+      role: UserRole.ANALYST,
+    })),
   ],
   callbacks: {
     // Attach user role to the session token so UI can make auth decisions.

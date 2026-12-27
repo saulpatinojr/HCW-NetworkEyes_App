@@ -3,10 +3,10 @@
 .SYNOPSIS
 Deploys a released version of NetworkEyes to Azure, or shows what it would create.
 .EXAMPLE
-./deploy.ps1 -Version 0.9.1 -PlanOnly
+./deploy.ps1 -Version 0.9.2 -PlanOnly
 Lists every resource and creates nothing.
 .EXAMPLE
-./deploy.ps1 -Version 0.9.1
+./deploy.ps1 -Version 0.9.2
 Shows the list, asks you to type the resource group's name, then creates it.
 #>
 param(
@@ -20,6 +20,10 @@ param(
     [switch]$Approved
 )
 . (Join-Path $PSScriptRoot 'common.ps1')
+
+if ([version]$Version -lt [version]'0.9.2') {
+    throw "Version $Version needs a client secret for Microsoft sign-in, and this deployment creates none. Use 0.9.2 or later."
+}
 
 $target = Get-Target
 Assert-Target $target
@@ -93,8 +97,7 @@ try {
         [pscustomobject]@{ Action = $_.change.actions -join '+'; Resource = $_.address; Name = $name ?? '(decided when created)' }
     } | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
     Write-Host "$(@($changes).Count) changes."
-    # The sign-in secret is replaced every 90 days on purpose.
-    $deleted = @($changes | Where-Object { $_.change.actions -contains 'delete' -and $_.type -notin 'azuread_application_password', 'time_rotating' })
+    $deleted = @($changes | Where-Object { $_.change.actions -contains 'delete' })
     if ($deleted) { Write-Warning "This plan deletes or replaces: $($deleted.address -join ', ')" }
     if ($PlanOnly) { Write-Host 'Plan only: nothing was created.'; return }
 

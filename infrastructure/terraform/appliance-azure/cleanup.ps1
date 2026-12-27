@@ -27,6 +27,9 @@ $fact = Get-StateFact
 Assert-StateMatch $target $fact
 $inGroup = "$($target.GroupId)/*"
 $marker = "*Deployment: $($target.GroupId)"
+# Azure writes the id of a deleted AI account in another form than that of a live one.
+$deletedAi = "/subscriptions/$($target.Subscription)/providers/Microsoft.CognitiveServices/locations/*/resourceGroups/$($target.ResourceGroup)/deletedAccounts/*"
+$budgets = "https://management.azure.com/subscriptions/$($target.Subscription)/providers/Microsoft.Consumption/budgets?api-version=2023-05-01"
 $subscription = @('--subscription', $target.Subscription)
 
 # The identity can hold Reader in other subscriptions too: those in terraform.tfvars now, and those in the state.
@@ -68,8 +71,14 @@ function Get-Leftover {
         }
     }
     foreach ($account in @(Invoke-Az (@('cognitiveservices', 'account', 'list-deleted') + $subscription))) {
-        if ($account -and $account.id -like $inGroup) {
+        if ($account -and $account.id -like $deletedAi) {
             [pscustomobject]@{ Kind = 'deleted-ai'; Name = $account.name; Id = $account.id; Location = $account.location }
+        }
+    }
+    # A budget outlives its resource group.
+    foreach ($budget in @((Invoke-Az @('rest', '--method', 'get', '--url', $budgets)).value)) {
+        if ($budget -and $budget.id -like $inGroup) {
+            [pscustomobject]@{ Kind = 'budget'; Name = $budget.name; Id = $budget.id; Location = '' }
         }
     }
     $filter = [uri]::EscapeDataString("displayName eq '$($target.Registration)'")
@@ -115,6 +124,9 @@ if ($found) {
 
     foreach ($role in $found | Where-Object Kind -EQ 'role') {
         Invoke-Az @('role', 'assignment', 'delete', '--ids', $role.Id, '--subscription', $role.Location) | Out-Null
+    }
+    foreach ($budget in $found | Where-Object Kind -EQ 'budget') {
+        Invoke-Az @('rest', '--method', 'delete', '--url', "https://management.azure.com$($budget.Id)?api-version=2023-05-01") | Out-Null
     }
     # Without --force a deleted workspace is kept for 14 days and comes back, with its old data, under the same name.
     foreach ($item in $found | Where-Object { $_.Kind -eq 'resource' -and $_.Name -like 'Microsoft.OperationalInsights/workspaces *' }) {
