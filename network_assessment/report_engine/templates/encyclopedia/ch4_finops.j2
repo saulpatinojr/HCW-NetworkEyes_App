@@ -1,6 +1,5 @@
 <div class="chapter" id="ch4">
-<p class="kicker">Chapter 4</p>
-<h1>FinOps Cost Matrix</h1>
+<h1>4. FinOps Cost Matrix</h1>
 
 <p>
   Network resources accrue cost whether or not they carry traffic: orphaned
@@ -34,7 +33,7 @@
   <tr>
     <td>{{ r.rule_id }}</td>
     <td>{{ r.traffic_direction | replace("_", "-") }}</td>
-    <td><span class="badge badge-{{ r.severity }}">{{ r.severity }}</span></td>
+    <td><span class="badge badge-{{ r.severity }}">{{ r.severity | capitalize }}</span></td>
     <td>{{ r.region }}</td>
     <td>{{ r.resource_type }}</td>
     <td>{{ r.finding_count }}</td>
@@ -52,7 +51,7 @@
   {% for f in cost_findings %}
   <tr>
     <td>{{ f.rule_id }}</td>
-    <td>{{ f.title }}</td>
+    <td>{{ f.title | bare_title(f.rule_id) }}</td>
     <td>{{ f.resource_id }}</td>
     <td>{{ f.region }}</td>
     <td>{% if f.est_monthly_cost_usd is not none %}${{ "%.2f" | format(f.est_monthly_cost_usd) }} <span class="verify">[VERIFY]</span>{% else %}—{% endif %}</td>

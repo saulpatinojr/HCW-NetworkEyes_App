@@ -157,7 +157,8 @@ class TestHtmlPreview:
         renderer.render(report=report, output_path=out)
         content = out.read_text()
         # CRITICAL badge must appear before HIGH badge
-        assert content.index("badge CRITICAL") < content.index("badge HIGH")
+        findings = content[content.index("<h3>") :]
+        assert findings.index("badge-CRITICAL") < findings.index("badge-HIGH")
 
     def test_all_severity_classes_present(self, tmp_path):
         report = _make_report(review_complete=True)

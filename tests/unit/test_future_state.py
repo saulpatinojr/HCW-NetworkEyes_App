@@ -219,7 +219,7 @@ def test_future_state_xml_marks_recommended_resources():
     xml = generate_future_state_topology(topology, classification)
     ET.fromstring(xml)  # noqa: S314 — well-formedness gate
     # Net-new route server carries the dashed bright-teal treatment + suffix
-    assert "strokeColor=#00E9BB" in xml
+    assert "strokeColor=#006569" in xml
     assert "dashed=1" in xml
     assert RECOMMENDED_SUFFIX in xml
 

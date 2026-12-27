@@ -22,6 +22,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from network_assessment.core.findings_schema import FindingSeverity, FindingsReport
+from network_assessment.report_engine.look import add_look
 
 logger = logging.getLogger("network_assessment.report.regional")
 
@@ -38,9 +39,12 @@ class RegionalReportRenderer:
         if lang not in _SUPPORTED_LANGS:
             raise ValueError(f"Unsupported language: {lang!r}. Supported: {_SUPPORTED_LANGS}")
         self._lang = lang
-        self._env = Environment(
-            loader=FileSystemLoader(str(templates_dir)),
-            autoescape=select_autoescape(["html", "j2"]),
+        self._env = add_look(
+            Environment(
+                loader=FileSystemLoader(str(templates_dir)),
+                autoescape=select_autoescape(["html", "j2"]),
+            ),
+            templates_dir,
         )
 
     def render(

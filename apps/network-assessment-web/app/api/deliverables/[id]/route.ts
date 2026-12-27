@@ -86,88 +86,100 @@ function markdownToHtml(title: string, markdown: string, nonce: string): string 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${escapeHtml(title)}</title>
 <style>
+  /* NetworkEyes' colors and font, as in app/theme.css; this page cannot load that file. It follows the computer's
+     light or dark theme, and prints light. */
+  @font-face { font-family: "Figtree"; src: url("/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --navy-900:#0f172a; --navy-800:#1e293b; --navy-700:#334155; --navy-300:#cbd5e1; --teal:#0d9488; }
-  html { scroll-behavior: smooth; }
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#f9fafc, #121315); --card: light-dark(#ffffff, #1a1c20);
+    --low: light-dark(#f4f6f9, #222429); --line: light-dark(#e4e6ec, #2d2f35);
+    --ink: light-dark(#191a20, #f4f6f9); --ink-2: light-dark(#52555e, #bbbdc4);
+    --primary: light-dark(#006569, #96d4d8); --on-primary: light-dark(#ffffff, #002d30);
+    --soft: light-dark(#c3e8ea, #08494c); --on-soft: light-dark(#003638, #cfebec);
+    --rail: light-dark(#dcf2f3, #17292a); --on-rail: light-dark(#003638, #cfebec);
+    --pill: light-dark(#a5d9dc, #0d5c60); --on-pill: light-dark(#191a20, #ffffff);
+    --warn: light-dark(#7a5200, #ffdfa6);
+  }
+  html { scroll-behavior: smooth; scroll-padding-top: 96px; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--navy-900); color: var(--navy-300); line-height: 1.65;
+    font-family: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--page); color: var(--ink); font-size: 16px; line-height: 1.6;
   }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   .toolbar {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    background: var(--navy-800); border-bottom: 1px solid var(--navy-700);
-    padding: 0.75rem 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    position: sticky; top: 0; z-index: 100; background: var(--page); border-bottom: 1px solid var(--line);
+    padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   }
-  .toolbar h1 { font-size: 0.875rem; font-weight: 600; color: #f1f5f9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .toolbar h1 { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 18px; font-weight: 600; }
+  .toolbar h1 img { width: 40px; height: 40px; flex: none; }
+  .toolbar h1 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .btn-print {
-    background: var(--teal); color: #fff; border: none; flex: none;
-    padding: 0.4rem 1rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    background: var(--primary); color: var(--on-primary); border: none; flex: none; min-height: 48px;
+    padding: 8px 24px; border-radius: 24px; font: inherit; font-weight: 600; cursor: pointer;
   }
-  .btn-print:hover { background: #0f766e; }
   .review-banner {
-    margin-top: 3.4rem; padding: 0.6rem 1.5rem; font-size: 0.8rem;
-    background: #451a03; color: #fdba74; border-bottom: 1px solid #7c2d12;
+    width: calc(100% - 48px); max-width: 1352px; margin: 24px auto 0; padding: 12px 24px; font-size: 14px; font-weight: 600;
+    background: var(--low); color: var(--warn); border: 1px solid currentColor; border-radius: 16px;
   }
-  .layout { display: flex; max-width: 1400px; margin: 0 auto; gap: 2rem; padding: 1.5rem; }
-  .review-banner + .layout { margin-top: 0; }
-  body > .layout:first-of-type { margin-top: 3.4rem; }
+  .layout { display: flex; max-width: 1400px; margin: 0 auto; gap: 24px; padding: 24px; }
   nav.toc {
-    position: sticky; top: 4.5rem; align-self: flex-start; flex: 0 0 280px;
-    max-height: calc(100vh - 6rem); overflow-y: auto;
-    background: var(--navy-800); border: 1px solid var(--navy-700); border-radius: 0.75rem;
-    padding: 1rem; font-size: 0.8rem;
+    position: sticky; top: 96px; align-self: flex-start; flex: 0 0 280px;
+    max-height: calc(100vh - 120px); overflow-y: auto;
+    background: var(--rail); color: var(--on-rail); border-radius: 32px; padding: 24px 12px; font-size: 14px;
   }
-  nav.toc .toc-title { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; margin-bottom: 0.5rem; }
-  nav.toc a { display: block; color: var(--navy-300); text-decoration: none; padding: 0.2rem 0.4rem; border-radius: 0.35rem; }
-  nav.toc a:hover { background: var(--navy-700); color: #fff; }
-  nav.toc a.toc-sub { padding-left: 1.2rem; color: #94a3b8; font-size: 0.75rem; }
+  nav.toc .toc-title { font-size: 18px; font-weight: 600; margin: 0 12px 8px; }
+  nav.toc a { display: block; color: inherit; text-decoration: none; padding: 8px 12px; border-radius: 16px; line-height: 1.4; }
+  nav.toc a.toc-section { font-weight: 600; }
+  nav.toc a.toc-sub { padding-left: 24px; }
+  nav.toc a:hover { background: var(--pill); color: var(--on-pill); }
   main.doc {
-    flex: 1; min-width: 0; background: var(--navy-800); border: 1px solid var(--navy-700);
-    border-radius: 0.75rem; padding: 2.5rem 3rem;
+    flex: 1; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 40px 48px;
   }
-  main.doc h1 { color: #f8fafc; font-size: 1.7rem; margin-bottom: 1rem; letter-spacing: -0.01em; }
-  main.doc h2 { color: #f1f5f9; font-size: 1.3rem; margin: 2.2rem 0 0.8rem; padding-top: 1rem; border-top: 1px solid var(--navy-700); }
-  main.doc h3 { color: #e2e8f0; font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
-  main.doc p { margin: 0.6rem 0; }
-  main.doc ul, main.doc ol { margin: 0.6rem 0 0.6rem 1.4rem; }
-  main.doc blockquote { border-left: 3px solid var(--teal); padding: 0.4rem 1rem; margin: 0.8rem 0; color: #94a3b8; background: rgba(13,148,136,0.06); border-radius: 0 0.4rem 0.4rem 0; }
-  main.doc code { font-family: Consolas, Monaco, "Courier New", monospace; font-size: 0.85em; background: var(--navy-900); padding: 0.1em 0.35em; border-radius: 0.3em; color: #5eead4; }
-  main.doc pre { background: var(--navy-900); border: 1px solid var(--navy-700); border-radius: 0.5rem; padding: 1rem; overflow-x: auto; margin: 0.8rem 0; }
-  main.doc pre code { background: none; padding: 0; color: #e2e8f0; }
-  main.doc table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.85rem; }
-  main.doc th, main.doc td { border: 1px solid var(--navy-700); padding: 0.45rem 0.7rem; text-align: left; vertical-align: top; }
-  main.doc th { background: var(--navy-900); color: #f1f5f9; }
-  main.doc a { color: #2dd4bf; }
-  main.doc hr { border: none; border-top: 1px solid var(--navy-700); margin: 2rem 0; }
-  @media (max-width: 900px) { nav.toc { display: none; } main.doc { padding: 1.5rem; } }
+  main.doc h1, main.doc h2, main.doc h3 { font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+  main.doc h1 { font-size: 36px; margin-bottom: 16px; }
+  main.doc h2 { font-size: 24px; margin: 40px 0 12px; }
+  main.doc h3 { font-size: 18px; margin: 24px 0 8px; }
+  main.doc p, main.doc li { max-width: 75ch; }
+  main.doc p { margin: 12px 0; }
+  main.doc ul, main.doc ol { margin: 12px 0 12px 24px; }
+  main.doc blockquote { background: var(--soft); color: var(--on-soft); padding: 12px 24px; margin: 16px 0; border-radius: 16px; }
+  main.doc code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.875em; background: var(--low); padding: 2px 4px; border-radius: 8px; }
+  main.doc pre { background: var(--low); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow-x: auto; margin: 16px 0; }
+  main.doc pre code { background: none; padding: 0; }
+  main.doc table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+  main.doc th, main.doc td { border-bottom: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  main.doc th { background: var(--low); font-weight: 600; }
+  main.doc a { color: var(--primary); }
+  main.doc hr { border: none; border-top: 1px solid var(--line); margin: 32px 0; }
+  @media (max-width: 900px) { nav.toc { display: none; } main.doc { padding: 24px; } main.doc table { display: block; overflow-x: auto; } }
+  @media (max-width: 600px) { .toolbar, .layout { padding-left: 16px; padding-right: 16px; } .review-banner { width: calc(100% - 32px); } main.doc h1 { font-size: 30px; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   @media print {
     @page { size: A4; margin: 2cm 1.8cm; }
+    :root { color-scheme: light; }
     .toolbar, nav.toc, .review-banner { display: none !important; }
-    body { background: #fff; color: #1e293b; }
-    .layout { display: block; padding: 0; margin-top: 0 !important; max-width: none; }
+    body { background: #fff; font-size: 11pt; }
+    .layout { display: block; padding: 0; max-width: none; }
     main.doc { background: transparent; border: none; padding: 0; border-radius: 0; }
-    main.doc h1 { color: #0f172a; font-size: 22pt; margin-top: 30vh; text-align: center; }
-    main.doc h1 + p { text-align: center; }
-    main.doc h2 { color: #0f172a; border-top: none; page-break-before: always; break-before: page; }
-    main.doc h3 { color: #1e293b; }
+    main.doc p, main.doc li { max-width: none; }
+    main.doc h1 { font-size: 30pt; margin-top: 30vh; }
+    main.doc h2 { page-break-before: always; break-before: page; margin-top: 0; }
+    main.doc h2, main.doc h3 { break-after: avoid; }
     main.doc table, main.doc pre, main.doc blockquote { page-break-inside: avoid; break-inside: avoid; }
-    main.doc th { background: #f1f5f9; color: #0f172a; }
-    main.doc th, main.doc td { border-color: #cbd5e1; }
-    main.doc code, main.doc pre { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
-    main.doc pre code { color: #0f172a; }
-    main.doc a { color: #0f766e; text-decoration: none; }
-    main.doc blockquote { background: #f8fafc; color: #475569; }
+    main.doc blockquote, main.doc th, main.doc code, main.doc pre { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    main.doc a { text-decoration: none; }
   }
 </style>
 </head>
 <body>
 <div class="toolbar">
-  <h1>${escapeHtml(title)}</h1>
+  <h1><img src="/logo.svg" alt=""><span>${escapeHtml(title)}</span></h1>
   <button class="btn-print" id="btn-print" type="button">Print / Save as PDF</button>
 </div>
-${needsReview ? `<div class="review-banner">⚠ This document contains [VERIFY] and/or [REVIEW REQUIRED] flags — it must be reviewed and approved by the engagement team before client delivery.</div>` : ""}
+${needsReview ? `<div class="review-banner">This document contains [VERIFY] or [REVIEW REQUIRED] flags. It must be reviewed and approved by the engagement team before client delivery.</div>` : ""}
 <div class="layout">
-  <nav class="toc"><div class="toc-title">Contents</div>${tocHtml}</nav>
+  <nav class="toc" aria-labelledby="toc-title"><p class="toc-title" id="toc-title">Contents</p>${tocHtml}</nav>
   <main class="doc">${body}</main>
 </div>
 <script nonce="${nonce}">document.getElementById("btn-print").addEventListener("click",function(){window.print();});</script>

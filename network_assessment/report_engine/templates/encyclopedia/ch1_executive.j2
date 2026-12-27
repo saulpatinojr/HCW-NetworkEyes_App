@@ -1,6 +1,5 @@
 <div class="chapter" id="ch1">
-<p class="kicker">Chapter 1</p>
-<h1>Executive Summary &amp; Maturity</h1>
+<h1>1. Executive Summary &amp; Maturity</h1>
 
 <p>
   This assessment evaluated the cloud network estate of
@@ -26,7 +25,7 @@
 {% endif %}
 
 <div class="stat-row">
-  <span class="stat-card"><span class="value{{ " alert" if severity_counts.CRITICAL else "" }}">{{ severity_counts.CRITICAL }}</span><br><span class="label">Critical</span></span>
+  <span class="stat-card"><span class="value">{{ severity_counts.CRITICAL }}</span><br><span class="label">Critical</span></span>
   <span class="stat-card"><span class="value">{{ severity_counts.HIGH }}</span><br><span class="label">High</span></span>
   <span class="stat-card"><span class="value">{{ total_count }}</span><br><span class="label">Total findings</span></span>
   <span class="stat-card"><span class="value">${{ "%.0f" | format(total_est_monthly_cost) }}</span><br><span class="label">Est. monthly impact <span class="verify">[VERIFY]</span></span></span>
@@ -43,7 +42,7 @@
 <h2>Findings by severity and traffic plane</h2>
 {% if severity_direction %}
 <table>
-  <tr><th>Traffic plane</th>{% for sev in severity_order %}<th>{{ sev }}</th>{% endfor %}</tr>
+  <tr><th>Traffic plane</th>{% for sev in severity_order %}<th>{{ sev | capitalize }}</th>{% endfor %}</tr>
   {% for direction, row in severity_direction.items() %}
   <tr>
     <td>{{ direction | replace("_", "-") }}</td>
@@ -53,7 +52,7 @@
 </table>
 {% else %}
 <table>
-  <tr><th>Traffic plane</th>{% for sev in severity_order %}<th>{{ sev }}</th>{% endfor %}</tr>
+  <tr><th>Traffic plane</th>{% for sev in severity_order %}<th>{{ sev | capitalize }}</th>{% endfor %}</tr>
   {% for direction, items in findings_by_direction.items() %}
   <tr>
     <td>{{ direction | replace("_", "-") }}</td>
@@ -70,9 +69,9 @@
   {% for f in top_findings[:(10 if is_condensed else 25)] %}
   <tr>
     <td>{{ loop.index }}</td>
-    <td><span class="badge badge-{{ f.severity }}">{{ f.severity }}</span></td>
+    <td><span class="badge badge-{{ f.severity }}">{{ f.severity | capitalize }}</span></td>
     <td>{{ f.rule_id }}</td>
-    <td>{{ f.title }}</td>
+    <td>{{ f.title | bare_title(f.rule_id) }}</td>
     <td>{{ f.traffic_direction | replace("_", "-") }}</td>
   </tr>
   {% endfor %}

@@ -16,8 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   above it on a phone, where they used to take half the screen. The colors come from
   `apps/network-assessment-web/app/theme.css`, the design file that every HCW app shares. What the pages do is unchanged. The
   presentation pages now name themselves in their heading, with the organization under it.
-- **The web pages no longer use the Aeonik font** (`REVIEW.md` R-020). Figtree is under the SIL Open Font License. The PDF
-  and slide reports still use Aeonik and the earlier logo.
+- **The reports have the same look.** The PDF reports, the slides, the HTML preview, the report page that the web app
+  serves and the delivery page use NetworkEyes' aqua, the Raincloud logo and Figtree. The colors for the report engine are in
+  `network_assessment/report_engine/look.py`. The slides are now built from tables, a chart and shapes that can be edited, and
+  the appendix lists every finding over as many slides as it needs. A slide asks for Figtree by name, so a computer without
+  the font shows its own instead.
+- **The Aeonik font is gone from the repository** (`REVIEW.md` R-020). Figtree is under the SIL Open Font License.
+
+### Fixed
+
+- The maturity chart in the expanded report no longer cuts off the names at its sides.
+- A finding's framework control is named in the slides and the HTML preview, where a finding of the current schema showed
+  "None".
 
 ## [0.9.2] - 2026-12-27
 

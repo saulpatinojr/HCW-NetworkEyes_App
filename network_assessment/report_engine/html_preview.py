@@ -21,6 +21,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from network_assessment.core.findings_schema import FindingSeverity, FindingsReport
+from network_assessment.report_engine.look import add_look
 
 logger = logging.getLogger("network_assessment.report.preview")
 
@@ -31,9 +32,12 @@ class HtmlPreviewRenderer:
     """Renders a self-contained HTML preview. No external toolchain required."""
 
     def __init__(self, templates_dir: Path = _TEMPLATES_DIR):
-        self._env = Environment(
-            loader=FileSystemLoader(str(templates_dir)),
-            autoescape=select_autoescape(["html", "j2"]),
+        self._env = add_look(
+            Environment(
+                loader=FileSystemLoader(str(templates_dir)),
+                autoescape=select_autoescape(["html", "j2"]),
+            ),
+            templates_dir,
         )
 
     def render(self, report: FindingsReport, output_path: Path) -> Path:

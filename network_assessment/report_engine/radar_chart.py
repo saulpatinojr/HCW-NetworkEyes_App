@@ -3,8 +3,7 @@
 Pure string-building helper: no matplotlib, no raster output. The returned
 SVG embeds directly into Jinja2 templates and renders in WeasyPrint.
 
-Palette: navy #012638 (text/axes), warm gray #F2F1ED-derived grid,
-bright teal #00E9BB (score polygon), dark teal #004E3D (labels).
+Colors and the font are the report engine's own (look.py): the score in NetworkEyes' aqua, words in the ink color.
 """
 
 from __future__ import annotations
@@ -12,14 +11,14 @@ from __future__ import annotations
 import math
 from xml.sax.saxutils import escape
 
+from network_assessment.report_engine.look import FONT_NAME, GRID, INK, PRIMARY, TONE
+
 _MIN_RADAR_DIMENSIONS = 3
 
-_NAVY = "#012638"
-_DARK_TEAL = "#004E3D"
-_BRIGHT_TEAL = "#00E9BB"
-_GRID = "#D8D6CE"  # warm-gray grid lines (darkened #F2F1ED for visibility)
+_FONT = f"{FONT_NAME}, sans-serif"
 
 _GRID_RINGS = (25, 50, 75, 100)
+_SIDE = 90  # px on the left and right, so that a long name beside the chart is not cut off
 
 
 def _point(cx: float, cy: float, angle: float, radius: float) -> tuple[float, float]:
@@ -36,7 +35,7 @@ def radar_chart_svg(
     Args:
         dimensions: (label, score) pairs; scores are clamped to 0–100.
                     At least 3 dimensions are required for a polygon.
-        size: SVG width/height in px (viewBox units).
+        size: SVG height in px (viewBox units); the width adds room for the names at the sides.
         title: Optional accessible <title> element text.
 
     Returns:
@@ -52,8 +51,8 @@ def radar_chart_svg(
     angles = [(-math.pi / 2) + (2 * math.pi * i / n) for i in range(n)]
 
     parts: list[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
-        f'viewBox="0 0 {size} {size}" role="img">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size + 2 * _SIDE}" height="{size}" '
+        f'viewBox="{-_SIDE} 0 {size + 2 * _SIDE} {size}" role="img">'
     ]
     if title:
         parts.append(f"<title>{escape(title)}</title>")
@@ -64,16 +63,14 @@ def radar_chart_svg(
             f"{x:.1f},{y:.1f}"
             for x, y in (_point(cx, cy, a, radius * ring / 100.0) for a in angles)
         )
-        parts.append(
-            f'<polygon points="{ring_pts}" fill="none" stroke="{_GRID}" stroke-width="1"/>'
-        )
+        parts.append(f'<polygon points="{ring_pts}" fill="none" stroke="{GRID}" stroke-width="1"/>')
 
     # Axes + labels
     for (label, _), angle in zip(dimensions, angles, strict=True):
         ax, ay = _point(cx, cy, angle, radius)
         parts.append(
             f'<line x1="{cx:.1f}" y1="{cy:.1f}" x2="{ax:.1f}" y2="{ay:.1f}" '
-            f'stroke="{_GRID}" stroke-width="1"/>'
+            f'stroke="{GRID}" stroke-width="1"/>'
         )
         lx, ly = _point(cx, cy, angle, radius + 18)
         anchor = "middle"
@@ -83,8 +80,8 @@ def radar_chart_svg(
             anchor = "end"
         parts.append(
             f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anchor}" '
-            f'dominant-baseline="middle" font-size="13" font-family="Aeonik, sans-serif" '
-            f'fill="{_DARK_TEAL}">{escape(str(label))}</text>'
+            f'dominant-baseline="middle" font-size="13" font-family="{_FONT}" '
+            f'fill="{INK}">{escape(str(label))}</text>'
         )
 
     # Score polygon
@@ -94,16 +91,16 @@ def radar_chart_svg(
     ]
     score_pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in score_coords)
     parts.append(
-        f'<polygon points="{score_pts}" fill="{_BRIGHT_TEAL}" fill-opacity="0.35" '
-        f'stroke="{_BRIGHT_TEAL}" stroke-width="2.5"/>'
+        f'<polygon points="{score_pts}" fill="{TONE}" fill-opacity="0.45" '
+        f'stroke="{PRIMARY}" stroke-width="2.5"/>'
     )
 
     # Vertex dots + score values
     for (_, score), (x, y) in zip(dimensions, score_coords, strict=True):
-        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{_DARK_TEAL}"/>')
+        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{PRIMARY}"/>')
         parts.append(
             f'<text x="{x:.1f}" y="{y - 9:.1f}" text-anchor="middle" font-size="11" '
-            f'font-weight="700" font-family="Aeonik, sans-serif" fill="{_NAVY}">'
+            f'font-weight="700" font-family="{_FONT}" fill="{INK}">'
             f"{max(0.0, min(100.0, float(score))):.0f}</text>"
         )
 
