@@ -3115,10 +3115,10 @@ On 2026-12-26 the owner asked for the build-out to live in this repository, with
 replaces the "no Terraform here" half of T-504 for Azure only. `infrastructure/terraform/appliance-azure` is the result. Checked so
 far: format, validity and tests with stand-in providers, and on 2026-12-27 a real build with the `0.9.1` images (migrations, local
 administrator, a scan with the managed identity, a saved diagram, AI analysis, a report, the AI chat) and a real clean-up, checked
-against Azure and Entra directly. It found the faults that `0.9.2` fixes. Open:
-- `[VERIFY]` A person signs in with Microsoft Entra on `0.9.2` or later. The sign-in page was reached; the secretless token
-  exchange has been tested only against a pretend Entra.
-- `[VERIFY]` A second deployment that no reserved name blocks.
+against Azure and Entra directly. It found the faults that `0.9.2` fixes. Later on
+2026-12-27 `0.9.2` was built in the same subscription: all 39 items were created, no reserved name blocked the second
+build, and the owner signed in with Microsoft Entra and confirmed it, with no client secret set. `cleanup.ps1` then
+removed it, and a separate check of Azure and Entra found only the managed identity record that Entra keeps for 30 days. Open:
 - The web, API and database-job containers share one managed identity, so each can read every secret in the vault. Split it
   per container before this is used for more than a demo.
 - Add `Terraform (fmt, validate, test)` to the `Protect main` ruleset (owner).
