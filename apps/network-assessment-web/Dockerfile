@@ -32,7 +32,7 @@ ARG DRAWIO_SOURCE_SHA256=0b3a7729de171ea269f0a7f4f31328f35734508027c9ef0f6414bb8
 # builds; an arm64 build would fetch linux-arm64-openssl-3.0.x and the list would need those engines.
 
 # ── Stage 1: deps ────────────────────────────────────────────────────────────
-FROM node:26-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS deps
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS deps
 WORKDIR /app
 
 # No extra packages: Alpine needed libc6-compat for glibc-built binaries, and Debian is glibc already. npm picks
@@ -48,7 +48,7 @@ RUN npm ci --legacy-peer-deps \
  && sh scripts/check-prisma-engines.sh prisma-engines.sha256 node_modules
 
 # ── Stage 2: builder ─────────────────────────────────────────────────────────
-FROM node:26-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS builder
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS builder
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
@@ -99,7 +99,7 @@ RUN npm run build \
 # (its own postinstall script, the same download the deps stage makes), and the
 # client is generated from the schema. The generated client is what seed-local-admin.js
 # loads, so this stage does not depend on the builder (no Next.js build).
-FROM node:26-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS migrator-deps
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS migrator-deps
 WORKDIR /src
 
 # Prisma checkpoint telemetry would try to reach the network and write under $HOME.
@@ -125,7 +125,7 @@ RUN node_modules/.bin/prisma generate \
 # Standalone image used exclusively to run `prisma migrate deploy` once per
 # deployment (via workflow 210). Keeping CLI deps out of the runtime image avoids
 # chasing Prisma's transitive dep tree (effect, fast-check, etc.) across upgrades.
-FROM node:26-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS migrator
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS migrator
 WORKDIR /app
 
 # Debian's security updates first (`apt-get upgrade`, deliberate, TODO.md T-741): the base is pinned by digest, but
@@ -209,7 +209,7 @@ CMD ["./prisma/migrate.sh"]
 # Everything the embedded editor does not use is deleted before the files can reach the runner: the Java and OAuth
 # server side (WEB-INF, with its jars and empty client id files), the viewer and integration bundles, the template
 # gallery, the math renderer, source maps and every language file but English. What remains is about 65 MB.
-FROM node:26-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS drawio-webapp
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS drawio-webapp
 
 # bash with pipefail: the checksum script and the check of its result run in pipes and substitutions, and a failure
 # on the left of a pipe must fail the build (hadolint DL4006). Debian's default /bin/sh (dash) has no pipefail.
@@ -263,7 +263,7 @@ RUN find /out -type d -exec chmod 555 {} + \
  && find /out -type f -exec chmod 444 {} +
 
 # ── Stage 5: runner ──────────────────────────────────────────────────────────
-FROM node:26-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS runner
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
