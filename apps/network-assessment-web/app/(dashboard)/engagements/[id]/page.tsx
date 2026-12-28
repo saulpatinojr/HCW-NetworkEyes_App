@@ -79,7 +79,7 @@ export default async function EngagementOverviewPage({ params }: PageProps) {
     <div className="space-y-5">
       {/* ── Phase stepper ── */}
       <div className="glass p-6">
-        <h2 className="label-caps mb-5 text-navy-400 dark:text-navy-300">
+        <h2 className="part-title mb-5">
           Engagement Progress
         </h2>
         {/* WAI-23: Stepper wrapped in nav and ol for accessibility */}
@@ -100,9 +100,9 @@ export default async function EngagementOverviewPage({ params }: PageProps) {
                       className={[
                         "flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold transition-colors",
                         done
-                          ? "bg-teal-500 text-white shadow-md shadow-teal-500/30"
+                          ? "bg-soft text-on-soft"
                           : active
-                            ? "bg-navy-800 text-white ring-2 ring-teal-500/50 dark:bg-navy-600"
+                            ? "bg-primary text-on-primary"
                             : "bg-navy-50 text-navy-300 dark:bg-navy-800/60 dark:text-navy-500",
                       ].join(" ")}
                     >
@@ -188,7 +188,7 @@ export default async function EngagementOverviewPage({ params }: PageProps) {
           {totalFindings > 0 && (
             <div className="glass p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="label-caps text-navy-400 dark:text-navy-300">
+                <h3 className="part-title">
                   Findings Breakdown
                 </h3>
                 <Link href={`/engagements/${id}/findings`} className="text-xs font-semibold text-teal-600 hover:underline dark:text-teal-400">
@@ -232,7 +232,7 @@ export default async function EngagementOverviewPage({ params }: PageProps) {
           {base.deliverables.length > 0 && (
             <div className="glass p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="label-caps text-navy-400 dark:text-navy-300">
+                <h3 className="part-title">
                   Latest Deliverables
                 </h3>
                 <Link href={`/engagements/${id}/deliverables`} className="text-xs font-semibold text-teal-600 hover:underline dark:text-teal-400">
@@ -267,7 +267,7 @@ export default async function EngagementOverviewPage({ params }: PageProps) {
 
       {/* ── Quick links bento ── */}
       <div>
-        <h2 className="label-caps mb-3 text-navy-400 dark:text-navy-300">
+        <h2 className="part-title mb-3">
           Jump to
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

@@ -96,8 +96,8 @@ export default async function PresentationOverviewPage({ params }: PageProps) {
       {/* ── Header ── */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="label-caps text-navy-500">Assessment Overview</h2>
-          <h1 className="mt-0.5 text-xl font-black text-navy-800 dark:text-navy-100">{engagement.clientOrg}</h1>
+          <h1 className="text-2xl font-black text-navy-800 dark:text-navy-100">Assessment Overview</h1>
+          <p className="mt-1 text-sm text-navy-400">{engagement.clientOrg}</p>
         </div>
         {jobDate && (
           <p className="text-xs text-navy-500">
@@ -139,7 +139,7 @@ export default async function PresentationOverviewPage({ params }: PageProps) {
         <div className="glass flex flex-col items-center gap-3 rounded-xl p-6 sm:flex-row">
           <MaturityRadar dims={dims} />
           <div className="w-full space-y-2">
-            <h2 className="label-caps text-navy-500">Maturity Dimensions</h2>
+            <h2 className="part-title">Maturity Dimensions</h2>
             {dims.map((d) => (
               <div key={d.label} className="flex items-center gap-2">
                 <span className="w-24 truncate text-xs text-navy-400">{d.fullLabel}</span>
@@ -158,8 +158,8 @@ export default async function PresentationOverviewPage({ params }: PageProps) {
 
       {/* ── Row 2: Severity Distribution ── */}
       {findings.length > 0 && (
-        <div className="glass rounded-xl p-5">
-          <h2 className="label-caps mb-4 text-navy-500">Severity Distribution</h2>
+        <div className="glass p-5">
+          <h2 className="part-title mb-4">Severity Distribution</h2>
           <div className="grid grid-cols-5 gap-3">
             {SEV_ORDER.map((sev) => {
               const count = bySev[sev]?.length ?? 0;
@@ -174,7 +174,7 @@ export default async function PresentationOverviewPage({ params }: PageProps) {
                     />
                   </div>
                   <p className={`text-xl font-black ${style.text}`}>{count}</p>
-                  <p className={`text-xs font-semibold uppercase tracking-wide ${style.text}`}>
+                  <p className={`text-xs font-semibold ${style.text}`}>
                     {sev === "INFORMATIONAL" ? "Info" : sev[0] + sev.slice(1).toLowerCase()}
                   </p>
                 </div>
@@ -200,8 +200,8 @@ export default async function PresentationOverviewPage({ params }: PageProps) {
 
       {/* ── Row 3: Infrastructure Stats ── */}
       {topology && (
-        <div className="glass rounded-xl p-5">
-          <h2 className="label-caps mb-4 text-navy-500">Infrastructure Topology</h2>
+        <div className="glass p-5">
+          <h2 className="part-title mb-4">Infrastructure Topology</h2>
           <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-12">
             {[
               { label: "Subscriptions", value: stats.subscriptions },
@@ -243,7 +243,7 @@ export default async function PresentationOverviewPage({ params }: PageProps) {
 
       {/* ── Row 4: Navigation Cards ── */}
       <div>
-        <h2 className="label-caps mb-3 text-navy-500">Explore the Assessment</h2>
+        <h2 className="part-title mb-3">Explore the Assessment</h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <NavCard
             href={`${base}/executive`}

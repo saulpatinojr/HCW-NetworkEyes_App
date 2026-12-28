@@ -123,14 +123,14 @@ export function PivotGrid({
   }
 
   return (
-    <div className="glass rounded-xl p-5 print:hidden">
+    <div className="glass p-5 print:hidden">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="label-caps text-navy-500">{title}</h2>
+        <h2 className="part-title">{title}</h2>
         <button
           type="button"
           onClick={exportCsv}
           disabled={result.rows.length === 0}
-          className="rounded-lg border border-teal-600/40 px-3 py-1.5 text-xs font-semibold text-teal-600 transition-colors hover:bg-teal-50 disabled:opacity-40 dark:text-teal-400 dark:hover:bg-teal-900/30"
+          className="rounded-full border border-teal-600/40 px-3 py-1.5 text-xs font-semibold text-teal-600 transition-colors hover:bg-teal-50 disabled:opacity-40 dark:text-teal-400 dark:hover:bg-teal-900/30"
         >
           Export CSV
         </button>
@@ -139,7 +139,7 @@ export function PivotGrid({
       {/* ── Dimension pickers ── */}
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
-          <span className="label-caps text-navy-400">Rows</span>
+          <span className="part-title">Rows</span>
           <select className={selectCls} value={rowDim} onChange={(e) => setRowDim(e.target.value as StatDimension)}>
             {STAT_DIMENSIONS.map((d) => (
               <option key={d} value={d}>{DIMENSION_LABELS[d]}</option>
@@ -147,7 +147,7 @@ export function PivotGrid({
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="label-caps text-navy-400">Columns</span>
+          <span className="part-title">Columns</span>
           <select className={selectCls} value={colDim} onChange={(e) => setColDim(e.target.value as StatDimension | "")}>
             <option value="">— None —</option>
             {STAT_DIMENSIONS.filter((d) => d !== rowDim).map((d) => (
@@ -156,7 +156,7 @@ export function PivotGrid({
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="label-caps text-navy-400">Measure</span>
+          <span className="part-title">Measure</span>
           <select className={selectCls} value={measure} onChange={(e) => setMeasure(e.target.value as StatMeasure)}>
             {STAT_MEASURES.map((m) => (
               <option key={m} value={m}>{MEASURE_LABELS[m]}</option>
@@ -164,7 +164,7 @@ export function PivotGrid({
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="label-caps text-navy-400">Filter</span>
+          <span className="part-title">Filter</span>
           <div className="flex gap-1.5">
             <select className={selectCls} value={filterDim} onChange={(e) => setFilterDim(e.target.value as StatDimension)}>
               {STAT_DIMENSIONS.map((d) => (

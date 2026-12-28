@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <title>Networking Encyclopedia — {{ engagement.client_org or engagement.engagement_id }}</title>
 <style>
+{% include "look.css" %}
 {% include "encyclopedia/encyclopedia.css" %}
 </style>
 </head>
@@ -11,11 +12,11 @@
 
 {# ── Cover ──────────────────────────────────────────────────────────── #}
 <div class="cover">
-  <img class="logo" src="{{ cover_logo_src }}" alt="Hybrid Cloud Works">
+  <div class="rail"><img class="logo" src="{{ logo_src }}" alt="Hybrid Cloud Works"></div>
   <h1>Cloud Networking<br>Encyclopedia</h1>
-  <div class="subtitle">{{ engagement.engagement_name }}{% if engagement.client_org %} — {{ engagement.client_org }}{% endif %}</div>
+  <div class="subtitle">{{ engagement.engagement_name }}{% if engagement.client_org %}<br>{{ engagement.client_org }}{% endif %}</div>
   <span class="edition-tag">{{ "Condensed report" if is_condensed else "Expanded report" }}</span>
-  <div class="meta">
+  <div class="cover-meta">
     Engagement: {{ engagement.engagement_id }}<br>
     {% if engagement.generated_at %}Generated: {{ engagement.generated_at }}<br>{% endif %}
     Prepared by {{ engagement.prepared_by }}

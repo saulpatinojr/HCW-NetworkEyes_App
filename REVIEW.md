@@ -29,7 +29,7 @@ Anything an engineer can solve without external input belongs in [`TODO.md`](TOD
 | [R-017](#r-017--stop-publishing-the-cli-image-on-every-push) | Stop building/publishing the CLI image `sha-<7>` (nothing in this repository pulls it except the release) | Repository owner | Decided 2026-12-20 (owner decision) — keep publishing it, with a fenced build context; implemented (the last stage copies `network_assessment/` only) |
 | [R-018](#r-018--remove-network_assessmentreview-from-the-shipped-package) | Move `network_assessment/review/**` out of the shipped package and API image | Repository owner | Decided 2026-12-20 (owner decision) — moved to `scripts/readiness_review/`; implemented |
 | [R-019](#r-019--diagram-editor-sends-network-topology-to-embeddiagramsnet) | Diagram editor posts network topology XML to public `embed.diagrams.net`; no offline path | Product owner / Security | Decided 2026-10-25 — self-host; implemented (ticket #248). Source decided 2026-12-21: jgraph's tagged source (option B) |
-| [R-020](#r-020--aeonik-font-licence-and-oci-licence-label) | Aeonik typeface licence coverage; OCI label `Proprietary` vs Apache-2.0 `LICENSE` | Legal / brand | Resolved 2026-10-25 — licence label decided (Apache-2.0, done); font: resolved by owner statement that no separate licence is required, no licence file claimed |
+| [R-020](#r-020--aeonik-font-licence-and-oci-licence-label) | Aeonik typeface licence coverage; OCI label `Proprietary` vs Apache-2.0 `LICENSE` | Legal / brand | Resolved 2026-10-25 — licence label decided (Apache-2.0, done); font: no longer used (2026-12-27), replaced by Figtree under the SIL Open Font License |
 | [R-021](#r-021--byo-api-mode-scope-for-10) | Ship 1.0 `saas`-only or complete R-011 first | Product owner / Security | Open — the application review is done and fixed (2026-12-18); the egress review (R-011) is what remains before `byo-api` ships in 1.0 |
 | [R-022](#r-022--version-100-release-identity) | Version 1.0.0 identity: withdrawn `[1.0.0]` heading, version strings, first tag | Repository owner | Decided 2026-12-18 — the release to tag now is `v0.9.0`; `1.0.0` waits for the Critical and High findings. Version strings and heading done; `v0.9.0` was released on 2026-12-18 (`TODO.md` T-728) |
 | [R-025](#r-025--the-drawio-mcp-route-is-internal-only) | Is `/api/drawio-mcp` public or internal only? | Repository owner | Decided 2026-10-24 — internal only; implemented (ticket #245) |
@@ -1023,8 +1023,13 @@ forbids passing the font on to anyone (https://www.datocms-assets.com/135497/173
 Nothing in the repository shows which agreement, if any, covers the copy that is committed here and shipped in the
 web image and in PDF reports.
 
+**Aeonik is no longer used, 2026-12-27**
+The new HCW app look uses Figtree, which is under the SIL Open Font License 1.1, on the web pages and in the reports.
+`Aeonik-Regular.ttf` is no longer in the repository, and `NOTICE` lists Figtree in its place. Versions published before
+that day still hold the font, so the statement above stays on record.
+
 **Required action**
-None while the owner's statement stands. If it is withdrawn, either record proof of a CoType (or This Is Our Shop)
+None. Before 2026-12-27 this read: none while the owner's statement stands. If it is withdrawn, either record proof of a CoType (or This Is Our Shop)
 desktop and web licence that covers serving the font on the web and embedding it in PDF reports; or replace Aeonik
 with a font under an open licence (for example one under the SIL Open Font License) in `apps/network-assessment-web/app/fonts/`,
 `apps/network-assessment-web/app/layout.tsx`, `apps/network-assessment-web/app/globals.css` and `network_assessment/report_engine/templates/`.

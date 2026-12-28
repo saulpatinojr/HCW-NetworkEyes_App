@@ -51,8 +51,8 @@ export default async function TechnicalPage({ params }: PageProps) {
     <div className="space-y-5">
       {/* ── Header ── */}
       <div>
-        <h2 className="label-caps text-navy-500">Technical Network Findings</h2>
-        <h1 className="mt-0.5 text-xl font-black text-navy-800 dark:text-navy-100">{engagement.clientOrg}</h1>
+        <h1 className="text-2xl font-black text-navy-800 dark:text-navy-100">Technical Network Findings</h1>
+        <p className="mt-1 text-sm text-navy-400">{engagement.clientOrg}</p>
         {jobDate && (
           <p className="mt-0.5 text-xs text-navy-500">
             Discovery completed:{" "}
@@ -78,7 +78,7 @@ export default async function TechnicalPage({ params }: PageProps) {
           ].map((s) => (
             <div
               key={s.label}
-              className="glass rounded-xl border border-navy-700/40 p-3 text-center"
+              className="glass border border-navy-700/40 p-3 text-center"
             >
               <p className="text-2xl font-black text-navy-800 dark:text-navy-100">{s.value}</p>
               <p className="mt-0.5 text-xs text-navy-400">{s.label}</p>
@@ -138,7 +138,7 @@ export default async function TechnicalPage({ params }: PageProps) {
 
       {/* ── Finding Details ── */}
       {findings.length > 0 ? (
-        <div className="glass rounded-xl p-6">
+        <div className="glass p-6">
           <h2 className="mb-4 text-base font-bold text-navy-800 dark:text-navy-100">
             All Findings ({findings.length})
           </h2>
@@ -147,7 +147,7 @@ export default async function TechnicalPage({ params }: PageProps) {
               (bySev[sev]?.length ?? 0) > 0 ? (
                 <div key={sev}>
                   <p
-                    className={`mb-3 text-xs font-bold uppercase tracking-widest ${SEV_COLORS[sev as keyof typeof SEV_COLORS].text}`}
+                    className={`mb-3 text-xs font-bold ${SEV_COLORS[sev as keyof typeof SEV_COLORS].text}`}
                   >
                     {sev === "INFORMATIONAL" ? "Informational" : sev[0] + sev.slice(1).toLowerCase()}{" "}
                     ({bySev[sev]?.length})
@@ -185,7 +185,7 @@ export default async function TechnicalPage({ params }: PageProps) {
           </div>
         </div>
       ) : (
-        <div className="glass rounded-xl border border-dashed border-navy-700 p-10 text-center">
+        <div className="glass border border-dashed border-navy-700 p-10 text-center">
           <p className="text-sm text-navy-400">
             No findings yet. Run AI analysis on the Analysis tab to generate findings.
           </p>
@@ -194,11 +194,11 @@ export default async function TechnicalPage({ params }: PageProps) {
 
       {/* ── Network Inventory ── */}
       {topology && (
-        <div className="glass rounded-xl p-6">
+        <div className="glass p-6">
           <h2 className="mb-4 text-base font-bold text-navy-800 dark:text-navy-100">Network Inventory</h2>
           {topology.subscriptions.map((sub) => (
             <div key={sub.subscription_id} className="mb-6 last:mb-0">
-              <h3 className="label-caps mb-2 text-navy-500">
+              <h3 className="part-title mb-2">
                 {sub.subscription_name ?? sub.subscription_id}
               </h3>
               {sub.vnets.length > 0 ? (
@@ -262,7 +262,7 @@ export default async function TechnicalPage({ params }: PageProps) {
               {/* Firewalls */}
               {(sub.firewalls?.length ?? 0) > 0 && (
                 <div className="mt-3">
-                  <h3 className="label-caps mb-2 text-navy-600">Azure Firewalls</h3>
+                  <h3 className="part-title mb-2">Azure Firewalls</h3>
                   <div className="divide-y divide-navy-700/30 rounded-xl border border-navy-700/40">
                     {sub.firewalls.map((fw) => (
                       <div key={fw.name} className="flex items-center justify-between px-4 py-2.5">

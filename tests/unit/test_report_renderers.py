@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import zipfile
 from datetime import UTC, datetime
 from unittest.mock import patch
 
@@ -219,6 +220,42 @@ class TestPresentationDeckBuilder:
         assert result == output
         assert output.exists()
         assert output.stat().st_size > 0
+
+    def test_the_slides_have_the_app_look_and_list_every_finding(self, tmp_path):
+        pptx = pytest.importorskip("pptx")
+        from network_assessment.report_engine import look
+        from network_assessment.report_engine.presentation_deck import PresentationDeckBuilder
+
+        rules = [f"AWS-NET-{n:03d}" for n in range(1, 41)]
+        findings = [_make_finding("critical" if i == 0 else "low", r) for i, r in enumerate(rules)]
+        findings[0].title = f"[{rules[0]}] A title that names its rule"
+        output = tmp_path / "deck.pptx"
+        PresentationDeckBuilder().build(_make_report(findings=findings), output)
+        slides = list(pptx.Presentation(str(output)).slides)
+
+        # The logo stands on every slide, and the theme names the font.
+        assert all(any(shape.shape_type == 13 for shape in slide.shapes) for slide in slides)
+        with zipfile.ZipFile(output) as deck:
+            theme = deck.read("ppt/theme/theme1.xml").decode("utf-8")
+        assert f'typeface="{look.FONT_NAME}"' in theme
+
+        words = [
+            shape.text_frame.text
+            for slide in slides
+            for shape in slide.shapes
+            if shape.has_text_frame
+        ]
+        assert "A title that names its rule" in words
+        assert not any("None" in text for text in words)
+        # The appendix runs over as many slides as it needs.
+        listed = [
+            row.cells[0].text
+            for slide in slides
+            for shape in slide.shapes
+            if shape.has_table
+            for row in shape.table.rows
+        ]
+        assert [rule for rule in listed if rule in rules] == rules
 
     def test_build_with_empty_findings(self, tmp_path):
         """Empty report must not crash the builder."""

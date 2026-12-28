@@ -13,8 +13,8 @@ running system or a published image.
   (ticket #318, 2026-10-26), so ``BRAND_ASSETS`` and ``BRAND_FILE_NAMES``, which held the company's logo and palette
   while that was open, are empty. They stay as the way to excuse a line, and a test fails when an entry excuses
   nothing, so a list can only shrink.
-* The Hybrid Cloud Works logo files exist, are small PNGs with a transparent background, and are the files the web
-  header, the sign-in page, the report cover and the encyclopedia cover name.
+* The Hybrid Cloud Works logo files exist, are small, and are the files the web header, the sign-in page, the report
+  cover, the encyclopedia cover and the slides name.
 * The documents (every Markdown file, ``NOTICE``, ``.env.example`` and everything under ``.github/``) say "user", not
   "customer", and "build", not "edition", except for the quotes in ``DOC_EXCEPTIONS``.
 * Dockerfile comments and every ``LABEL`` say none of those words, and no file is named after the company.
@@ -71,12 +71,12 @@ BRAND_ASSETS: tuple[tuple[str, re.Pattern[str], str], ...] = ()
 #: File names that may carry the company name. Empty for the same reason.
 BRAND_FILE_NAMES: frozenset[str] = frozenset()
 
-#: The Hybrid Cloud Works logo, made from the owner's logo (HCW-HybridCloudWorks, frontend/public/icons/hcw-logo.png):
-#: black strokes for a light background, white strokes for a dark one, both on a transparent background.
-LOGO_BLACK = "apps/network-assessment-web/public/hcw-logo-black.png"
-LOGO_WHITE = "apps/network-assessment-web/public/hcw-logo-white.png"
-#: The encyclopedia cover is dark navy, so it carries the white-stroke logo, at the size WeasyPrint needs for print.
-LOGO_COVER = "network_assessment/report_engine/templates/assets/logos/hcw-logo-cover.png"
+#: The Hybrid Cloud Works logo the owner chose on 2026-12-27, in NetworkEyes' color: a tile of its own, so one file stands on
+#: a light and on a dark background.
+LOGO_WEB = "apps/network-assessment-web/public/logo.svg"
+#: The same tile for the report covers, and as pixels for the slides.
+LOGO_REPORT = "network_assessment/report_engine/templates/assets/logos/hcw-logo.svg"
+LOGO_SLIDE = "network_assessment/report_engine/templates/assets/logos/hcw-logo.png"
 WEB_PAGES_WITH_THE_LOGO = (
     "apps/network-assessment-web/app/(dashboard)/layout.tsx",
     "apps/network-assessment-web/app/auth/signin/page.tsx",
@@ -318,44 +318,25 @@ class TestTheCompanyNameStaysOut:
 class TestTheHybridCloudWorksLogo:
     """The owner chose the Hybrid Cloud Works logo (ticket #318); these tests keep the pages and files in step."""
 
-    def test_the_logo_files_are_tracked_small_pngs_with_a_transparent_background(self) -> None:
-        tracked = set(_tracked())
-        for relative in (LOGO_BLACK, LOGO_WHITE, LOGO_COVER):
-            assert relative in tracked, f"{relative} is not a tracked file"
-            width, height, colour_type = _png_header(relative)
-            assert colour_type in (4, 6), (
-                f"{relative} has no alpha channel (colour type {colour_type})"
-            )
-            assert 300 <= width <= 1000 and 300 <= height <= 1000, f"{relative} is {width}x{height}"
-            assert (REPO_ROOT / relative).stat().st_size <= MAX_LOGO_BYTES, (
-                f"{relative} is larger than the limit"
-            )
-
-    def test_the_web_logos_are_big_enough_for_the_largest_use_and_the_cover_logo_for_print(
-        self,
-    ) -> None:
-        # Largest web use: the report page cover, 160 css pixels wide, on a screen with a 2x pixel ratio.
-        for relative in (LOGO_BLACK, LOGO_WHITE):
-            assert _png_header(relative)[0] >= 320
-        # The encyclopedia cover logo is 4 cm wide: 300 dpi needs 472 pixels.
-        assert _png_header(LOGO_COVER)[0] >= 472
+    def test_the_slide_logo_is_a_tracked_small_png_with_transparent_corners(self) -> None:
+        assert LOGO_SLIDE in set(_tracked()), f"{LOGO_SLIDE} is not a tracked file"
+        width, height, colour_type = _png_header(LOGO_SLIDE)
+        assert colour_type in (4, 6), f"{LOGO_SLIDE} has no alpha channel ({colour_type})"
+        assert 300 <= width <= 1000 and 300 <= height <= 1000, f"{LOGO_SLIDE} is {width}x{height}"
+        assert (REPO_ROOT / LOGO_SLIDE).stat().st_size <= MAX_LOGO_BYTES
 
     @pytest.mark.parametrize("relative", WEB_PAGES_WITH_THE_LOGO)
-    def test_each_web_page_uses_the_black_logo_on_light_and_the_white_logo_on_dark(
-        self, relative: str
-    ) -> None:
+    def test_each_web_page_uses_the_logo(self, relative: str) -> None:
         text = _text(relative) or ""
-        assert "/hcw-logo-black.png" in text and "/hcw-logo-white.png" in text, relative
-        if relative.endswith("report/page.tsx"):
-            assert re.search(r'src="/hcw-logo-black\.png"[^>]*dark:hidden', text)
-            assert re.search(r'src="/hcw-logo-white\.png"[^>]*hidden dark:block', text)
-        else:
-            # <picture>: the white logo is the dark-scheme source, the black logo is the default image.
-            assert re.search(
-                r'<source\s+srcSet="/hcw-logo-white\.png"\s+media="\(prefers-color-scheme: dark\)"',
-                text,
-            )
-            assert re.search(r'<img\s+src="/hcw-logo-black\.png"', text)
+        assert re.search(r'<img\s[^>]*src="/logo\.svg"', text), relative
+        assert "hcw-logo" not in text, f"{relative} still names an earlier logo file"
+
+    @pytest.mark.parametrize("relative", [LOGO_WEB, LOGO_REPORT])
+    def test_the_logo_drawing_is_small_and_tracked(self, relative: str) -> None:
+        assert relative in set(_tracked()), f"{relative} is not a tracked file"
+        logo = (REPO_ROOT / relative).read_text(encoding="utf-8")
+        assert logo.startswith("<svg") and "<script" not in logo
+        assert len(logo) <= MAX_LOGO_BYTES
 
     def test_every_image_path_the_web_pages_name_is_a_file_in_public(self) -> None:
         for relative in WEB_PAGES_WITH_THE_LOGO:
@@ -390,9 +371,9 @@ class TestTheHybridCloudWorksLogo:
         assert match, "the cover has no logo image"
         source, alt = match.groups()
         assert alt == "Hybrid Cloud Works"
-        prefix = "data:image/png;base64,"
+        prefix = "data:image/svg+xml;base64,"
         assert source.startswith(prefix), f"the cover logo is not embedded: {source[:60]}"
-        assert base64.b64decode(source[len(prefix) :]) == (REPO_ROOT / LOGO_COVER).read_bytes()
+        assert base64.b64decode(source[len(prefix) :]) == (REPO_ROOT / LOGO_REPORT).read_bytes()
 
     def test_a_templates_folder_without_the_logo_falls_back_to_the_relative_address(
         self, tmp_path: Path
@@ -403,44 +384,17 @@ class TestTheHybridCloudWorksLogo:
         )
 
         copy = tmp_path / "templates"
-        shutil.copytree(_TEMPLATES_DIR, copy, ignore=shutil.ignore_patterns("hcw-logo-cover.png"))
+        shutil.copytree(_TEMPLATES_DIR, copy, ignore=shutil.ignore_patterns("hcw-logo.svg"))
         html = EncyclopediaReportRenderer(templates_dir=copy, edition="condensed").render_html(
             [], engagement={"engagement_id": "eng-logo-002", "engagement_name": "Example"}
         )
-        assert 'src="assets/logos/hcw-logo-cover.png"' in html
+        assert 'src="assets/logos/hcw-logo.svg"' in html
 
-    def test_the_cover_logo_file_is_where_weasyprint_looks_for_it(self) -> None:
-        # render() gives WeasyPrint base_url=_TEMPLATES_DIR, so the relative address resolves to this file.
-        from network_assessment.report_engine.encyclopedia_report import _COVER_LOGO, _TEMPLATES_DIR
+    def test_the_report_logo_files_are_where_the_report_engine_looks_for_them(self) -> None:
+        from network_assessment.report_engine import look
 
-        assert (REPO_ROOT / LOGO_COVER).samefile(_TEMPLATES_DIR / _COVER_LOGO)
-
-    def test_the_logo_pixels_are_the_colour_the_file_name_says_on_a_transparent_background(
-        self,
-    ) -> None:
-        image_module = pytest.importorskip("PIL.Image")
-        for relative, stroke in ((LOGO_BLACK, 0), (LOGO_WHITE, 255), (LOGO_COVER, 255)):
-            with image_module.open(REPO_ROOT / relative) as image:
-                width, height = image.size
-                data = image.convert("LA").tobytes()  # grey, alpha, grey, alpha, ...
-            greys, alphas = data[0::2], data[1::2]
-            for x, y in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)):
-                assert alphas[y * width + x] == 0, (
-                    f"{relative}: the corner ({x}, {y}) is not transparent"
-                )
-            inked = [grey for grey, alpha in zip(greys, alphas, strict=True) if alpha > 128]
-            assert len(inked) / (width * height) > 0.03, f"{relative} has almost no strokes"
-            assert all(abs(grey - stroke) <= 8 for grey in inked), (
-                f"{relative}: its strokes are not {'white' if stroke else 'black'}"
-            )
-
-    def test_the_cover_is_dark_so_it_needs_the_light_stroke_logo(self) -> None:
-        css = (
-            REPO_ROOT / "network_assessment/report_engine/templates/encyclopedia/encyclopedia.css"
-        ).read_text("utf-8")
-        assert re.search(r"@page cover \{\s*background: #012638;", css), (
-            "the cover page is no longer dark navy"
-        )
+        assert (REPO_ROOT / LOGO_REPORT).samefile(look.TEMPLATES_DIR / look.LOGO)
+        assert (REPO_ROOT / LOGO_SLIDE).samefile(look.TEMPLATES_DIR / look.LOGO_PNG)
 
 
 class TestTheDocumentsSayUserAndBuild:

@@ -249,7 +249,7 @@ export function CredentialForm({ engagementId }: { engagementId: string }) {
           onClick={() => setPlatform("AZURE")}
           className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
             platform === "AZURE"
-              ? "bg-teal-700 text-white"
+              ? "bg-primary text-on-primary"
               : "bg-navy-100/60 dark:bg-navy-700/60 text-navy-400 dark:text-navy-300 hover:bg-navy-200 dark:hover:bg-navy-700"
           }`}
         >
@@ -260,7 +260,7 @@ export function CredentialForm({ engagementId }: { engagementId: string }) {
           onClick={() => setPlatform("AWS")}
           className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
             platform === "AWS"
-              ? "bg-teal-700 text-white"
+              ? "bg-primary text-on-primary"
               : "bg-navy-100/60 dark:bg-navy-700/60 text-navy-400 dark:text-navy-300 hover:bg-navy-200 dark:hover:bg-navy-700"
           }`}
         >
@@ -273,7 +273,7 @@ export function CredentialForm({ engagementId }: { engagementId: string }) {
           {/* ── Authentication ── */}
           <div>
             <div className="mb-3 flex items-center justify-between">
-              <p className="label-caps text-navy-400">Authentication</p>
+              <p className="part-title">Authentication</p>
               <SpHelpModal />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -299,7 +299,7 @@ export function CredentialForm({ engagementId }: { engagementId: string }) {
           {/* ── Subscriptions ── */}
           <div>
             <div className="mb-3 flex items-center justify-between">
-              <p className="label-caps text-navy-400">
+              <p className="part-title">
                 Subscriptions
                 {subscriptions.length > 0 && (
                   <span className="ml-1.5 font-normal normal-case text-navy-500">
@@ -383,7 +383,7 @@ export function CredentialForm({ engagementId }: { engagementId: string }) {
                 type="button"
                 onClick={addManual}
                 disabled={!manualSubId.trim()}
-                className="shrink-0 rounded-lg border border-navy-600/50 bg-navy-100/60 dark:bg-navy-700/40 px-3 py-2 text-sm font-medium text-navy-500 dark:text-navy-200 hover:bg-navy-100/60 dark:hover:bg-navy-700/60 disabled:cursor-not-allowed disabled:opacity-40"
+                className="shrink-0 rounded-full border border-navy-600/50 bg-navy-100/60 dark:bg-navy-700/40 px-3 py-2 text-sm font-medium text-navy-500 dark:text-navy-200 hover:bg-navy-100/60 dark:hover:bg-navy-700/60 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Add
               </button>
@@ -426,7 +426,7 @@ export function CredentialForm({ engagementId }: { engagementId: string }) {
               type="button"
               onClick={handleTest}
               disabled={isTesting || !canTest}
-              className="inline-flex items-center rounded-lg border border-navy-600/50 bg-navy-100/60 dark:bg-navy-700/40 px-4 py-2 text-sm font-medium text-navy-500 dark:text-navy-200 hover:bg-navy-100/60 dark:hover:bg-navy-700/60 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center rounded-full border border-navy-600/50 bg-navy-100/60 dark:bg-navy-700/40 px-4 py-2 text-sm font-medium text-navy-500 dark:text-navy-200 hover:bg-navy-100/60 dark:hover:bg-navy-700/60 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isTesting ? "Testing…" : "Test access"}
             </button>
@@ -434,7 +434,7 @@ export function CredentialForm({ engagementId }: { engagementId: string }) {
               type="button"
               onClick={handleSave}
               disabled={!canSave}
-              className="inline-flex items-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center min-h-11 rounded-full bg-primary px-5 py-2 text-sm font-medium text-on-primary hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSaving
                 ? "Saving…"
@@ -450,7 +450,7 @@ export function CredentialForm({ engagementId }: { engagementId: string }) {
         <div className="space-y-6">
           {/* ── Authentication ── */}
           <div>
-            <p className="label-caps mb-3 text-navy-400">Authentication</p>
+            <p className="part-title mb-3">Authentication</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-navy-400 dark:text-navy-300" htmlFor="cred-aws-access-key-id">Access Key ID</label>
@@ -508,7 +508,7 @@ export function CredentialForm({ engagementId }: { engagementId: string }) {
 
           {/* ── Scope ── */}
           <div>
-            <p className="label-caps mb-3 text-navy-400">Scope</p>
+            <p className="part-title mb-3">Scope</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-navy-400 dark:text-navy-300" htmlFor="cred-aws-label">Connection label</label>
@@ -563,7 +563,7 @@ export function CredentialForm({ engagementId }: { engagementId: string }) {
               type="button"
               onClick={handleAwsTest}
               disabled={isTesting || !canTestAws}
-              className="inline-flex items-center rounded-lg border border-navy-600/50 bg-navy-100/60 dark:bg-navy-700/40 px-4 py-2 text-sm font-medium text-navy-500 dark:text-navy-200 hover:bg-navy-100/60 dark:hover:bg-navy-700/60 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center rounded-full border border-navy-600/50 bg-navy-100/60 dark:bg-navy-700/40 px-4 py-2 text-sm font-medium text-navy-500 dark:text-navy-200 hover:bg-navy-100/60 dark:hover:bg-navy-700/60 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isTesting ? "Testing…" : "Test connection"}
             </button>
@@ -571,7 +571,7 @@ export function CredentialForm({ engagementId }: { engagementId: string }) {
               type="button"
               onClick={handleAwsSave}
               disabled={!canSaveAws}
-              className="inline-flex items-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center min-h-11 rounded-full bg-primary px-5 py-2 text-sm font-medium text-on-primary hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSaving ? "Saving…" : "Save connection"}
             </button>

@@ -166,13 +166,13 @@ STYLE_SERVICE_BAND = (
 )
 
 # Phase E: net-new (recommended) resources in future-state diagrams get a
-# dashed bright-teal border (accent #00E9BB) and a "(recommended)" suffix.
+# dashed border in NetworkEyes' aqua (#006569) and a "(recommended)" suffix.
 RECOMMENDED_SUFFIX = " (recommended)"
 
 
 def _recommended_style(style: str) -> str:
-    """Overlay the dashed bright-teal 'recommended' treatment on any style."""
-    return style + "dashed=1;dashPattern=6 4;strokeColor=#00E9BB;strokeWidth=2;"
+    """Overlay the dashed aqua 'recommended' treatment on any style."""
+    return style + "dashed=1;dashPattern=6 4;strokeColor=#006569;strokeWidth=2;"
 
 
 SUBNET_STYLES: dict[SubnetType, str] = {
@@ -780,7 +780,7 @@ def generate_future_state_topology(
 
     Returns:
         draw.io XML string. Net-new (recommended) resources are rendered with
-        a dashed bright-teal border and a "(recommended)" label suffix.
+        a dashed aqua border and a "(recommended)" label suffix.
     """
     if future is None:
         future = build_future_state(topology, classification)
@@ -888,7 +888,7 @@ def generate_future_state_topology(
             420,
             36,
             "rounded=1;whiteSpace=wrap;html=1;fillColor=none;"
-            "dashed=1;dashPattern=6 4;strokeColor=#00E9BB;fontSize=10;align=left;spacingLeft=8;",
+            "dashed=1;dashPattern=6 4;strokeColor=#006569;fontSize=10;align=left;spacingLeft=8;",
         )
         legend_y += 46
 

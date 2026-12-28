@@ -3,7 +3,7 @@
 // Client-leaf Recharts severity donut (Phase F).
 
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { SEVERITY_HEX, SEVERITY_ORDER, CHART_GRID, PALETTE_NAVY } from "./chart-theme";
+import { SEVERITY_HEX, SEVERITY_ORDER, CHART_GRID } from "./chart-theme";
 
 export interface SeverityCount {
   severity: string;
@@ -27,7 +27,7 @@ export function SeverityDonut({
     .map((d) => ({
       name: d.severity === "INFORMATIONAL" ? "Info" : d.severity[0] + d.severity.slice(1).toLowerCase(),
       value: d.count,
-      fill: SEVERITY_HEX[d.severity] ?? "#64748b",
+      fill: SEVERITY_HEX[d.severity] ?? "#8b8e98",
     }));
 
   if (chartData.length === 0) return null;
@@ -49,10 +49,11 @@ export function SeverityDonut({
           ))}
         </Pie>
         <Tooltip
-          contentStyle={{ background: PALETTE_NAVY, border: `1px solid ${CHART_GRID}`, borderRadius: 8, fontSize: 12 }}
-          labelStyle={{ color: "#fff" }}
+          contentStyle={{ background: "var(--card)", color: "var(--ink)", border: `1px solid ${CHART_GRID}`, borderRadius: 12, fontSize: 14 }}
+          labelStyle={{ color: "var(--ink)" }}
+          itemStyle={{ color: "var(--ink)" }}
         />
-        <Legend wrapperStyle={{ fontSize: 11 }} />
+        <Legend wrapperStyle={{ fontSize: 13 }} />
       </PieChart>
     </ResponsiveContainer>
   );

@@ -201,7 +201,7 @@ function JobEntry({
           {/* Workload inventory row */}
           {job.topologySummary.workload && (
             <div className="rounded border border-navy-700/30 bg-navy-50 dark:bg-navy-900/30 px-2.5 py-1.5">
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-navy-500">Workload Inventory</p>
+              <p className="mb-1 text-xs font-semibold text-navy-500">Workload Inventory</p>
               <div className="flex flex-wrap gap-1.5">
                 {[
                   { label: "VMs", value: job.topologySummary.workload.vmCount },
@@ -211,7 +211,7 @@ function JobEntry({
                 ].map(({ label, value }) => (
                   <div key={label} className="flex items-center gap-1 rounded border border-navy-700/40 bg-navy-100/60 dark:bg-navy-800/50 px-2 py-0.5">
                     <span className="text-xs font-bold text-navy-800 dark:text-navy-100">{value}</span>
-                    <span className="text-[11px] text-navy-400">{label}</span>
+                    <span className="text-xs text-navy-400">{label}</span>
                   </div>
                 ))}
               </div>
@@ -221,27 +221,27 @@ function JobEntry({
           {/* BGP row */}
           {job.topologySummary.bgp && job.topologySummary.bgp.gatewaysWithBgp > 0 && (
             <div className="rounded border border-navy-700/30 bg-navy-50 dark:bg-navy-900/30 px-2.5 py-1.5">
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-navy-500">BGP & Routing</p>
+              <p className="mb-1 text-xs font-semibold text-navy-500">BGP & Routing</p>
               <div className="flex flex-wrap gap-1.5">
                 <div className="flex items-center gap-1 rounded border border-navy-700/40 bg-navy-100/60 dark:bg-navy-800/50 px-2 py-0.5">
                   <span className="text-xs font-bold text-navy-800 dark:text-navy-100">{job.topologySummary.bgp.gatewaysWithBgp}</span>
-                  <span className="text-[11px] text-navy-400">BGP GW</span>
+                  <span className="text-xs text-navy-400">BGP GW</span>
                 </div>
                 {job.topologySummary.bgp.peersConnected > 0 && (
                   <div className="flex items-center gap-1 rounded border border-teal-700/40 bg-teal-50 dark:bg-teal-900/20 px-2 py-0.5">
                     <span className="text-xs font-bold text-teal-700 dark:text-teal-300">{job.topologySummary.bgp.peersConnected}</span>
-                    <span className="text-[11px] text-teal-700 dark:text-teal-400">peers up</span>
+                    <span className="text-xs text-teal-700 dark:text-teal-400">peers up</span>
                   </div>
                 )}
                 {job.topologySummary.bgp.peersDisconnected > 0 && (
                   <div className="flex items-center gap-1 rounded border border-red-700/40 bg-red-50 dark:bg-red-900/20 px-2 py-0.5">
                     <span className="text-xs font-bold text-red-700 dark:text-red-300">{job.topologySummary.bgp.peersDisconnected}</span>
-                    <span className="text-[11px] text-red-600 dark:text-red-400">peers down</span>
+                    <span className="text-xs text-red-600 dark:text-red-400">peers down</span>
                   </div>
                 )}
                 <div className="flex items-center gap-1 rounded border border-navy-700/40 bg-navy-100/60 dark:bg-navy-800/50 px-2 py-0.5">
                   <span className="text-xs font-bold text-navy-800 dark:text-navy-100">{job.topologySummary.bgp.routesLearned}</span>
-                  <span className="text-[11px] text-navy-400">routes learned</span>
+                  <span className="text-xs text-navy-400">routes learned</span>
                 </div>
               </div>
             </div>
@@ -250,15 +250,15 @@ function JobEntry({
           {/* Observability row */}
           {job.topologySummary.observability && (
             <div className="rounded border border-navy-700/30 bg-navy-50 dark:bg-navy-900/30 px-2.5 py-1.5">
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-navy-500">Observability</p>
+              <p className="mb-1 text-xs font-semibold text-navy-500">Observability</p>
               <div className="flex flex-wrap gap-1.5">
                 <div className="flex items-center gap-1 rounded border border-navy-700/40 bg-navy-100/60 dark:bg-navy-800/50 px-2 py-0.5">
                   <span className="text-xs font-bold text-navy-800 dark:text-navy-100">{job.topologySummary.observability.networkWatchers}</span>
-                  <span className="text-[11px] text-navy-400">NW regions</span>
+                  <span className="text-xs text-navy-400">NW regions</span>
                 </div>
                 <div className="flex items-center gap-1 rounded border border-navy-700/40 bg-navy-100/60 dark:bg-navy-800/50 px-2 py-0.5">
                   <span className="text-xs font-bold text-navy-800 dark:text-navy-100">{job.topologySummary.observability.logWorkspaces}</span>
-                  <span className="text-[11px] text-navy-400">Log workspaces</span>
+                  <span className="text-xs text-navy-400">Log workspaces</span>
                 </div>
                 {job.topologySummary.observability.nsgTotal > 0 && (
                   <div className={[
@@ -273,7 +273,7 @@ function JobEntry({
                     }`}>
                       {job.topologySummary.observability.nsgFlowLogsEnabled}/{job.topologySummary.observability.nsgTotal}
                     </span>
-                    <span className={`text-[11px] ${
+                    <span className={`text-xs ${
                       job.topologySummary.observability.nsgFlowLogsEnabled >= job.topologySummary.observability.nsgTotal
                         ? "text-teal-700 dark:text-teal-400" : "text-amber-600 dark:text-amber-400"
                     }`}>NSG flow logs</span>
@@ -281,7 +281,7 @@ function JobEntry({
                 )}
                 {job.topologySummary.metricsCollected && (
                   <div className="flex items-center gap-1 rounded border border-blue-700/40 bg-blue-50 dark:bg-blue-900/20 px-2 py-0.5">
-                    <span className="text-[11px] text-blue-700 dark:text-blue-300">metrics collected</span>
+                    <span className="text-xs text-blue-700 dark:text-blue-300">metrics collected</span>
                   </div>
                 )}
               </div>
@@ -329,7 +329,6 @@ function StartDiscoveryForm({
       {hasCompleted ? (
         <SubmitButton
           loadingText="Syncing…"
-          className="!bg-teal-700 hover:!bg-teal-600 focus:!ring-teal-500"
         >
           ↺ Re-sync data
         </SubmitButton>
@@ -572,7 +571,7 @@ function CredentialCard({
                     {latestJob.completedAt &&
                       now > 0 &&
                       now - new Date(latestJob.completedAt).getTime() < 60_000 && (
-                        <span className="ml-1.5 inline-flex items-center rounded-full bg-teal-50 dark:bg-teal-900/40 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700 dark:text-teal-400">
+                        <span className="ml-1.5 inline-flex items-center rounded-full bg-teal-50 dark:bg-teal-900/40 px-1.5 py-0.5 text-xs font-semibold text-teal-700 dark:text-teal-400">
                           ✓ Just completed
                         </span>
                       )}
@@ -635,7 +634,7 @@ function BulkDiscoverButton({
   const loadingLabel = allHaveRun ? "Queuing re-sync…" : "Queuing discovery…";
 
   const activeStyle = allHaveRun
-    ? "bg-teal-700 hover:bg-teal-600 focus:ring-teal-500 text-white"
+    ? "bg-primary hover:bg-primary/90 focus:ring-teal-500 text-on-primary"
     : "bg-blue-700 hover:bg-blue-600 focus:ring-blue-500 text-white";
   const disabledStyle =
     "bg-navy-100/60 dark:bg-navy-700/40 text-navy-500 cursor-not-allowed";
@@ -674,7 +673,7 @@ function BulkDiscoverButton({
         {isPending ? loadingLabel : label}
       </button>
       {!canRun && !anyActive && (
-        <p className="text-[10px] text-navy-500 max-w-[16rem] text-right">
+        <p className="text-xs text-navy-500 max-w-[16rem] text-right">
           Run each connection individually at least once to unlock bulk actions.
         </p>
       )}

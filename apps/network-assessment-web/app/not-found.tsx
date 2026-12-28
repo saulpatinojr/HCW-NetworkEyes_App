@@ -29,10 +29,10 @@ export default function NotFound() {
             />
           </svg>
         </div>
-        <p className="text-sm font-semibold uppercase tracking-[0.12em] text-teal-700 dark:text-teal-400">
+        <p className="text-sm font-semibold text-teal-700 dark:text-teal-400">
           404
         </p>
-        <h1 className="mt-1 mb-2 text-2xl font-black tracking-tight text-navy-800 dark:text-navy-50">
+        <h1 className="mt-1 mb-2 text-2xl font-semibold text-navy-800 dark:text-navy-50">
           Page not available
         </h1>
         <p className="mx-auto mb-6 max-w-sm text-sm text-navy-400 dark:text-navy-300">

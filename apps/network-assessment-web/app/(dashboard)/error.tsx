@@ -32,7 +32,7 @@ export default function DashboardError({
       )}
       <button
         onClick={reset}
-        className="mt-6 rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-teal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1"
+        className="mt-6 min-h-11 rounded-full bg-primary px-5 py-2 text-sm font-bold text-on-primary transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1"
       >
         Try again
       </button>

@@ -41,12 +41,12 @@ export default async function RemediationPage({ params }: PageProps) {
     <div className="space-y-5">
       {/* ── Header ── */}
       <div>
-        <h2 className="label-caps text-navy-500">Remediation & Transformation Plan</h2>
-        <h1 className="mt-0.5 text-xl font-black text-navy-800 dark:text-navy-100">{engagement.clientOrg}</h1>
+        <h1 className="text-2xl font-black text-navy-800 dark:text-navy-100">Remediation & Transformation Plan</h1>
+        <p className="mt-1 text-sm text-navy-400">{engagement.clientOrg}</p>
       </div>
 
       {/* ── Summary ── */}
-      <div className="glass rounded-xl p-5">
+      <div className="glass p-5">
         <div className="flex flex-wrap items-center gap-6">
           <div className="text-center">
             <p className="text-3xl font-black text-navy-800 dark:text-navy-100">{totalActionable}</p>
@@ -76,7 +76,7 @@ export default async function RemediationPage({ params }: PageProps) {
       </div>
 
       {/* ── Introduction ── */}
-      <div className="glass rounded-xl p-6">
+      <div className="glass p-6">
         <h2 className="mb-3 text-base font-bold text-navy-800 dark:text-navy-100">Remediation Approach</h2>
         <p className="text-sm leading-relaxed text-navy-400 dark:text-navy-300">
           This plan organizes all identified security findings into three phased remediation
@@ -97,7 +97,7 @@ export default async function RemediationPage({ params }: PageProps) {
       {phases.map((phase, i) => {
         const accent = PHASE_ACCENTS[i] ?? PHASE_ACCENTS[2];
         return (
-          <div key={phase.phase} className={`glass rounded-xl border p-6 ${accent.ring}`}>
+          <div key={phase.phase} className={`glass border p-6 ${accent.ring}`}>
             {/* Phase Header */}
             <div className="mb-5 flex items-center gap-3">
               <div
@@ -158,7 +158,7 @@ export default async function RemediationPage({ params }: PageProps) {
 
       {/* ── Strategic Roadmap ── */}
       {phases.length > 0 && (
-        <div className="glass rounded-xl p-6">
+        <div className="glass p-6">
           <h2 className="mb-4 text-base font-bold text-navy-800 dark:text-navy-100">
             Strategic Transformation Roadmap
           </h2>

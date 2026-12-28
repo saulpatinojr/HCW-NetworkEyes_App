@@ -18,14 +18,14 @@ function Feedback({ state }: { state: ByoKeyActionState }) {
   if (!state) return null;
   if (state.error) {
     return (
-      <p role="alert" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+      <p role="alert" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
         {state.error}
       </p>
     );
   }
   if (state.success) {
     return (
-      <p role="status" className="mt-3 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-800">
+      <p role="status" className="mt-3 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-800 dark:border-teal-800 dark:bg-teal-900/30 dark:text-teal-300">
         {state.success}
       </p>
     );
@@ -84,7 +84,7 @@ export function ByoKeyForm({
           <button
             type="submit"
             disabled={saving}
-            className={`${buttonClass} bg-navy-900 text-white hover:bg-navy-700 dark:bg-teal-500 dark:text-navy-950 dark:hover:bg-teal-400`}
+            className={`${buttonClass} bg-primary text-on-primary hover:bg-primary/90`}
           >
             {saving ? "Verifying…" : configured ? "Replace key" : "Save key"}
           </button>

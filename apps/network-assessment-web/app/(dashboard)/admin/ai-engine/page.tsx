@@ -23,10 +23,10 @@ import { prisma } from "@/lib/prisma";
 function StatusPill({ active, configured }: { active?: boolean; configured?: boolean }) {
   const label = active ? "Active" : configured ? "Available" : "Unavailable";
   const styles = active
-    ? "border-teal-300 bg-teal-50 text-teal-700"
+    ? "border-teal-300 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-900/30 dark:text-teal-300"
     : configured
-      ? "border-navy-200 bg-navy-50 text-navy-700"
-      : "border-amber-200 bg-amber-50 text-amber-700";
+      ? "border-navy-200 bg-navy-50 text-navy-700 dark:border-navy-700 dark:bg-navy-800/50 dark:text-navy-300"
+      : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-300";
 
   return (
     <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${styles}`}>
@@ -50,7 +50,7 @@ function EngineDetails({ engine }: { engine: AiEngineStatus }) {
       </dl>
 
       {!engine.configured && (
-        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
           Missing: {engine.missing.join(", ")}
         </div>
       )}
@@ -62,7 +62,7 @@ function EngineCard({ engine, children }: { engine: AiEngineStatus; children?: R
   return (
     <article
       key={engine.id}
-      className="rounded-2xl border border-white/70 bg-white p-6 shadow-sm dark:border-navy-700 dark:bg-navy-900"
+      className="glass p-6"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -114,7 +114,7 @@ async function loadKeyRecord(): Promise<{ lines: KeyRecordLine[]; names: Map<str
 
 function AdminsOnly() {
   return (
-    <div className="rounded-2xl border border-white/70 bg-white/80 p-6 shadow-sm backdrop-blur dark:border-navy-700 dark:bg-navy-900/70">
+    <div className="glass p-6">
       <Link
         href="/dashboard"
         className="text-sm font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-300"
@@ -147,7 +147,7 @@ export default async function AiEnginePage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-white/70 bg-white/80 p-6 shadow-sm backdrop-blur dark:border-navy-700 dark:bg-navy-900/70">
+      <div className="glass p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <Link
@@ -163,13 +163,13 @@ export default async function AiEnginePage() {
           </div>
           <div className="flex flex-col gap-2 text-sm">
             <div className="rounded-xl border border-navy-200 bg-navy-50 px-4 py-3 text-navy-800 dark:border-navy-700 dark:bg-navy-950 dark:text-navy-100">
-              <div className="text-xs font-semibold uppercase tracking-[0.16em]">Mode</div>
+              <div className="text-xs font-semibold">Mode</div>
               <div className="mt-1 font-bold">
                 {copy.title} · {state.cloud}
               </div>
             </div>
-            <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-teal-800">
-              <div className="text-xs font-semibold uppercase tracking-[0.16em]">Active engine</div>
+            <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-teal-800 dark:border-teal-800 dark:bg-teal-900/30 dark:text-teal-300">
+              <div className="text-xs font-semibold">Active engine</div>
               <div className="mt-1 font-bold">{state.activeEngine ?? "none configured"}</div>
             </div>
           </div>
@@ -191,7 +191,7 @@ export default async function AiEnginePage() {
             <p className="mt-3 max-w-4xl">{BYO_DISCLOSURE_OTHER_DESTINATIONS}</p>
           </section>
 
-          <section className="rounded-2xl border border-white/70 bg-white p-6 shadow-sm dark:border-navy-700 dark:bg-navy-900">
+          <section className="glass p-6">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-xl font-bold text-navy-900 dark:text-white">Active provider</h2>
@@ -221,7 +221,7 @@ export default async function AiEnginePage() {
                       disabled={disabled}
                       className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
                         engine.active
-                          ? "bg-navy-900 text-white dark:bg-teal-500 dark:text-navy-950"
+                          ? "bg-primary text-on-primary"
                           : "text-navy-700 hover:bg-white dark:text-navy-100 dark:hover:bg-navy-800"
                       } disabled:cursor-not-allowed ${
                         engine.active ? "" : "disabled:text-navy-400 dark:disabled:text-navy-600"
@@ -259,7 +259,7 @@ export default async function AiEnginePage() {
                   <button
                     type="submit"
                     disabled={engine.active || !engine.configured}
-                    className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:bg-navy-200 disabled:text-navy-500 dark:bg-teal-500 dark:text-navy-950 dark:hover:bg-teal-400 dark:disabled:bg-navy-700 dark:disabled:text-navy-400"
+                    className="min-h-11 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-on-primary transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-navy-200 disabled:text-navy-500 dark:bg-teal-500 dark:text-navy-950 dark:hover:bg-teal-400 dark:disabled:bg-navy-700 dark:disabled:text-navy-400"
                   >
                     {engine.active ? "Current engine" : "Set as active"}
                   </button>
@@ -269,7 +269,7 @@ export default async function AiEnginePage() {
           </section>
 
           {leftoverKeys.length > 0 && (
-            <section className="rounded-2xl border border-white/70 bg-white p-6 shadow-sm dark:border-navy-700 dark:bg-navy-900">
+            <section className="glass p-6">
               <h2 className="text-xl font-bold text-navy-900 dark:text-white">Stored keys that are not in use</h2>
               <p className="mt-1 max-w-3xl text-sm text-navy-500 dark:text-navy-300">
                 A bring-your-own key saved earlier is still stored, encrypted, in the database. This mode does not
@@ -319,7 +319,7 @@ export default async function AiEnginePage() {
       )}
 
       {(isByo || keyRecord.lines.length > 0) && (
-        <section className="rounded-2xl border border-white/70 bg-white p-6 shadow-sm dark:border-navy-700 dark:bg-navy-900">
+        <section className="glass p-6">
           <h2 className="text-xl font-bold text-navy-900 dark:text-white">Record of key changes</h2>
           <p className="mt-1 max-w-3xl text-sm text-navy-500 dark:text-navy-300">
             Every time a bring-your-own key is saved, replaced or removed, this record keeps what happened, who did
@@ -344,7 +344,7 @@ export default async function AiEnginePage() {
         </section>
       )}
 
-      <section className="rounded-2xl border border-white/70 bg-white p-6 shadow-sm dark:border-navy-700 dark:bg-navy-900">
+      <section className="glass p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-xl font-bold text-navy-900 dark:text-white">MCP Servers</h2>
@@ -366,7 +366,7 @@ export default async function AiEnginePage() {
               </div>
               <div className="mt-4 space-y-2 text-sm">
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-[0.14em] text-navy-400">
+                  <div className="text-xs font-semibold text-navy-400">
                     Transport
                   </div>
                   <div className="font-mono text-xs text-navy-800 dark:text-navy-100">
@@ -374,7 +374,7 @@ export default async function AiEnginePage() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-[0.14em] text-navy-400">
+                  <div className="text-xs font-semibold text-navy-400">
                     Endpoint
                   </div>
                   <div className="truncate font-mono text-xs text-navy-800 dark:text-navy-100">

@@ -2,7 +2,6 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import {
   computeRiskScore,
   getRiskLabel,
@@ -39,7 +38,7 @@ const CHAPTERS = [
 function ChapterHeader({ num, title }: { num: number; title: string }) {
   return (
     <div className="mb-4 border-b border-navy-700/40 pb-3">
-      <p className="label-caps text-teal-500">Chapter {num}</p>
+      <p className="text-sm font-semibold text-teal-700 dark:text-teal-400">Chapter {num}</p>
       <h2 className="mt-0.5 text-lg font-black text-navy-800 dark:text-navy-100">{title}</h2>
     </div>
   );
@@ -118,8 +117,7 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
       {/* ── Toolbar (hidden in print) ── */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
-          <h2 className="label-caps text-navy-500">Report</h2>
-          <h1 className="mt-0.5 text-xl font-black text-navy-800 dark:text-navy-100">Book Mode Preview</h1>
+          <h1 className="text-2xl font-black text-navy-800 dark:text-navy-100">Book Mode Preview</h1>
         </div>
         <div className="flex items-center gap-2">
           {/* Report type toggle (condensed or expanded) */}
@@ -132,7 +130,7 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
                 className={[
                   "rounded-md px-3 py-1.5 text-xs font-semibold transition-colors",
                   edition === e
-                    ? "bg-teal-500 text-navy-900"
+                    ? "bg-primary text-on-primary"
                     : "text-navy-500 hover:text-teal-600 dark:text-navy-300 dark:hover:text-teal-400",
                 ].join(" ")}
               >
@@ -158,13 +156,13 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
 
       {/* ── Cover ── */}
       <section className="page-break glass flex min-h-[60vh] flex-col items-center justify-center gap-6 rounded-xl p-10 text-center">
-        <Image src="/hcw-logo-black.png" alt="Hybrid Cloud Works" width={160} height={144} unoptimized className="dark:hidden" />
-        <Image src="/hcw-logo-white.png" alt="Hybrid Cloud Works" width={160} height={144} unoptimized className="hidden dark:block" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG gains nothing from the image optimizer */}
+        <img src="/logo.svg" alt="Hybrid Cloud Works" width={96} height={96} />
         <div>
-          <p className="label-caps text-teal-500">Cloud Network Assessment</p>
-          <h2 className="mt-2 text-3xl font-black text-navy-800 dark:text-navy-100">
+          <h2 className="text-3xl font-black text-navy-800 dark:text-navy-100">
             {engagement.clientOrg}
           </h2>
+          <p className="mt-2 text-lg text-navy-500">Cloud Network Assessment</p>
           <p className="mt-1 text-sm text-navy-400">{engagement.name}</p>
         </div>
         <div className="text-xs text-navy-500">
@@ -181,8 +179,8 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
       </section>
 
       {/* ── Table of Contents ── */}
-      <section className="page-break glass rounded-xl p-6">
-        <h2 className="label-caps mb-4 text-navy-500">Table of Contents</h2>
+      <section className="page-break glass p-6">
+        <h2 className="part-title mb-4">Table of Contents</h2>
         <ol className="space-y-2.5">
           {CHAPTERS.map((ch) => (
             <li key={ch.num} className="flex items-baseline gap-3">
@@ -199,7 +197,7 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
       </section>
 
       {/* ── Chapter 1: Executive Summary ── */}
-      <section className="page-break glass rounded-xl p-6">
+      <section className="page-break glass p-6">
         <ChapterHeader num={1} title="Executive Summary" />
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div className="flex flex-col items-center gap-2">
@@ -208,7 +206,7 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
           </div>
           <div className="flex flex-col items-center gap-2">
             <MaturityRadar dims={dims} />
-            <p className="label-caps text-navy-500">Maturity Dimensions</p>
+            <p className="part-title">Maturity Dimensions</p>
           </div>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -218,7 +216,7 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
             return (
               <div key={sev} className="rounded-xl border border-navy-700/40 p-3 text-center">
                 <p className={`text-2xl font-black ${style.text}`}>{count}</p>
-                <p className="mt-0.5 text-xs font-semibold uppercase tracking-wide text-navy-400">
+                <p className="mt-0.5 text-xs font-semibold text-navy-400">
                   {sev === "INFORMATIONAL" ? "Info" : sev[0] + sev.slice(1).toLowerCase()}
                 </p>
               </div>
@@ -235,7 +233,7 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
       </section>
 
       {/* ── Chapter 2: East-West ── */}
-      <section className="page-break glass rounded-xl p-6">
+      <section className="page-break glass p-6">
         <ChapterHeader num={2} title="East-West Deep Dive" />
         <p className="mb-3 text-xs text-navy-400">
           Internal traffic between VNets, subnets, and workloads — segmentation, peering, and
@@ -257,7 +255,7 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
       </section>
 
       {/* ── Chapter 3: North-South ── */}
-      <section className="page-break glass rounded-xl p-6">
+      <section className="page-break glass p-6">
         <ChapterHeader num={3} title="North-South Perimeter Audit" />
         <p className="mb-3 text-xs text-navy-400">
           Ingress/egress paths, internet exposure, and edge defenses (firewall, WAF, DDoS, gateways).{" "}
@@ -279,7 +277,7 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
       </section>
 
       {/* ── Chapter 4: FinOps ── */}
-      <section className="page-break glass rounded-xl p-6">
+      <section className="page-break glass p-6">
         <ChapterHeader num={4} title="FinOps Cost Matrix" />
         {costFindings.length === 0 ? (
           <p className="py-4 text-center text-xs text-navy-500">
@@ -294,11 +292,11 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
       </section>
 
       {/* ── Chapter 5: Observability & BC/DR ── */}
-      <section className="page-break glass rounded-xl p-6">
+      <section className="page-break glass p-6">
         <ChapterHeader num={5} title="Observability & BC/DR" />
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
-            <p className="label-caps mb-1 text-navy-500">All Findings by Severity</p>
+            <p className="part-title mb-1">All Findings by Severity</p>
             <SeverityDonut data={donutData} height={220} />
           </div>
           <div>
@@ -316,7 +314,7 @@ export default async function ReportBookModePage({ params, searchParams }: PageP
       </section>
 
       {/* ── Chapter 6: Roadmap ── */}
-      <section className="glass rounded-xl p-6">
+      <section className="glass p-6">
         <ChapterHeader num={6} title="Future-State Roadmap" />
         {phases.length === 0 ? (
           <p className="py-4 text-center text-xs text-navy-500">

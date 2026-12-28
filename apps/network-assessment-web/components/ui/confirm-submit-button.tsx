@@ -70,14 +70,14 @@ export function ConfirmSubmitButton({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-navy-500 dark:text-navy-300 hover:text-navy-700 dark:hover:text-navy-100"
+              className="rounded-full px-4 py-2 text-sm font-semibold text-navy-500 dark:text-navy-300 hover:text-navy-700 dark:hover:text-navy-100"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleConfirm}
-              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              className="rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
             >
               {confirmLabel}
             </button>

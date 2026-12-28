@@ -59,7 +59,7 @@ export function ComplianceReportPanel({ engagementId, hasTopology, needsResync }
         <input type="hidden" name="engagementId" value={engagementId} />
 
         <fieldset>
-          <legend className="label-caps mb-2 block text-navy-500">
+          <legend className="part-title mb-2 block">
             Compliance Framework
           </legend>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -111,7 +111,7 @@ export function ComplianceReportPanel({ engagementId, hasTopology, needsResync }
           <button
             type="submit"
             disabled={isPending || !hasTopology}
-            className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-teal-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-2 min-h-11 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isPending ? (
               <>
@@ -160,7 +160,7 @@ export function ComplianceReportPanel({ engagementId, hasTopology, needsResync }
             </div>
             <SubmitButton
               loadingText="Running all…"
-              className="shrink-0 bg-navy-700 hover:bg-navy-600 focus:ring-navy-500"
+              className="shrink-0 !bg-soft !text-on-soft"
             >
               Run all checks
             </SubmitButton>

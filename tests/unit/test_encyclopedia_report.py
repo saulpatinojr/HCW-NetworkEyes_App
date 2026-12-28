@@ -216,7 +216,7 @@ def test_radar_chart_svg_basic():
     svg = radar_chart_svg([("A", 50), ("B", 80), ("C", 120), ("D", -5)])
     assert svg.startswith("<svg")
     assert svg.endswith("</svg>")
-    assert "#00E9BB" in svg  # bright teal polygon
+    assert "#006569" in svg  # the score's outline
     assert ">120<" not in svg  # clamped to 100
     assert ">100<" in svg
 

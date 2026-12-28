@@ -140,21 +140,20 @@ export function EngagementSidebar({ engagementId }: { engagementId: string }) {
     <aside
       aria-label="Engagement navigation"
       className={[
-        "relative flex-shrink-0 transition-all duration-200",
-        isCollapsed ? "w-[3.25rem]" : "w-52",
+        "sticky top-2 z-10 w-full flex-shrink-0 lg:static",
+        isCollapsed ? "lg:w-16" : "lg:w-56",
       ].join(" ")}
     >
       <div
         className={[
-          /* glass panel */
-          "glass sticky top-20 flex flex-col overflow-hidden",
-          isCollapsed ? "w-[3.25rem]" : "w-52",
+          "glass flex flex-col overflow-hidden rounded-[28px] lg:sticky lg:top-4 lg:rounded-3xl",
+          isCollapsed ? "lg:w-16" : "lg:w-56",
         ].join(" ")}
       >
         {/* ── Toggle row ── */}
-        <div className="flex items-center justify-between border-b border-navy-100/40 px-2 py-2.5 dark:border-navy-700/40">
+        <div className="hidden items-center justify-between px-3 pt-3 lg:flex">
           {!isCollapsed && (
-            <span className="label-caps pl-1 text-navy-400 dark:text-navy-300" aria-hidden="true">
+            <span className="text-sm font-semibold pl-1 text-navy-400 dark:text-navy-300" aria-hidden="true">
               Navigation
             </span>
           )}
@@ -166,7 +165,7 @@ export function EngagementSidebar({ engagementId }: { engagementId: string }) {
             {...{ "aria-expanded": !isCollapsed }}
             aria-controls="engagement-nav"
             className={[
-              "flex h-7 w-7 items-center justify-center rounded-lg text-navy-300 transition-colors hover:bg-teal-50 hover:text-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1 dark:text-navy-500 dark:hover:bg-teal-900/30 dark:hover:text-teal-400",
+              "flex h-8 w-8 items-center justify-center rounded-lg text-navy-300 transition-colors hover:bg-teal-50 hover:text-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1 dark:text-navy-500 dark:hover:bg-teal-900/30 dark:hover:text-teal-400",
               isCollapsed ? "mx-auto" : "ml-auto",
             ].join(" ")}
           >
@@ -184,21 +183,21 @@ export function EngagementSidebar({ engagementId }: { engagementId: string }) {
         </div>
 
         {/* WAI-17: id matches aria-controls on toggle button; aria-label names this nav region */}
-        <nav id="engagement-nav" aria-label="Engagement sections" className="flex flex-col gap-0.5 overflow-y-auto p-1.5">
+        <nav id="engagement-nav" aria-label="Engagement sections" className="flex gap-1 overflow-x-auto p-1 lg:max-h-[calc(100vh-6rem)] lg:flex-col lg:gap-0.5 lg:overflow-y-auto lg:p-2">
           {NAV_GROUPS.map((group, gi) => (
-            <div key={group.num} className="flex flex-col gap-0.5">
+            <div key={group.num} className="flex gap-1 lg:flex-col lg:gap-0.5">
               {/* ── Numbered journey group header ── */}
               {isCollapsed ? (
-                gi > 0 && <div className="mx-2 my-1 border-t border-navy-100/40 dark:border-navy-700/40" aria-hidden="true" />
+                gi > 0 && <div className="mx-2 my-1 hidden border-t border-navy-100 lg:block dark:border-navy-700" aria-hidden="true" />
               ) : (
                 <p
                   className={[
-                    "label-caps truncate px-2 text-navy-400 dark:text-navy-300",
+                    "hidden truncate px-3 text-xs font-semibold text-navy-500 lg:block",
                     gi === 0 ? "pt-1.5" : "pt-3",
                   ].join(" ")}
                   title={`${group.num}. ${group.label}`}
                 >
-                  {group.num}&nbsp;·&nbsp;{group.label}
+                  {group.num}. {group.label}
                 </p>
               )}
               {group.items.map((item) => {
@@ -217,7 +216,7 @@ export function EngagementSidebar({ engagementId }: { engagementId: string }) {
                     aria-label={isCollapsed ? item.label : undefined}
                     aria-current={isActive ? "page" : undefined}
                     className={[
-                      "flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1",
+                      "flex min-h-12 items-center gap-2.5 whitespace-nowrap rounded-3xl px-4 text-sm font-medium transition-colors lg:min-h-9 lg:rounded-xl lg:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1",
                       isActive
                         ? "nav-active font-semibold"
                         : "text-navy-500 hover:bg-navy-50/60 hover:text-navy-800 dark:text-navy-300 dark:hover:bg-navy-800/40 dark:hover:text-navy-100",
@@ -225,10 +224,7 @@ export function EngagementSidebar({ engagementId }: { engagementId: string }) {
                   >
                     <span className="flex-shrink-0" aria-hidden="true">{item.icon}</span>
                     {!isCollapsed && (
-                      <span className="truncate">{item.label}</span>
-                    )}
-                    {isActive && !isCollapsed && (
-                      <span className="ml-auto h-1.5 w-1.5 flex-shrink-0 rounded-full bg-teal-500" aria-hidden="true" />
+                      <span className="lg:truncate">{item.label}</span>
                     )}
                   </Link>
                 );

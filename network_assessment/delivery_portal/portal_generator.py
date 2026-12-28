@@ -23,9 +23,10 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-from jinja2 import BaseLoader, Environment
+from jinja2 import Environment, FileSystemLoader
 
 from network_assessment.report_engine.deliverable_manifest import DeliverableManifest
+from network_assessment.report_engine.look import TEMPLATES_DIR, add_look
 
 logger = logging.getLogger("network_assessment.portal.generator")
 
@@ -60,69 +61,32 @@ _PORTAL_TEMPLATE = """\
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NetworkEyes Delivery Portal — {{ engagement_id }}</title>
+<title>NetworkEyes delivery portal: {{ engagement_id }}</title>
 <style>
-  :root {
-    --primary: #1565C0; --bg: #F5F5F5; --card: #FFFFFF;
-    --text: #212121; --muted: #757575;
-    --stale-bg: #FFF8E1; --stale-border: #F9A825;
-    --ok-bg: #E8F5E9; --ok-border: #43A047;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg);
-         color: var(--text); padding: 2.5rem; }
-  header { border-bottom: 3px solid var(--primary); padding-bottom: 1rem;
-           margin-bottom: 2rem; }
-  h1 { color: var(--primary); font-size: 1.8rem; }
-  .meta { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
-  .expiry-banner { background: #FFF3E0; border-left: 4px solid #F57C00;
-    padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1.5rem;
-    font-size: 0.9rem; }
-  table { width: 100%; border-collapse: collapse; background: var(--card);
-          border-radius: 8px; overflow: hidden;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-  th { background: var(--primary); color: white; padding: 0.75rem 1rem;
-       text-align: left; font-size: 0.85rem; text-transform: uppercase;
-       letter-spacing: 0.04em; }
-  td { padding: 0.75rem 1rem; border-bottom: 1px solid #E0E0E0;
-       font-size: 0.9rem; }
-  tr:last-child td { border-bottom: none; }
-  .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px;
-           font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
-  .badge-stale { background: var(--stale-bg); color: #795548;
-                 border: 1px solid var(--stale-border); }
-  .badge-current { background: var(--ok-bg); color: #2E7D32;
-                   border: 1px solid var(--ok-border); }
-  .badge-format-pdf  { background: #E3F2FD; color: #1565C0; }
-  .badge-format-pptx { background: #F3E5F5; color: #6A1B9A; }
-  .badge-format-html { background: #E8F5E9; color: #2E7D32; }
-  a.dl-link { color: var(--primary); font-weight: 600;
-              text-decoration: none; }
-  a.dl-link:hover { text-decoration: underline; }
-  .size { color: var(--muted); font-size: 0.8rem; }
-  footer { margin-top: 2rem; font-size: 0.8rem; color: var(--muted);
-           border-top: 1px solid #E0E0E0; padding-top: 1rem; }
-  @media print { body { padding: 0; background: white; }
-                 table { box-shadow: none; } }
+{% include "look.css" %}
+  .scroll { overflow-x: auto; }
+  .badge-stale { background: #e2ad46; }
+  .badge-current { background: #d1e8cb; color: #193612; }
+  .size { color: #52555e; }
+  footer { margin-top: 32px; color: #52555e; font-size: 14px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>Cloud Network Assessment — Delivery Portal</h1>
-  <p class="meta">Engagement: <strong>{{ engagement_id }}</strong>
-    &nbsp;|&nbsp; Published: {{ published_at }}
-    &nbsp;|&nbsp; Expires: {{ expires_at }}
-  </p>
+<header class="report-head">
+  <img src="{{ logo_src }}" alt="Hybrid Cloud Works">
+  <h1>Cloud Network Assessment: delivery portal</h1>
+  <p class="meta">Engagement <strong>{{ engagement_id }}</strong>, published {{ published_at }}, expires {{ expires_at }}</p>
 </header>
 
 {% if has_stale %}
-<div class="expiry-banner">
-  ⚠ <strong>One or more deliverables are stale.</strong>
+<div class="callout-critical">
+  <strong>One or more deliverables are stale.</strong>
   The findings report was re-analyzed after these files were rendered.
   Re-run <code>network-assessment report generate</code> and <code>network-assessment publish</code> to refresh.
 </div>
 {% endif %}
 
+<div class="scroll">
 <table>
   <thead>
     <tr>
@@ -139,7 +103,7 @@ _PORTAL_TEMPLATE = """\
     {% for entry in entries %}
     <tr>
       <td>{{ entry.label }}</td>
-      <td><span class="badge badge-format-{{ entry.format }}">{{ entry.format | upper }}</span></td>
+      <td><span class="badge">{{ entry.format | upper }}</span></td>
       <td>{{ entry.lang | upper }}</td>
       <td>{{ entry.rendered_at }}</td>
       <td class="size">{{ entry.size_bytes | filesizeformat if entry.size_bytes else '—' }}</td>
@@ -147,7 +111,7 @@ _PORTAL_TEMPLATE = """\
         {% if entry.is_stale %}
         <span class="badge badge-stale" title="{{ entry.stale_reason }}">Stale</span>
         {% else %}
-        <span class="badge badge-current">✓ Current</span>
+        <span class="badge badge-current">Current</span>
         {% endif %}
       </td>
       <td><a class="dl-link" href="{{ entry.download_url }}">Download</a></td>
@@ -155,9 +119,10 @@ _PORTAL_TEMPLATE = """\
     {% endfor %}
   </tbody>
 </table>
+</div>
 
 <footer>
-  Prepared by Saul Patino Jr. — AWS SA Professional | Azure Solutions Architect Expert<br>
+  Prepared by Saul Patino Jr., AWS SA Professional, Azure Solutions Architect Expert<br>
   Engagement data will be permanently deleted 90 days after delivery per data handling policy.
 </footer>
 </body>
@@ -177,7 +142,7 @@ class PortalGenerator:
         output_path: Path,
     ) -> Path:
         """Render portal HTML and write to output_path. Returns path."""
-        env = Environment(loader=BaseLoader(), autoescape=True)
+        env = add_look(Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True))
         # Jinja2 filesizeformat filter
         env.filters["filesizeformat"] = self._filesizeformat
         template = env.from_string(_PORTAL_TEMPLATE)

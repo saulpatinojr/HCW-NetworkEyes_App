@@ -36,7 +36,7 @@ export function RiskGauge({ score, color }: { score: number; color: string }) {
         x="90" y="88"
         textAnchor="middle"
         fontSize="38"
-        fontWeight="900"
+        fontWeight="600"
         fill="currentColor"
       >
         {score}
@@ -44,11 +44,10 @@ export function RiskGauge({ score, color }: { score: number; color: string }) {
       <text
         x="90" y="110"
         textAnchor="middle"
-        fontSize="9"
+        fontSize="13"
         fill={CHART_TEXT_DIM}
-        letterSpacing="1"
       >
-        RISK SCORE
+        Risk score
       </text>
     </svg>
   );

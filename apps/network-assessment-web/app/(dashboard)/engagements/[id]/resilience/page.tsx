@@ -51,8 +51,7 @@ export default async function ResiliencePage({ params }: PageProps) {
     <div className="space-y-5">
       {/* ── Header ── */}
       <div>
-        <h2 className="label-caps text-navy-500">Observability &amp; Resilience</h2>
-        <h1 className="mt-0.5 text-xl font-black text-navy-800 dark:text-navy-100">
+        <h1 className="text-2xl font-black text-navy-800 dark:text-navy-100">
           Monitoring, Logging &amp; BC/DR Posture
         </h1>
         <p className="mt-1 text-xs text-navy-400">
@@ -72,8 +71,8 @@ export default async function ResiliencePage({ params }: PageProps) {
         <>
           {/* ── Severity donut + summary ── */}
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div className="glass rounded-xl p-5">
-              <h2 className="label-caps mb-2 text-navy-500">Severity Distribution</h2>
+            <div className="glass p-5">
+              <h2 className="part-title mb-2">Severity Distribution</h2>
               <SeverityDonut data={donutData} />
             </div>
             <div className="glass flex flex-col justify-center gap-4 rounded-xl p-6">
@@ -98,8 +97,8 @@ export default async function ResiliencePage({ params }: PageProps) {
           ]
             .filter((g) => g.items.length > 0)
             .map((group) => (
-              <div key={group.title} className="glass rounded-xl p-5">
-                <h2 className="label-caps mb-4 text-navy-500">
+              <div key={group.title} className="glass p-5">
+                <h2 className="part-title mb-4">
                   {group.title} ({group.items.length})
                 </h2>
                 <ul className="divide-y divide-navy-700/30">

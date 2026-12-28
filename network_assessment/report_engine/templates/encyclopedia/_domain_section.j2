@@ -1,8 +1,8 @@
 {# Per-finding domain section. Expects `f` (normalized finding dict) in the
    enclosing context. Condensed edition omits remediation detail. #}
-<div class="domain-section sev-{{ f.severity }}">
-  <h3><span class="badge badge-{{ f.severity }}">{{ f.severity }}</span>
-    {% if f.rule_id %}[{{ f.rule_id }}]{% endif %} {{ f.title }}</h3>
+<div class="finding-block">
+  <h3><span class="badge badge-{{ f.severity }}">{{ f.severity | capitalize }}</span>
+    {{ f.title | bare_title(f.rule_id) }}{% if f.rule_id %} <span class="muted">{{ f.rule_id }}</span>{% endif %}</h3>
   {% if f.description %}<p>{{ f.description }}</p>{% endif %}
   <div class="fact">
     <strong>Observed state:</strong> {{ f.fact }}
@@ -10,15 +10,15 @@
   </div>
   <p class="resource-line">
     {% if f.resource_id %}<strong>Resource:</strong> {{ f.resource_id }}{% if f.resource_type %} ({{ f.resource_type }}){% endif %}<br>{% endif %}
-    {% if f.account_id %}<strong>Subscription/Account:</strong> {{ f.account_id }}{% endif %}
-    {% if f.region %} | <strong>Region:</strong> {{ f.region }}{% endif %}
+    {% if f.account_id %}<strong>Subscription or account:</strong> {{ f.account_id }}{% endif %}
+    {%- if f.region %}{% if f.account_id %}, {% endif %}<strong>region:</strong> {{ f.region }}{% endif %}
     {% if f.est_monthly_cost_usd %}<br><strong>Est. monthly cost impact:</strong> ${{ "%.2f" | format(f.est_monthly_cost_usd) }} <span class="verify">[VERIFY]</span>{% endif %}
   </p>
   {% if not is_condensed %}
     {% if f.frameworks %}
     <ul class="fw-list">
       {% for m in f.frameworks %}
-      <li>{{ m.framework }}{% if m.control_id %} — {{ m.control_id }}{% endif %}{% if m.control_name %}: {{ m.control_name }}{% endif %}{% if m.alignment %} ({{ m.alignment }}){% endif %}</li>
+      <li>{{ m.framework }}{% if m.control_id %} {{ m.control_id }}{% endif %}{% if m.control_name %}: {{ m.control_name }}{% endif %}{% if m.alignment %} ({{ m.alignment }}){% endif %}</li>
       {% endfor %}
     </ul>
     {% endif %}

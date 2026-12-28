@@ -95,17 +95,17 @@ export default async function CompliancePage({ params }: PageProps) {
     <div className="space-y-5">
       {/* ── Header ── */}
       <div>
-        <h2 className="label-caps text-navy-500">Compliance & Maturity Assessment</h2>
-        <h1 className="mt-0.5 text-xl font-black text-navy-800 dark:text-navy-100">{engagement.clientOrg}</h1>
+        <h1 className="text-2xl font-black text-navy-800 dark:text-navy-100">Compliance & Maturity Assessment</h1>
+        <p className="mt-1 text-sm text-navy-400">{engagement.clientOrg}</p>
       </div>
 
       {/* ── Overall Score ── */}
-      <div className="glass rounded-xl p-5">
+      <div className="glass p-5">
         <div className="flex flex-col items-center gap-6 sm:flex-row">
           <MaturityRadar dims={dims} size="lg" />
           <div className="flex-1 space-y-3">
             <div>
-              <h2 className="label-caps text-navy-500">Overall Security Maturity</h2>
+              <h2 className="part-title">Overall Security Maturity</h2>
               <p className="mt-1 text-4xl font-black text-navy-800 dark:text-navy-100">{avgScore}<span className="text-xl text-navy-400">/10</span></p>
               <span className={`mt-1 inline-block rounded-full border px-3 py-0.5 text-xs font-bold ${overallLabel.cls}`}>
                 {overallLabel.label}
@@ -127,7 +127,7 @@ export default async function CompliancePage({ params }: PageProps) {
       </div>
 
       {/* ── Dimension Details ── */}
-      <div className="glass rounded-xl p-6">
+      <div className="glass p-6">
         <h2 className="mb-4 text-base font-bold text-navy-800 dark:text-navy-100">Dimension Breakdown</h2>
         <div className="space-y-4">
           {dims.map((d) => {
@@ -178,7 +178,7 @@ export default async function CompliancePage({ params }: PageProps) {
       </div>
 
       {/* ── Maturity Scale Reference ── */}
-      <div className="glass rounded-xl p-6">
+      <div className="glass p-6">
         <h2 className="mb-4 text-base font-bold text-navy-800 dark:text-navy-100">Maturity Scale</h2>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
           {[
@@ -198,7 +198,7 @@ export default async function CompliancePage({ params }: PageProps) {
       </div>
 
       {/* ── Framework Mapping ── */}
-      <div className="glass rounded-xl p-6">
+      <div className="glass p-6">
         <h2 className="mb-4 text-base font-bold text-navy-800 dark:text-navy-100">Framework Alignment</h2>
         <p className="mb-4 text-xs text-navy-400">
           Maturity dimensions map to the following industry frameworks and controls.

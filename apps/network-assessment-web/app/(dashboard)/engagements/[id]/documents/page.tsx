@@ -178,7 +178,7 @@ function TemplateCard({
         <a
           href={`data:${mime};base64,${encoded}`}
           download={t.name}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-navy-600/60 bg-navy-100/60 dark:bg-navy-700/40 px-3 py-1.5 text-xs font-medium text-navy-500 dark:text-navy-200 transition-colors hover:bg-navy-100/60 dark:hover:bg-navy-700/60"
+          className="inline-flex items-center gap-1.5 rounded-full border border-navy-600/60 bg-navy-100/60 dark:bg-navy-700/40 px-3 py-1.5 text-xs font-medium text-navy-500 dark:text-navy-200 transition-colors hover:bg-navy-100/60 dark:hover:bg-navy-700/60"
         >
           ↓ Download template
         </a>
@@ -186,7 +186,7 @@ function TemplateCard({
           <a
             href={`/api/generate-csv?engagementId=${engagementId}&template=${encodeURIComponent(t.name)}`}
             download={t.name}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-teal-700/60 bg-teal-50 dark:bg-teal-900/30 px-3 py-1.5 text-xs font-medium text-teal-700 dark:text-teal-300 transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-teal-700/60 bg-teal-50 dark:bg-teal-900/30 px-3 py-1.5 text-xs font-medium text-teal-700 dark:text-teal-300 transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/50"
           >
             <svg aria-hidden="true" focusable="false" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />

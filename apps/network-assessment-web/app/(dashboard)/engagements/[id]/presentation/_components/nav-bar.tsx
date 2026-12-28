@@ -30,7 +30,7 @@ export function PresentationNavBar({ base }: { base: string }) {
             className={[
               "flex-1 whitespace-nowrap rounded-lg px-4 py-1.5 text-center text-sm font-medium transition-colors",
               isActive
-                ? "bg-teal-600 text-white shadow-sm"
+                ? "bg-primary text-on-primary shadow-sm"
                 : "text-navy-400 hover:bg-navy-100 hover:text-navy-800 dark:text-navy-300 dark:hover:bg-navy-700/60 dark:hover:text-navy-100",
             ].join(" ")}
           >

@@ -1,6 +1,5 @@
 <div class="chapter" id="ch6">
-<p class="kicker">Chapter 6</p>
-<h1>Future State &amp; Roadmap</h1>
+<h1>6. Future State &amp; Roadmap</h1>
 
 {% if classification %}
 <h2>Current topology classification</h2>
@@ -24,7 +23,7 @@
 <h2>Future-state topology</h2>
 <div class="diagram">
   {{ future_diagram_svg | safe }}
-  <div class="caption">Figure 6.1 — Recommended future-state network topology.</div>
+  <div class="caption">Figure 6.1: Recommended future-state network topology.</div>
 </div>
 {% endif %}
 
@@ -47,9 +46,9 @@
 <p>{{ c.description }}</p>
 {% endfor %}
 {% else %}
-<h2>Recommended changes — detail</h2>
+<h2>Recommended changes in detail</h2>
 {% for c in future_state.changes %}
-<div class="domain-section">
+<div class="finding-block">
   <h3>{{ loop.index }}. {{ c.title }}</h3>
   <p>{{ c.description }}</p>
   {% if c.prerequisites %}

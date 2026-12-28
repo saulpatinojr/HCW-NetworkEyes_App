@@ -118,7 +118,7 @@ export function ChatPanel({ engagementId }: { engagementId: string }) {
             <div
               className={
                 turn.role === "user"
-                  ? "max-w-[80%] rounded-2xl rounded-br-sm bg-teal-500/15 px-4 py-2.5 text-sm text-navy-800 dark:text-warmgray-100"
+                  ? "max-w-[80%] rounded-2xl rounded-br-sm bg-primary/15 px-4 py-2.5 text-sm text-on-primary dark:text-warmgray-100"
                   : "max-w-[85%] rounded-2xl rounded-bl-sm glass-sm px-4 py-3 text-sm"
               }
             >
@@ -137,7 +137,7 @@ export function ChatPanel({ engagementId }: { engagementId: string }) {
                       key={`${c.rule_id}-${c.resource_id}-${j}`}
                       href={`/engagements/${engagementId}/findings`}
                       title={c.title}
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium hover:underline ${SEV_CHIP[c.severity] ?? "bg-navy-500/10 text-navy-600 dark:text-warmgray-300"}`}
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium hover:underline ${SEV_CHIP[c.severity] ?? "bg-navy-500/10 text-navy-600 dark:text-warmgray-300"}`}
                     >
                       {c.rule_id}
                       {c.resource_id ? ` · ${c.resource_id.split("/").pop()}` : ""}

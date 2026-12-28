@@ -52,10 +52,17 @@ def test_notice_states_the_licence_and_lists_every_bundled_font() -> None:
     fonts = [
         p for suffix in ("*.ttf", "*.otf", "*.woff", "*.woff2") for p in _tracked(f"*{suffix[1:]}")
     ]
-    assert fonts, "expected the Aeonik font files to be tracked"
+    assert fonts, "expected the Figtree font files to be tracked"
     missing = [str(p.relative_to(REPO_ROOT)).replace("\\", "/") for p in fonts]
     missing = [name for name in missing if name not in notice]
     assert not missing, f"NOTICE does not list these font files: {missing}"
+
+
+def test_every_copy_of_the_font_is_the_same_file() -> None:
+    """The web build, the report page the web app serves and the report engine each need a copy of their own."""
+    copies = _tracked("*figtree.woff2")
+    assert len(copies) == 3
+    assert len({path.read_bytes() for path in copies}) == 1
 
 
 def test_notice_says_the_names_and_every_logo_file_are_not_covered_by_the_licence() -> None:

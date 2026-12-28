@@ -32,17 +32,14 @@ export default async function DashboardPage() {
   return (
     <div>
       {/* ── Page header ── */}
-      <div className="mb-8 flex items-end justify-between">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="label-caps text-navy-400 dark:text-navy-300">
-            Cloud Network Assessment
-          </h2>
-          <h1 className="mt-1 text-3xl font-black tracking-tight text-navy-800 dark:text-navy-50">
+          <h1 className="text-3xl font-semibold text-navy-800 dark:text-navy-50">
             Engagements
           </h1>
           {engagements.length > 0 && (
             <p className="mt-1.5 text-sm text-navy-400 dark:text-navy-300">
-              {engagements.length} total · {activeCount} in progress
+              {engagements.length} total, {activeCount} in progress
             </p>
           )}
         </div>
@@ -78,16 +75,13 @@ export default async function DashboardPage() {
 
       {/* ── Bento engagement grid ── */}
       {engagements.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {engagements.map((eng) => (
             <div
               key={eng.id}
               className="glass glass-hover group relative flex flex-col overflow-hidden"
             >
-              {/* Teal accent strip */}
-              <div className="h-1 w-full bg-gradient-to-r from-teal-500 to-teal-400 opacity-70 group-hover:opacity-100 transition-opacity" />
-
-              <div className="flex flex-1 flex-col p-5">
+              <div className="flex flex-1 flex-col p-6">
                 {/* Header row */}
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -100,7 +94,7 @@ export default async function DashboardPage() {
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <StatusBadge value={eng.status} variant="status" />
-                    <div className="z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="z-10 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                       <DeleteEngagementButton
                         engagementId={eng.id}
                         engagementName={eng.name}
@@ -142,7 +136,7 @@ export default async function DashboardPage() {
           {/* "New" tile */}
           <Link
             href="/engagements/new"
-            className="glass glass-hover flex flex-col items-center justify-center gap-3 py-14 text-center opacity-60 hover:opacity-100"
+            className="glass glass-hover flex flex-col items-center justify-center gap-3 py-14 text-center"
           >
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-dashed border-teal-400 dark:border-teal-600">
               <svg aria-hidden="true" focusable="false" className="h-6 w-6 text-teal-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

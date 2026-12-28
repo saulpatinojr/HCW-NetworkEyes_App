@@ -107,7 +107,7 @@ function InstanceRow({
           {label}
         </span>
         {count > 1 && (
-          <span className="shrink-0 rounded border border-navy-600/40 bg-navy-100/60 dark:bg-navy-700/40 px-1.5 py-0.5 text-[10px] font-semibold text-navy-400">
+          <span className="shrink-0 rounded border border-navy-600/40 bg-navy-100/60 dark:bg-navy-700/40 px-1.5 py-0.5 text-xs font-semibold text-navy-400">
             ×{count} syncs
           </span>
         )}
@@ -298,10 +298,10 @@ export function FindingsClient({ findings }: Props) {
       {/* ── Risk matrix ── */}
       {categories.length > 0 && (
         <div className="glass p-5">
-          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-navy-500">
+          <h3 className="mb-1 text-xs font-semibold text-navy-500">
             Risk Matrix — Severity × Category
           </h3>
-          <p className="mb-4 text-[10px] text-navy-600">Raw finding counts across all subscriptions and resources</p>
+          <p className="mb-4 text-xs text-navy-600">Raw finding counts across all subscriptions and resources</p>
           <div className="overflow-x-auto">
             <table className="min-w-full text-xs">
               <caption className="sr-only">Risk Matrix — Severity counts by Category</caption>
@@ -499,7 +499,7 @@ export function FindingsClient({ findings }: Props) {
                         <p className="mb-2 font-mono text-xs font-semibold text-navy-400">
                           {dedupedInstances[0].label}
                           {dedupedInstances[0].count > 1 && (
-                            <span className="ml-2 rounded border border-navy-600/40 bg-navy-100/60 dark:bg-navy-700/40 px-1.5 py-0.5 text-[10px] font-semibold text-navy-400">
+                            <span className="ml-2 rounded border border-navy-600/40 bg-navy-100/60 dark:bg-navy-700/40 px-1.5 py-0.5 text-xs font-semibold text-navy-400">
                               ×{dedupedInstances[0].count} syncs
                             </span>
                           )}
