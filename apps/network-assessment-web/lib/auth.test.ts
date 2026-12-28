@@ -26,7 +26,7 @@ const user = {
   emailVerified: null,
   image: null,
   role: "REVIEWER",
-  passwordHash: `stored-hash-${crypto.randomUUID()}`,
+  passwordHash: crypto.randomUUID(),
   isLocalAdmin: true,
   createdAt: new Date(),
   updatedAt: new Date(),
