@@ -2478,7 +2478,7 @@ Nothing publishes until the owner flips the variables below. Open, in order:
      run in a fresh clone; these exact lines have not been run:
 
      ```powershell
-     $ver = Read-Host "The version to release, without the v (for example 0.9.2)"
+     $ver = Read-Host "The version to release, without the v (for example 0.10.0)"
      $sha = Read-Host "The 'head of main' commit from the 310 dry run (40 characters)"
      git fetch origin main; if ((git rev-parse origin/main) -eq $sha) { git tag -a "v$ver" $sha -m "NetworkEyes v$ver"; git push origin "v$ver" } else { Write-Host "Stop: main has moved since the dry run. Run the dry run again and use its commit." }
      ```

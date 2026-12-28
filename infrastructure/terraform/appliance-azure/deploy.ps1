@@ -3,10 +3,10 @@
 .SYNOPSIS
 Deploys a released version of NetworkEyes to Azure, or shows what it would create.
 .EXAMPLE
-./deploy.ps1 -Version 0.9.2 -PlanOnly
+./deploy.ps1 -Version 0.10.0 -PlanOnly
 Lists every resource and creates nothing.
 .EXAMPLE
-./deploy.ps1 -Version 0.9.2
+./deploy.ps1 -Version 0.10.0
 Shows the list, asks you to type the resource group's name, then creates it.
 #>
 param(
