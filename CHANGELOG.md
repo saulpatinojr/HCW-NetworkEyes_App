@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The README pictures have the new HCW app look.** The banner (`.github/assets/banner.svg`) is redrawn in
+  NetworkEyes's own aqua, with the Raincloud logo and the Figtree lettering, and it follows the reader's light or dark
+  setting. The banner's description and the badge colors follow. No behavior changes.
+
 ## [0.10.0] - 2026-12-28
 
 **The release to tag as `v0.10.0`.** NetworkEyes gets the look that the Hybrid Cloud Works website and every HCW app now share,
