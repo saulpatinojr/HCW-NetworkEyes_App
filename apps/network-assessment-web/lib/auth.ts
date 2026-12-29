@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { entraProvider } from "@/lib/entra-client-auth";
 import { prisma } from "@/lib/prisma";
+import { sessionPayload } from "@/lib/session-payload";
 import { UserRole } from "@prisma/client";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -37,13 +38,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     })),
   ],
   callbacks: {
-    // Attach user role to the session token so UI can make auth decisions.
+    // Return only the fields the app reads. Auth.js passes the stored session and
+    // user rows in, and what comes back is what the browser can fetch.
     async session({ session, user }) {
-      if (session.user && user) {
-        session.user.id = user.id;
-        session.user.role = user.role;
-      }
-      return session;
+      return sessionPayload(session.expires, user);
     },
   },
   pages: {

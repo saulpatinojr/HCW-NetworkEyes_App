@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-28
+
+**The release to tag as `v0.10.0`.** NetworkEyes gets the look that the Hybrid Cloud Works website and every HCW app now share,
+in its web pages and its reports, and the web app returns less about the signed-in person to the browser. There is no database
+migration and no new setting. Update the web image: it carries the security fix below.
+
+### Security
+
+- **A session now holds only what the web app uses.** `GET /api/auth/session` returned every stored column of the signed-in
+  person's own session and user rows to that person's browser. For the local administrator that included the password hash. It
+  now returns the account id, name, email, picture, role and the time the session ends. The answer only ever went to the person
+  it is about, and nobody has to sign in again. `lib/session-payload.ts` names each field, so a column added later stays on the
+  server; `lib/auth.test.ts` checks the answer through Auth.js itself.
+
 ### Changed
 
 - **The web pages have the new HCW app look.** NetworkEyes' own aqua, the Raincloud logo, the Figtree font and a bar of places

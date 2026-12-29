@@ -8,7 +8,7 @@
 [![Images](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/200-build-images.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/200-build-images.yml)
 [![Release](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/310-release-version.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/310-release-version.yml)
 [![Engine release](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/320-release-engine.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/320-release-engine.yml)
-[![version](https://img.shields.io/badge/version-0.9.2-06B6D4)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.10.0-06B6D4)](CHANGELOG.md)
 [![python](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![docs](https://img.shields.io/badge/docs-docs.hybridcloudworks.com-06B6D4)](https://docs.hybridcloudworks.com/apps/networkeyes/)
@@ -34,7 +34,7 @@ through GitHub. There is no paid edition.
 | | |
 |---|---|
 | **Full documentation** | <https://docs.hybridcloudworks.com/apps/networkeyes/> |
-| **Current version** | `0.9.2` (releases: [all versions](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases)). Not production yet: `1.0.0` waits for the security review of the bring-your-own-key egress path and for the remaining Critical and High findings of the 1.0 review ([`REVIEW.md`](REVIEW.md) R-011, R-021, R-022) |
+| **Current version** | `0.10.0` (releases: [all versions](https://github.com/saulpatinojr/HCW-NetworkEyes_App/releases)). Not production yet: `1.0.0` waits for the security review of the bring-your-own-key egress path and for the remaining Critical and High findings of the 1.0 review ([`REVIEW.md`](REVIEW.md) R-011, R-021, R-022) |
 | **Images** | `docker.io/hybridcloudworks/img-ne-appliance-app`, signed with cosign and carrying SLSA provenance |
 | **Engine** | `network-assessment-azure-engine`, a Python wheel attached to each `engine-v*` release |
 
