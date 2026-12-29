@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The logo file no longer carries an embedded file-credential record.**
+  `apps/network-assessment-web/public/logo.svg` held a C2PA record that the tool that saved it had added. Only that
+  metadata is gone: the drawing is the same, and the file goes from 8.3 KB to 0.6 KB. No behavior changes.
 - **The README pictures have the new HCW app look.** The banner (`.github/assets/banner.svg`) is redrawn in
   NetworkEyes's own aqua, with the Raincloud logo and the Figtree lettering, and it follows the reader's light or dark
   setting. The banner's description and the badge colors follow. No behavior changes.
