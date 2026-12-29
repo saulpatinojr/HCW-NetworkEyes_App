@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="NetworkEyes banner: the name and the tagline 'Cloud network assessment for Azure and AWS' beside a hub-and-spoke network drawn in cyan, with the Hybrid Cloud Works wordmark." width="100%">
+  <img src=".github/assets/banner.svg" alt="NetworkEyes banner in the app's own aqua: the Hybrid Cloud Works logo and name, the product name and the words 'Cloud network assessment for Azure and AWS. Every finding names the fact it came from', beside a hub with an eye in it and six spokes. It has a light and a dark version." width="100%">
 </p>
 
 # HCW NetworkEyes App: Cloud Network Assessment
@@ -8,10 +8,10 @@
 [![Images](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/200-build-images.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/200-build-images.yml)
 [![Release](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/310-release-version.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/310-release-version.yml)
 [![Engine release](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/320-release-engine.yml/badge.svg)](https://github.com/saulpatinojr/HCW-NetworkEyes_App/actions/workflows/320-release-engine.yml)
-[![version](https://img.shields.io/badge/version-0.10.0-06B6D4)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.10.0-006569)](CHANGELOG.md)
 [![python](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![docs](https://img.shields.io/badge/docs-docs.hybridcloudworks.com-06B6D4)](https://docs.hybridcloudworks.com/apps/networkeyes/)
+[![docs](https://img.shields.io/badge/docs-docs.hybridcloudworks.com-006569)](https://docs.hybridcloudworks.com/apps/networkeyes/)
 [![lab build](https://img.shields.io/badge/lab%20build-HCW--NetworkEyes__AddOn-6f42c1?logo=github)](https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn)
 
 I review a lot of Azure network designs: hub-and-spoke and Virtual WAN, network security groups, route tables,
