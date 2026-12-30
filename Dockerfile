@@ -119,8 +119,8 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # apps/network-assessment-web/Dockerfile, and the same two lines in the other desktop image's Dockerfile.
 # .github/workflows/380-drawio-pin-check.yml and tests/security/test_drawio_self_hosted.py fail if they differ;
 # the sha256 is the one jgraph publishes in the release's Files-SHA256-Hashes.txt.
-ARG DRAWIO_VERSION=33.0.6
-ARG DRAWIO_SHA256=16810174f9ec5d567b021b13e048e4bea95bc663d0253ff12d803ab8e2eaef82
+ARG DRAWIO_VERSION=33.0.9
+ARG DRAWIO_SHA256=906389db3214e431909eff8b882f06cbd28df363fecc77def066b6ce0f4ca8de
 
 RUN apt-get -o Acquire::Retries=0 update --error-on=any && apt-get -o Acquire::Retries=0 install -y --no-install-recommends curl ca-certificates \
   && rm -rf /var/lib/apt/lists/* \

@@ -5,9 +5,9 @@
 # app at the same version (ARG DRAWIO_VERSION and ARG DRAWIO_SHA256 in Dockerfile and apps/network-assessment-api/Dockerfile).
 # Change all seven lines together (the weekly check's issue gives every value); tests/security/test_drawio_self_hosted.py
 # checks their shape and fails, like the weekly check, if the versions differ.
-ARG DRAWIO_WEBAPP_VERSION=33.0.6
-ARG DRAWIO_COMMIT=d2c1132c3aa9419de52377d4e80412d9f55578e0
-ARG DRAWIO_SOURCE_SHA256=0b3a7729de171ea269f0a7f4f31328f35734508027c9ef0f6414bb879a2e25ff
+ARG DRAWIO_WEBAPP_VERSION=33.0.9
+ARG DRAWIO_COMMIT=cdf72adce764bcc945fab900b1213df3013418ec
+ARG DRAWIO_SOURCE_SHA256=2a4d079573b57d8d4d69a361237cf0870e282bbcb1fda87242b2f1a8f5f522da
 
 # Every stage is node:26-trixie-slim (Debian 13, glibc), the same Debian release as the Python images, digest pinned
 # by hand on 2026-12-18: Node 26.15.1, the same digest as node:26.15.1-trixie-slim on Docker Hub (read from its tag
