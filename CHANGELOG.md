@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **draw.io moves from 33.0.6 to 33.0.9 on all three images** (issue
+  [#504](https://github.com/saulpatinojr/HCW-NetworkEyes_App/issues/504); `REVIEW.md` R-019). The web image serves the
+  draw.io editor on the Diagram page; the CLI and API images use the desktop app to export diagrams to SVG. The three
+  releases bring connector routing fixes and a newer copy of the library that cleans HTML inside diagrams. No advisory was
+  published for the old version, so this is upkeep and not a security fix. The pin stays ahead of jgraph's stable channel
+  (33.0.2), as decided on 2026-12-21.
 - **The logo file no longer carries an embedded file-credential record.**
   `apps/network-assessment-web/public/logo.svg` held a C2PA record that the tool that saved it had added. Only that
   metadata is gone: the drawing is the same, and the file goes from 8.3 KB to 0.6 KB. No behavior changes.
