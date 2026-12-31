@@ -3039,15 +3039,18 @@ and API), `build-web` and `tag-images` all successful. `320` runs only on an `en
      Success looks like: the new tag, then the wheel, the `.tar.gz` and the `.intoto.jsonl` file.
   3. The README's commands pass on the downloaded files (exit code 0).
   If the `attest` job or the check step fails, no release is created and nothing reaches the release page; the tag
-  stays. For a passing fault (GitHub or Sigstore unreachable), re-run the failed jobs from the run's page. A run
+  stays. If the last step fails, its message says whether a draft can be deleted or the release may already be public. A
+  release that is not marked "Draft" is published: leave it, because its tag could never be used for a release again. For a passing fault (GitHub or Sigstore unreachable), re-run the failed jobs from the run's page. A run
   always uses the workflow file of the tagged commit, so a mistake in the workflow itself is not fixed by a re-run:
   fix it in a pull request and release the next version number instead (the old tag is left without a release).
 - **Not possible:** provenance for `engine-v0.1.0` to `engine-v0.1.5`. They were never attested, so the Scorecard
   score rises one release at a time (2, 4, 6, 8, then 10 after the fifth release with the file).
-- **Separate owner decision, not taken here:** GitHub's "Enable release immutability" setting, which locks a
-  release's files and tag once published
+- **Release immutability is on (read 2026-12-31).** This GitHub setting locks a release's files and tag once published
   ([GitHub Docs](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/establish-provenance-and-integrity/prevent-release-changes)).
-  `gh release create <tag> <files>` already uploads to a draft and then publishes, so this workflow is compatible.
+  The workflow works with it: the files are attached to a draft before it is published. Since 2026-12-31
+  `scripts/ci/publish_engine_release.py` does that in checked steps. Before, one `gh release create <tag> <files>` did, and
+  that command deletes the release when the answer to its publish request is lost, which would lose the tag for good. Not
+  proven yet: the script on a real tag.
 
 ### T-747 — The Scout scanner is fetched ahead of the scan (issue #427)
 - **Status:** Partly done 2026-12-20 — step 1 below is done: in run 50422953801 of `200` (the push of `d89c288f` to
