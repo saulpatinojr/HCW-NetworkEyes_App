@@ -16,7 +16,7 @@ import pytest
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "ci" / "publish_engine_release.py"
 REPO = "owner/repo"
 TAG = "engine-v0.2.0"
-SHA = "0123456789abcdef0123456789abcdef01234567"
+SHA = "a" * 40
 OTHER_SHA = "e" * 40
 TAG_OBJECT = "f" * 40
 STEM = "network_assessment_azure_engine-0.2.0"
