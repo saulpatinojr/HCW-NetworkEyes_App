@@ -3040,7 +3040,8 @@ and API), `build-web` and `tag-images` all successful. `320` runs only on an `en
   3. The README's commands pass on the downloaded files (exit code 0).
   If the `attest` job or the check step fails, no release is created and nothing reaches the release page; the tag
   stays. If the last step fails, its message says whether a draft can be deleted or the release may already be public. A
-  release that is not marked "Draft" is published: leave it, because its tag could never be used for a release again. For a passing fault (GitHub or Sigstore unreachable), re-run the failed jobs from the run's page. A run
+  release that is not marked "Draft" is published: leave it, because its tag could never be used for a release again.
+  For a passing fault (GitHub or Sigstore unreachable), re-run the failed jobs from the run's page. A run
   always uses the workflow file of the tagged commit, so a mistake in the workflow itself is not fixed by a re-run:
   fix it in a pull request and release the next version number instead (the old tag is left without a release).
 - **Not possible:** provenance for `engine-v0.1.0` to `engine-v0.1.5`. They were never attested, so the Scorecard
