@@ -37,6 +37,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   NetworkEyes's own aqua, with the Raincloud logo and the Figtree lettering, and it follows the reader's light or dark
   setting. The banner's description and the badge colors follow. No behavior changes.
 
+### Security
+
+- **`minimatch` 11.0.10 to 11.0.25 in the web app's lint tools.** `minimatch` matches file names against patterns such as
+  `*.ts`. Two advisories (both medium) covered the old version: a crafted pattern could keep the CPU busy for seconds
+  ([GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr), fixed in 11.0.25), and options could leak
+  between cached matchers ([GHSA-2mvf-44v5-7m6v](https://github.com/advisories/GHSA-2mvf-44v5-7m6v), fixed in 11.0.11).
+  Only ESLint and its TypeScript plugin use this copy, on this repository's own patterns; it is a development tool and
+  not part of what the web app runs. Only `package-lock.json` changes: `minimatch` and the two small packages the new
+  version needs, each at the lowest version it accepts.
+
 ## [0.10.0] - 2026-12-28
 
 **The release to tag as `v0.10.0`.** NetworkEyes gets the look that the Hybrid Cloud Works website and every HCW app now share,
