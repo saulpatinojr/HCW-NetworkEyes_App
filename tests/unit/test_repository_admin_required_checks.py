@@ -12,8 +12,8 @@ that from happening again, and both are pinned here:
 * **The payloads are the live policy, and the task reads before it writes.** The payloads of ``protect-main``
   and ``protect-release-tags`` equal ``EXPECTED_MAIN`` and ``EXPECTED_TAGS`` below (the live rulesets, read
   2026-10-25 10:10 local), so an apply changes nothing but the checks added to the list since (see its
-  comments). Both tasks read the live ruleset, print what the update would remove, weaken, add or change,
-  and in apply mode refuse (exit non-zero, no write) to remove a rule, a
+  comments) and the tag pattern ``refs/tags/engine-v*`` added on 2026-12-31 (TODO.md T-730). Both tasks
+  read the live ruleset, print what the update would remove, weaken, add or change, and in apply mode refuse (exit non-zero, no write) to remove a rule, a
   required check, a bypass actor or a ref pattern, to lower an approval count, or to switch off a protection,
   unless the input ``allow_weakening`` is ticked. The behaviour tests run the real step body with a stub ``gh``
   that answers from canned rulesets and records every call, and mutate the payload builder one setting at a time
@@ -110,7 +110,9 @@ EXPECTED_TAGS = {
     "name": "Protect release tags",
     "target": "tag",
     "enforcement": "active",
-    "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}},
+    # `v*` does not match the engine tags, so they have a pattern of their own (TODO.md T-730). The lab edition pins
+    # the engine wheel by a URL that holds the tag.
+    "conditions": {"ref_name": {"include": ["refs/tags/v*", "refs/tags/engine-v*"], "exclude": []}},
     "bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}],
     "rules": [
         {"type": "deletion"},
@@ -275,7 +277,9 @@ def live_main(
     return ruleset
 
 
-def live_tags(extra_rules=(), include=("refs/tags/v*",), bypass_mode="always") -> dict:
+def live_tags(
+    extra_rules=(), include=("refs/tags/v*", "refs/tags/engine-v*"), bypass_mode="always"
+) -> dict:
     ruleset = copy.deepcopy(EXPECTED_TAGS)
     ruleset["id"] = TAGS_ID
     ruleset["conditions"]["ref_name"]["include"] = list(include)
@@ -472,12 +476,26 @@ class TestProtectReleaseTagsDoesNotDropLiveSettings:
         assert run.writes == [f"PUT repos/owner/repo/rulesets/{TAGS_ID}"]
         assert "The update removes and weakens nothing that is live." in run.summary
 
+    def test_a_live_ruleset_without_the_engine_tags_gains_them_and_loses_nothing(self, tmp_path):
+        """The one-time change of TODO.md T-730: the live ruleset covered only `v*`. Apply needs no allowance."""
+        run, work = run_step(
+            tmp_path,
+            "protect-release-tags",
+            apply=True,
+            live=[live_tags(include=("refs/tags/v*",))],
+        )
+        assert run.returncode == 0, run.output
+        assert "The update removes and weakens nothing that is live." in run.summary
+        assert "- include: refs/tags/engine-v*" in run.summary
+        assert run.writes == [f"PUT repos/owner/repo/rulesets/{TAGS_ID}"]
+        assert run.body(work, "PUT") == EXPECTED_TAGS
+
     def test_a_pattern_only_the_live_ruleset_has_blocks_apply(self, tmp_path):
-        """The engine-v* tags (TODO.md T-730) get added to the live ruleset by hand: apply must not undo it."""
-        live = live_tags(include=("refs/tags/v*", "refs/tags/engine-v*"))
+        """A pattern someone added to the live ruleset by hand: apply must not undo it."""
+        live = live_tags(include=("refs/tags/v*", "refs/tags/engine-v*", "refs/tags/other-v*"))
         dry, _ = run_step(tmp_path / "dry", "protect-release-tags", live=[live])
         assert dry.returncode == 0, dry.output
-        assert "- include: refs/tags/engine-v*" in dry.summary
+        assert "- include: refs/tags/other-v*" in dry.summary
         assert "Apply would be REFUSED" in dry.summary
         applied, _ = run_step(tmp_path / "apply", "protect-release-tags", apply=True, live=[live])
         assert applied.returncode != 0
@@ -613,9 +631,14 @@ TAGS_MUTATIONS = {
         "- bypass: RepositoryRole 5 (always)",
     ),
     "the tag pattern narrowed": (
-        'include: ["refs/tags/v*"]',
-        'include: ["refs/tags/v1*"]',
+        'include: ["refs/tags/v*", ',
+        'include: ["refs/tags/v1*", ',
         "- include: refs/tags/v*",
+    ),
+    "the engine tag pattern dropped": (
+        'include: ["refs/tags/v*", "refs/tags/engine-v*"]',
+        'include: ["refs/tags/v*"]',
+        "- include: refs/tags/engine-v*",
     ),
 }
 

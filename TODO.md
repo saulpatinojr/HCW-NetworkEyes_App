@@ -10,7 +10,7 @@ in [`REVIEW.md`](REVIEW.md), not here. Completed work is recorded in [`CHANGELOG
 **Last reviewed:** 2026-12-20 (the owner's decisions of that day close or settle T-404, T-505, T-721, T-722, T-723,
 T-724, T-728, T-738 (1), T-739 and T-746, and add T-748; and, earlier that day, a pass over the Phase 7 rows and T-402: T-402, T-705, T-711, T-713, T-717, T-721, T-728,
 T-735, T-737, T-740 and T-747 were re-read against the code, the AddOn and the GitHub runs each one names). The last full pass
-of every row was 2026-09-23. Rows checked between those dates: T-728 and T-730 on 2026-10-24; T-721, T-722, T-724, T-726 (bounds
+of every row was 2026-09-23. Rows checked between those dates: T-728 on 2026-10-24; T-730 on 2026-12-31; T-721, T-722, T-724, T-726 (bounds
 only), T-728 and T-729 on 2026-10-25, where each `[VERIFY]` marker was resolved against vendor documentation or given a
 recorded reason to stay.
 
@@ -2558,12 +2558,17 @@ Nothing publishes until the owner flips the variables below. Open, in order:
   in the release its row names.
 
 ### T-730 — Protect `engine-v*` tags the way `v*` tags are protected
-The ruleset "Protect release tags" that `390-repository-admin.yml` applies matches `refs/tags/v*` only (the
-`include` list in the `protect-release-tags` task), and `engine-v0.1.0` does not start with `v`. A moved or
-deleted `engine-v*` tag would break the URL and sha256 that `HCW-NetworkEyes_AddOn` pins for the engine wheel.
-Open: add `refs/tags/engine-v*` to that `include` list, run `protect-release-tags` once with `apply` ticked
-(Actions → repository-admin → Run workflow; the dry run prints the ruleset first), and check that
-Settings → Rules shows both patterns. Workflow-only change; the pull request needs the usual `390` review.
+- **Status:** the workflow is ready (2026-12-31); the live ruleset is not changed yet.
+- **Why:** the ruleset "Protect release tags" (the repository's rules for tags,
+  <https://github.com/saulpatinojr/HCW-NetworkEyes_App/rules/25778333>) matches `refs/tags/v*` only, and `engine-v0.1.6`
+  does not start with `v`. `HCW-NetworkEyes_AddOn` pins the engine wheel by a URL that holds the tag and by its sha256, so
+  a moved or deleted tag would break it. GitHub's immutable releases setting (on since 2026-12-31) locks the tag of each
+  engine release published after that; it does not cover the seven older ones, `engine-v0.1.0` to `engine-v0.1.6`.
+- **Done:** the `protect-release-tags` task of `390-repository-admin.yml` now lists both patterns, `refs/tags/v*` and
+  `refs/tags/engine-v*`, and `tests/unit/test_repository_admin_required_checks.py` pins them.
+- **Open:** run the task once with `apply` ticked (Actions, repository-admin, Run workflow). Run it first without `apply`:
+  it should say that it removes nothing and adds only `include: refs/tags/engine-v*`. Then check that the ruleset's page
+  shows both patterns. From then on only a repository administrator can create an `engine-v*` tag, as with `v*`.
 
 ### T-731 — Move `typescript` off the TypeScript 6 compatibility package once typescript-eslint supports the 7.1 API
 - **Status:** Partly done 2026-10-25 — the TypeScript 7 half is finished, the last step is blocked upstream.

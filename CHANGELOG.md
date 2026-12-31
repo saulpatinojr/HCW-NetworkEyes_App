@@ -37,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The tag rule in the repository-admin workflow now covers the engine's tags too** (`TODO.md` T-730). The rule that stops
+  a release tag from being moved or deleted matched `v*` tags only. The lab edition downloads the engine from a tag that
+  starts with `engine-v`, which the rule did not match. The `protect-release-tags` task of `390-repository-admin.yml` now
+  names both. The rule on GitHub changes only when that task is run once with `apply` ticked.
 - **draw.io moves from 33.0.6 to 33.0.9 on all three images** (issue
   [#504](https://github.com/saulpatinojr/HCW-NetworkEyes_App/issues/504); `REVIEW.md` R-019). The web image serves the
   draw.io editor on the Diagram page; the CLI and API images use the desktop app to export diagrams to SVG. The three
