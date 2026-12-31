@@ -70,6 +70,10 @@ images in every pull request as the job `Image Scan (Trivy)`; `.trivyignore.yaml
 
 - **Dependencies are locked.** After you change `pyproject.toml`, run `uv lock` and commit `uv.lock` with it. Never
   edit `uv.lock` by hand and never add a bare `pip install` to a Dockerfile.
+- **The lab build depends on the engine's names.** `packages/network-assessment-azure-engine/tests/test_public_surface.py`
+  fails when a function, field or rule id the lab build uses changes. If you meant it, run
+  `uv run --frozen --extra dev python packages/network-assessment-azure-engine/tests/test_public_surface.py`, review the
+  diff and commit it.
 - **Pin what runs in CI.** Every GitHub Action is pinned to a full commit SHA with the version in a comment; images and
   tools are pinned by digest. Look the SHA up (for example with `gh api repos/OWNER/REPO/git/ref/tags/TAG`), do not copy
   it from memory.
