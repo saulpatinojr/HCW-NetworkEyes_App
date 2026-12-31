@@ -22,6 +22,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   packages/network-assessment-azure-engine/tests/test_public_surface.py`, review the diff and commit it. The engine
   itself does not change.
 
+### Fixed
+
+- **An engine release that GitHub has published can no longer be deleted by its own workflow.**
+  `320-release-engine.yml` made the release with one `gh release create`. When GitHub's answer to the last request, the one
+  that makes the release public, is an error, that command deletes the release, and the answer can be lost after GitHub
+  acted on it. Published releases are locked here (GitHub's
+  [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+  setting), and the tag of a deleted one can never be used for a release again. A new script,
+  `scripts/ci/publish_engine_release.py`, now makes a draft, checks that GitHub holds the same three files by sha256 and
+  that the tag still points at the commit that was built, makes the release public, and reads it again. It deletes
+  nothing, and when it stops it tells the reader to delete only an entry marked "Draft". The files, their names and the workflow's
+  permissions are the same.
+
 ### Changed
 
 - **draw.io moves from 33.0.6 to 33.0.9 on all three images** (issue

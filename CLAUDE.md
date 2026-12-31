@@ -120,7 +120,10 @@ change under `Changed` in `CHANGELOG.md` (and in the release notes) where a cons
    wheel, the sdist and `network_assessment_azure_engine-<version>.intoto.jsonl`, a keyless build-provenance
    attestation of the other two (owner decision 2026-11-23, `TODO.md` T-746). Only the `attest` job may sign
    (`contents: read`, `id-token: write`, `attestations: write`, no checkout); the build job stays read-only, and
-   `release-upload` creates no release until the provenance names exactly the attached files and verifies. A consumer
+   `release-upload` creates no release until the provenance names exactly the attached files and verifies.
+   `scripts/ci/publish_engine_release.py` then makes a draft, checks its files and the tag, and only then makes it public;
+   it never deletes a release, because a published one is locked and its tag could not be used for a release again. Never
+   replace it with one `gh release create` that is given the files: that deletes the release when an answer is lost. A consumer
    verifies with `gh attestation verify --bundle` against the signer
    `<owner>/<this repo>/.github/workflows/320-release-engine.yml`, so the renaming rule of item 5 applies here too.
    `tests/security/test_publish_workflow_safety.py` (`TestEngineReleaseProvenance`) pins all of it.

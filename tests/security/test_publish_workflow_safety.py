@@ -1002,6 +1002,7 @@ class TestShaTagPrefixes:
 
 ENGINE_RELEASE = WORKFLOWS / "320-release-engine.yml"
 SUBJECTS_SCRIPT = REPO_ROOT / "scripts" / "ci" / "check_provenance_subjects.sh"
+PUBLISH_SCRIPT = REPO_ROOT / "scripts" / "ci" / "publish_engine_release.py"
 #: actions/attest-build-provenance v4.2.2, the pin HCW-CloudAssessor_App's publish-core.yml carries.
 ATTEST_ACTION = "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8"
 DOWNLOAD_ARTIFACT = "actions/download-artifact@"
@@ -1118,7 +1119,7 @@ class TestEngineReleaseProvenance:
             s["with"] for s in _uses(job, DOWNLOAD_ARTIFACT)
         ]
         check = _index_of(job, "Check the provenance against the files about to be released")
-        create = _index_of(job, "gh release create")
+        create = _index_of(job, "publish_engine_release.py")
         assert check < create
         assert "continue-on-error" not in _steps(job)[check]
         run = _steps(job)[check]["run"]
@@ -1132,15 +1133,22 @@ class TestEngineReleaseProvenance:
         ) in verify, "the signature is checked for each file, bound to this workflow and this tag"
         assert "for file in dist/*; do" in run
 
-    def test_the_release_attaches_the_wheel_the_sdist_and_the_provenance_in_one_command(self):
+    def test_the_release_is_made_only_by_the_script_that_checks_the_draft_first(self):
         job = self.jobs["release-upload"]
-        create = _steps(job)[_index_of(job, "gh release create")]
-        assert create["run"] == (
-            'gh release create "$GITHUB_REF_NAME" --verify-tag --notes-from-tag dist/* provenance/*.intoto.jsonl'
-        ), (
-            "one command: gh uploads every file to a draft and then publishes, so no release lacks its provenance"
+        create = _steps(job)[_index_of(job, "publish_engine_release.py")]
+        assert " ".join(create["run"].replace("\\\n", " ").split()) == (
+            'python scripts/ci/publish_engine_release.py --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" '
+            '--source-digest "$GITHUB_SHA" dist/* provenance/*.intoto.jsonl'
+        ), "all three files, and the commit the tag must still point at"
+        assert "gh release" not in _code(ENGINE_RELEASE.read_text(encoding="utf-8")), (
+            "gh release create with files deletes the release when the answer to its publish request is lost"
         )
-        assert "gh release upload" not in ENGINE_RELEASE.read_text(encoding="utf-8")
+        script = PUBLISH_SCRIPT.read_text(encoding="utf-8")
+        order = ['"release", "create", tag, "--draft"', "draft=True) or tag_problems(", '"PATCH"']
+        places = [script.index(text) for text in order]
+        assert places == sorted(places), "create a draft, check it and the tag, then make it public"
+        for word in ('"delete"', '"upload"', '"DELETE"', "--clobber", "--cleanup-tag"):
+            assert word not in script, "the script never deletes a release or replaces a file"
 
     def test_the_subject_check_is_a_tracked_executable_script_that_contacts_nothing(self):
         text = SUBJECTS_SCRIPT.read_text(encoding="utf-8")

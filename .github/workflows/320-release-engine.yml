@@ -35,6 +35,11 @@ name: "320 · Release Engine Package"
 # sha256 (scripts/ci/check_provenance_subjects.sh), and that the signature
 # verifies for each of them. A failure there stops the release.
 #
+# The release is made in steps by scripts/ci/publish_engine_release.py: a draft with the three
+# files, then a check that GitHub holds the same bytes and that the tag still points at the commit
+# that was built, and only then is it made public. The script deletes nothing: a published release
+# is locked here, and the tag of a deleted one can never be used for a release again.
+#
 # There is no dry run: the only trigger is an `engine-v*` tag, and a tag
 # publishes. An attestation is also a permanent public record, so it is made
 # only for a real release.
@@ -185,7 +190,7 @@ jobs:
   release-upload:
     name: Attach the artifacts to the GitHub Release
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 20  # the script below waits about five minutes at most for GitHub to show the release
     needs: [build-test, attest]
     permissions:
       contents: write
@@ -223,7 +228,12 @@ jobs:
               --source-ref "$GITHUB_REF"
             echo "verified: ${file}"
           done
-      - name: Create the release from the tag
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: Create the release as a draft, check it, then make it public
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --notes-from-tag dist/* provenance/*.intoto.jsonl
+        run: |
+          python scripts/ci/publish_engine_release.py --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" \
+            --source-digest "$GITHUB_SHA" dist/* provenance/*.intoto.jsonl
